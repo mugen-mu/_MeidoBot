@@ -5,9 +5,27 @@ import { BudgetExceeded, type Counter, setMeta } from "../db/repo.ts";
 import type { MessageBody } from "../discord/types.ts";
 import { type Anime, clip, findOwnSeason, norm } from "./core.ts";
 import type { AnimeCtx } from "./handlers.ts";
-import { type PickConfig, type Rec, type Seen, judge, markSeen, orderCandidates, parseSeen, preCheck, recEmbed, seasonNow, similarWhy } from "./pick.ts";
-import { WARN_GENRES, type GenreKey } from "./pickGenres.ts";
-import { type PickTitle, fetchDetail, fetchMoodGenre, fetchSimilarTo } from "./pickSources.ts";
+import {
+  type PickConfig,
+  type Rec,
+  type Seen,
+  judge,
+  likedBases,
+  markSeen,
+  mergeNovelties,
+  newWhy,
+  orderCandidates,
+  parseSeen,
+  pickPlanned,
+  plannedWhy,
+  preCheck,
+  recEmbed,
+  seasonNow,
+  similarWhy,
+} from "./pick.ts";
+import { stubOf } from "./pickCron.ts";
+import { GENRE_IDS, WARN_GENRES, type GenreKey, excludeParam } from "./pickGenres.ts";
+import { type PickTitle, fetchDetail, fetchMoodGenre, fetchSeasonGenre, fetchSimilarTo, seasonOf } from "./pickSources.ts";
 import { type Recommend, REC_SHOWN, chooseSome, familyKey, isSequel, mergeMood, moodExclude, moodPlan, moodWhy } from "./recommend.ts";
 import { type Candidate, searchShiki } from "./sources.ts";
 import { listAnime } from "./store.ts";
@@ -70,6 +88,8 @@ interface Reply {
   body: MessageBody | null;
   /** что предложили: запомним, чтобы не повторять (общая память с субботней подборкой) */
   recs: Rec[];
+  /** от каких тайтлов искали «похожее» (память «опорных», как в субботней подборке): в следующий раз возьмём другой */
+  bases?: number[];
 }
 
 /**
@@ -176,8 +196,90 @@ async function similarReply(c: RecCtx, net: Net, r: Extract<Recommend, { kind: "
   return { body: { content: head.join("\n"), embeds: cards(recs, c, rand), allowed_mentions: { parse: [] } }, recs };
 }
 
+/** Не больше стольких запросов «новинки сезона по жанру» на «посоветуй аниме» (из любимых жанров, наугад): всего с остальным укладываемся в REC_FETCH_CAP. */
+const ANY_GENRES = 3;
+
 /**
- * Просьба «посоветуй»: по настроению или похожее на название. null — это не про аниме (слабая форма с неизвестным названием), фраза остаётся делом.
+ * «Посоветуй аниме» без настроения и названия (решение Ihor, волна 5): Хару выбирает сама, без языковой модели, как в субботней подборке:
+ * что-то из «В планах», похожее на то, что ему понравилось («в восторге» раньше), и одна новинка сезона в его жанрах. До трёх карточек.
+ * Обращений к Shikimori: карточка плана 1 + «похожее» 1 и до двух карточек + до трёх жанров новинок, всего не больше REC_FETCH_CAP.
+ * Чего нет (нет планов, нет отметок, сайт молчит) — того и не показываем; ничего — честное «не нашла».
+ */
+async function anyReply(c: RecCtx, net: Net, rows: Anime[], known: Set<number>, seen: Seen, cfg: PickConfig, rand: () => number): Promise<Reply> {
+  const taken = new Set<number>();
+  const franchises = new Set<string>();
+  const fits = (d: PickTitle): boolean => d.franchise === null || !franchises.has(d.franchise);
+  const recs: Rec[] = [];
+
+  // 1. из «В планах»: тайтл из своей таблицы; карточка сайта нужна ради обложки и оценки (нет её — берём данные своей таблицы)
+  const pp = pickPlanned(rows, c.now, seen, rand);
+  if (pp) {
+    taken.add(pp.a.mal_id);
+    const d = await net.call(() => fetchDetail(pp.a.mal_id, c.fetchFn));
+    if (d?.franchise) franchises.add(d.franchise);
+    recs.push({ kind: "planned", t: d ?? stubOf(pp.a, c.now), why: plannedWhy(pp.a, pp.why, c.now, c.tz), warn: (d ? judge(d, cfg) : null)?.warn ?? [] });
+  }
+
+  // 2. похожее на то, что понравилось: «похожее» у сайта для одного-двух тайтлов, потом карточки лучших по оценке
+  let baseUsed: number | null = null;
+  const pool: { t: PickTitle; base: Anime }[] = [];
+  for (const base of likedBases(rows, c.now, seen)) {
+    const l = await net.call(() => fetchSimilarTo(base.mal_id, c.fetchFn));
+    if (!l) {
+      if (net.down) break;
+      continue;
+    }
+    for (const t of orderCandidates(l.filter((x) => preCheck(x, "similar", known, seen, c.now, taken) && !isSequel(x)), "similar", rand).slice(0, 2)) pool.push({ t, base });
+    if (pool.length >= 2) break;
+  }
+  pool.sort((x, y) => (y.t.score ?? 0) - (x.t.score ?? 0));
+  for (const p of pool.slice(0, 2)) {
+    const d = await net.call(() => fetchDetail(p.t.mal, c.fetchFn));
+    if (!d) {
+      if (net.down) break;
+      continue;
+    }
+    const v = judge(d, cfg);
+    if (v && fits(d)) {
+      taken.add(d.mal);
+      if (d.franchise) franchises.add(d.franchise);
+      baseUsed = p.base.mal_id;
+      recs.push({ kind: "similar", t: d, why: similarWhy(p.base), warn: v.warn });
+      break;
+    }
+  }
+
+  // 3. новинка сезона в его жанрах: у новых тайтлов жанры в списке не видны, поэтому просим у сайта по одному любимому жанру («без ужасов, мехи …»)
+  const season = seasonNow(c.now, c.tz);
+  const exclude = excludeParam(cfg.avoid);
+  const byGenre: { key: GenreKey; items: PickTitle[] }[] = [];
+  const likes = cfg.likes.filter((k) => GENRE_IDS[k].length);
+  for (let i = likes.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1)) % (i + 1);
+    [likes[i], likes[j]] = [likes[j], likes[i]];
+  }
+  for (const key of likes.slice(0, ANY_GENRES)) {
+    const items = await net.call(() => fetchSeasonGenre(seasonOf(season.year, season.month), GENRE_IDS[key][0], exclude, 10, c.fetchFn));
+    if (items) byGenre.push({ key, items });
+    else if (net.down) break;
+  }
+  // продолжение берём, только если первый сезон у него в списке (начинать с «второго сезона» нельзя); новый сезон любимого — как раз то, что нужно
+  const families = new Set(rows.flatMap((a) => [familyKey(a.title_ru), ...(a.title_orig ? [familyKey(a.title_orig)] : [])]));
+  const fresh = mergeNovelties(byGenre, known, seen, c.now, taken).filter((n) => !isSequel(n.t) || [n.t.ru, n.t.orig].some((x) => x && families.has(familyKey(x))));
+  const pickNew = fresh.length ? fresh[Math.floor(rand() * Math.min(3, fresh.length)) % Math.min(3, fresh.length)] : null;
+  if (pickNew) recs.push({ kind: "new", t: pickNew.t, why: newWhy(pickNew.matched), warn: [] });
+
+  if (!recs.length) {
+    const why = net.why;
+    return { body: text(why ? failText(why) : "Сейчас ничего подходящего не нашла: планов с вышедшими сериями нет, а похожее и новинки уже в вашем списке или я их недавно предлагала. Попробуйте позже."), recs: [] };
+  }
+  const head = ["**🎬 Вот что посмотреть**"];
+  if (recs.length < 2) head.push(net.why === "dry" ? "Дальше искать не хватило запаса обращений: спросите ещё раз чуть позже." : net.why === "down" ? "Shikimori отвечает плохо: остального найти не получилось." : "Больше подходящего не нашла.");
+  return { body: { content: head.join("\n"), embeds: cards(recs, c, rand), allowed_mentions: { parse: [] } }, recs, ...(baseUsed !== null ? { bases: [baseUsed] } : {}) };
+}
+
+/**
+ * Просьба «посоветуй»: по настроению, похожее на название или просто «посоветуй аниме». null — это не про аниме (слабая форма с неизвестным названием), фраза остаётся делом.
  * В память «что предлагали» (общая с субботней подборкой, `anime_pick_seen`) записывает показанное: через неделю то же не вернётся.
  */
 export async function runRecommend(c: RecCtx, r: Recommend): Promise<MessageBody | null> {
@@ -188,9 +290,10 @@ export async function runRecommend(c: RecCtx, r: Recommend): Promise<MessageBody
   const known = new Set(rows.map((a) => a.mal_id));
   const seen = parseSeen(c.seenRaw);
   const cfg: PickConfig = { likes: c.pickGenres, avoid: c.pickAvoid, warn: WARN_GENRES };
-  const out = r.kind === "mood" ? await moodReply(c, net, r, known, seen, cfg.avoid, rand) : await similarReply(c, net, r, rows, known, seen, cfg, rand);
+  const out =
+    r.kind === "mood" ? await moodReply(c, net, r, known, seen, cfg.avoid, rand) : r.kind === "any" ? await anyReply(c, net, rows, known, seen, cfg, rand) : await similarReply(c, net, r, rows, known, seen, cfg, rand);
   if (out.recs.length) {
-    const next = JSON.stringify(markSeen(seen, out.recs.map((x) => x.t.mal), [], c.now));
+    const next = JSON.stringify(markSeen(seen, out.recs.map((x) => x.t.mal), out.bases ?? [], c.now));
     try {
       await c.repo.exec([setMeta("anime_pick_seen", next)]);
       c.onSeen?.(next);

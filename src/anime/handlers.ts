@@ -1,6 +1,6 @@
 // Аниме: действия — занесение фразой и из окна, кнопки списка и карточки, ответы на «посмотрели?».
 // Ответы возвращаются как готовые тела сообщений (для cron) или как ответы Discord (для кнопок).
-import { type Repo, deleteMeta, setMeta } from "../db/repo.ts";
+import { type Repo, deleteMeta, op, setMeta } from "../db/repo.ts";
 import type { Op } from "../db/types.ts";
 import type { MessageBody } from "../discord/types.ts";
 import { wallOf } from "../time/tz.ts";
@@ -25,7 +25,8 @@ import {
   noticeSet,
   progressText,
 } from "./core.ts";
-import { type AnimeDid, type MarkPhrase, scoreLabel } from "./mark.ts";
+import { parseGuess } from "./guess.ts";
+import { type AnimeDid, type Liked, type MarkPhrase, scoreLabel } from "./mark.ts";
 import type { Recommend } from "./recommend.ts";
 import { type RecCtx, runRecommend } from "./recommendRun.ts";
 import type { AnimeAsk, SayPhrase } from "./say.ts";
@@ -73,23 +74,29 @@ const nav = (a: Anime): MessageBody["components"] => [
   { type: 1, components: [{ type: 2, style: 1, label: "Открыть", custom_id: `an:it:${a.id}:${code(a.status)}:0` }, { type: 2, style: 2, label: "🎬 К списку", custom_id: `an:ls:${code(a.status)}:0` }] },
 ];
 
-function savedMessage(a: Anime, c: AnimeCtx, kind: "added" | "changed"): MessageBody {
+function savedMessage(a: Anime, c: AnimeCtx, kind: "added" | "changed", liked: Liked | 0 = 0): MessageBody {
   const e = effective(a, c.now);
-  const where = `**${a.title_ru}** — ${STATUS_LABEL[a.status]}${a.watched ? `, серия ${a.watched}` : ""}`;
+  const where = `**${a.title_ru}** — ${STATUS_LABEL[a.status]}${a.watched ? `, серия ${a.watched}` : ""}${liked ? `, ${likeWords(liked)}` : ""}`;
   const more = a.status === "watching" || a.status === "planned" ? `\n${progressText(a, c.now, c.tz)}${e.upcoming || a.src_status === "FINISHED" ? "" : ". Напомню, когда появится дата."}` : "";
   const line = haru(kind === "added" ? "added" : a.status === "dropped" ? "dropped" : "ep", c.character, c.rand, hourOf(c));
   return { content: `Записала: ${where}.${more}${line ? `\n${voiceText(line)}` : ""}`, components: nav(a), allowed_mentions: { parse: [] } };
 }
 
-/** Добавить тайтл: название и расписание — полным запросом Shikimori; не вышло — по данным поиска, расписание догонит ночь. */
-export async function addCandidate(c: AnimeCtx, cand: Candidate | null, mal: number, status: AnimeStatus, episode: number | null): Promise<MessageBody> {
+/**
+ * Добавить тайтл: название и расписание — полным запросом Shikimori; не вышло — по данным поиска, расписание догонит ночь.
+ * `liked` — отметка, которая шла вместе с добавлением («Берсерк в восторге», когда Берсерка ещё нет в списке): пишется той же записью.
+ */
+export async function addCandidate(c: AnimeCtx, cand: Candidate | null, mal: number, status: AnimeStatus, episode: number | null, liked: Liked | 0 = 0): Promise<MessageBody> {
   const full = await getShikiFull(mal, c.fetchFn);
   const use = full?.cand ?? cand;
   if (!use) return text(SOURCE_DOWN_TEXT);
-  await c.repo.exec([upsertOp({ cand: use, sch: full?.sch ?? null, status, episode, now: c.now }), ...touchOps()]);
+  const likeOps = liked ? [patchByMal(mal, liked, c.now)] : [];
+  await c.repo.exec([upsertOp({ cand: use, sch: full?.sch ?? null, status, episode, now: c.now }), ...likeOps, ...touchOps()]);
   const a = await c.repo.first<Anime>("SELECT * FROM anime WHERE mal_id = ?", mal);
-  return a ? savedMessage(a, c, "added") : text(SOURCE_DOWN_TEXT);
+  return a ? savedMessage(a, c, "added", liked) : text(SOURCE_DOWN_TEXT);
 }
+
+const patchByMal = (mal: number, liked: Liked, now: number): Op => op("UPDATE anime SET liked = ?, updated_at = ? WHERE mal_id = ?", liked, now, mal);
 
 /** Применить статус и серию к уже записанному тайтлу. */
 async function applyOwn(c: AnimeCtx, a: Anime, status: AnimeStatus, episode: number | null): Promise<MessageBody> {
@@ -105,14 +112,23 @@ async function applyOwn(c: AnimeCtx, a: Anime, status: AnimeStatus, episode: num
 export async function handlePhrase(c: AnimeCtx, p: AnimePhrase): Promise<MessageBody> {
   const own = findOwn(await listAnime(c.repo), p.query);
   if (own) return applyOwn(c, own, p.status, p.episode);
+  return handleNewTitle(c, p);
+}
+
+/**
+ * Названия нет в списке: ищем на Shikimori. Одно подходящее (или одно точное) записываем сразу; несколько — 2–3 кнопки выбора;
+ * не нашли или сайт не ответил — честный ответ, ничего не пишем. `liked` — отметка, которая добавится вместе с тайтлом
+ * (кнопки выбора её запоминают в `an:pk:…`). Вызывающий уже убедился, что в списке такого нет (handleSay, runAnimeLlm).
+ */
+export async function handleNewTitle(c: AnimeCtx, p: AnimePhrase, liked: Liked | 0 = 0): Promise<MessageBody> {
   const cands = await searchShiki(p.query, c.fetchFn);
   if (cands === null) return text(SOURCE_DOWN_TEXT);
   if (!cands.length) return text(NOT_FOUND_TEXT);
   const q = norm(p.query);
   const exact = cands.filter((x) => norm(x.ru) === q || norm(x.orig) === q);
   const pick = cands.length === 1 ? cands[0] : exact.length === 1 ? exact[0] : null;
-  if (pick) return addCandidate(c, pick, pick.mal, p.status, p.episode);
-  return candidatesMessage(cands, p.status, p.episode, c.character, c.rand);
+  if (pick) return addCandidate(c, pick, pick.mal, p.status, p.episode, liked);
+  return candidatesMessage(cands, p.status, p.episode, c.character, c.rand, liked);
 }
 
 /**
@@ -122,6 +138,11 @@ export async function handlePhrase(c: AnimeCtx, p: AnimePhrase): Promise<Message
 export async function handleSay(c: AnimeCtx, say: SayPhrase): Promise<MessageBody | null> {
   const own = findOwnSeason(await listAnime(c.repo), say.query, say.season ?? null);
   if (!own) return say.prefixed ? handlePhrase(c, { status: say.status, query: say.query, episode: say.episode }) : null;
+  return sayOwn(c, own, say);
+}
+
+/** Живая фраза про тайтл, который уже выбран в списке (по названию — handleSay, по кнопке «Да» под «Так?» — handleGuess). */
+async function sayOwn(c: AnimeCtx, own: Anime, say: SayPhrase): Promise<MessageBody> {
   let status = say.status;
   let episode = say.episode;
   if (say.latest) {
@@ -168,6 +189,11 @@ export async function handleMark(c: AnimeCtx, mk: MarkPhrase): Promise<MessageBo
     if (!mk.prefixed) return null;
     return text(animeDidText(rows, mk.query, mk.season ?? null) ?? animeNotInList(mk.query));
   }
+  return markOwn(c, own, mk);
+}
+
+/** Отметка тайтла, который уже выбран в списке (handleMark по названию, handleGuess по кнопке «Да»). */
+async function markOwn(c: AnimeCtx, own: Anime, mk: MarkPhrase): Promise<MessageBody> {
   const patch: Partial<Pick<Anime, "liked" | "status" | "watched">> = { liked: mk.liked };
   const finishes = mk.finished === true && own.status !== "done";
   if (finishes) {
@@ -287,8 +313,11 @@ export async function handleAnimeButton(c: AnimeCtx, parts: string[]): Promise<R
       return { type: 9, data: animeModal().data };
     case "pk": {
       const ep = Number(parts[4]);
-      return update(await addCandidate(c, null, Number(parts[2]), stOf(parts[3]), ep > 0 ? ep : null));
+      const liked = [2, 1, -1, -2].includes(Number(parts[5])) ? (Number(parts[5]) as Liked) : 0; // оценка шла вместе с названием («Берсерк в восторге»)
+      return update(await addCandidate(c, null, Number(parts[2]), stOf(parts[3]), ep > 0 ? ep : null, liked));
     }
+    case "gs":
+      return handleGuess(c, parts);
     case "no":
       return update(text("Хорошо, ничего не записываю. Попробуйте назвать иначе."));
     case "pz": {
@@ -308,6 +337,21 @@ export async function handleAnimeButton(c: AnimeCtx, parts: string[]): Promise<R
     default:
       return null;
   }
+}
+
+/**
+ * Кнопка «Да» под «Так?» (`an:gs:…`, разбор — guess.ts): то же, что фраза «бот …», теми же обработчиками, на уже выбранную запись.
+ * Ответ заменяет вопрос: кнопки «Да» больше нет, а если её нажали второй раз (две вкладки, быстрый двойной щелчок), запись та же —
+ * серия записана числом, статус и отметка не накапливаются.
+ */
+async function handleGuess(c: AnimeCtx, parts: string[]): Promise<Reply> {
+  const g = parseGuess(parts);
+  if (!g) return update(text("Эта кнопка устарела."));
+  const own = await getAnime(c.repo, g.id);
+  if (!own) return update(text("Этот тайтл уже убран из коллекции."));
+  if (g.act === "r") return update(await markOwn(c, own, { liked: g.liked, query: own.title_ru, prefixed: true }));
+  const say: SayPhrase = g.act === "e" ? { status: "watching", query: own.title_ru, episode: g.ep > 0 ? g.ep : null, prefixed: true } : { status: g.status, query: own.title_ru, episode: null, prefixed: true };
+  return update(await sayOwn(c, own, say));
 }
 
 /** Ответы на «Новые серии — посмотрели?»: all / no / pick / <id>; в конце списка тайтлов через точку. */

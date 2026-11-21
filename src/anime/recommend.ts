@@ -2,9 +2,10 @@
 //  По настроению: «хочу что-то лёгкое», «что-нибудь лёгкое», «посоветуй что-нибудь смешное», «что-нибудь из романтики», «посоветуй комедию»,
 //  «хочу что-то повеселее / погрустнее / с экшеном».
 //  Похожее: «похожее на Фрирен», «что-нибудь похожее на Фрирен», «посоветуй как Фрирен».
+//  Без настроения и без названия (волна 5, 2026-11-21): «посоветуй аниме», «посоветуй что-нибудь посмотреть», «что посоветуешь глянуть».
 // Осторожность та же, что у вопросов (ask.ts): всё сообщение состоит из слов просьбы и хотя бы одного слова настроения, лишнее слово или цифра — обычное дело.
 // Что откуда берётся (Shikimori) и сколько обращений на фразу — в recommendRun.ts.
-import { type AskSpec, askWords, matchAsk } from "../ask.ts";
+import { ASK_MAX_CHARS, ASK_MAX_WORDS, type AskSpec, askWords, matchAsk } from "../ask.ts";
 import { norm } from "./core.ts";
 import { type Seen, preCheck } from "./pick.ts";
 import { GENRE_IDS, GENRE_LABEL, type GenreKey, excludeParam } from "./pickGenres.ts";
@@ -89,6 +90,8 @@ export const moodExclude = (avoid: GenreKey[], skip: number[]): string => [...ne
 
 export type Recommend =
   | { kind: "mood"; moods: MoodKey[] }
+  /** «посоветуй аниме» без настроения и без названия: Хару выбирает сама по его списку и вкусам (решение Ihor, волна 5) */
+  | { kind: "any" }
   /** `weak` — «посоветуй как X», «вроде X»: если такого названия нет ни в списке, ни на сайте, это не про аниме и фраза остаётся делом */
   | { kind: "similar"; query: string; season?: number; weak?: true };
 
@@ -146,11 +149,37 @@ function parseSimilar(t: string): Recommend | null {
   return out;
 }
 
+/**
+ * Просьба без настроения и без названия: «посоветуй аниме», «посоветуй что-нибудь посмотреть», «что посоветуешь глянуть», «подскажи что посмотреть».
+ * Нужны оба: слово-просьба «посоветуй…» (не просто «хочу»: «хочу посмотреть Фрирен» — запись в планы) и слово про аниме или просмотр;
+ * любое другое слово («как приготовить борщ», «книгу», «фильм») или цифра — это уже не она. Голое «что посмотреть» / «что смотреть сегодня» сюда не попадает.
+ */
+const ADVISE = /^(?:посовет(?:уй|уйте|уешь|уете|овать|овала)|подскаж(?:и|ите|ешь|ете|ать)|порекоменд(?:уй|уйте|уешь|уете|овать|овала)|предлож(?:и|ите|ишь|ите|ить)|подбер(?:и|ите|ешь|ете)|подобр(?:ать|ала))$/u;
+const ANIME_OR_WATCH = /^(?:аниме|анимешк(?:у|и)|анимэ|посмотреть|глянуть|смотреть|посмотрим|глянем)$/u;
+const ANY_FILLER = new Set([
+  "бот", "хару", "мне", "нам", "пожалуйста", "что", "то", "нибудь", "какое", "какой", "какую", "какие", "а", "ну", "и", "бы", "же", "там", "ещё", "еще",
+  "из", "для", "на", "сегодня", "вечер", "вечером", "сейчас", "можешь", "можете", "хорошее", "хороший", "интересное", "годное", "новое",
+]);
+
+function parseAny(t: string): Recommend | null {
+  if (t.length > ASK_MAX_CHARS || /\d/.test(t)) return null;
+  const ws = askWords(t);
+  if (!ws.length || ws.length > ASK_MAX_WORDS) return null;
+  let advise = false;
+  let target = false;
+  for (const w of ws) {
+    if (ADVISE.test(w)) advise = true;
+    else if (ANIME_OR_WATCH.test(w)) target = true;
+    else if (!ANY_FILLER.has(w)) return null;
+  }
+  return advise && target ? { kind: "any" } : null;
+}
+
 /** Разобрать просьбу «посоветуй»; null — это не она (останется делом или другой фразой). */
 export function parseRecommend(text: string): Recommend | null {
   const t = text.trim();
   if (!t || t.length > MAX_CHARS || /[\r\n]/.test(t)) return null;
-  return parseSimilar(t) ?? parseMood(t);
+  return parseSimilar(t) ?? parseMood(t) ?? parseAny(t);
 }
 
 // ---------- кандидаты ----------

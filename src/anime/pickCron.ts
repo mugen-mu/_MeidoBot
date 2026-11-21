@@ -52,7 +52,7 @@ export function pickDue(a: PickArgs): boolean {
 }
 
 /** Тайтл из своей таблицы вместо карточки сайта (если сайт не ответил): без обложки и оценки, но название и серии честные. */
-function stubOf(a: Anime, now: number): PickTitle {
+export function stubOf(a: Anime, now: number): PickTitle {
   return {
     mal: a.mal_id,
     ru: a.title_ru,

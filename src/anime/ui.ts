@@ -1,6 +1,7 @@
 // Аниме: вид сообщений (чистые функции). Кнопки: `an:…`, все на виду, без выпадающих меню (решение Ihor 2026-11-09).
 // Идентификаторы: an:ls:<статус>:<стр> список; an:it:<id>:<статус>:<стр> карточка; an:ep/epm/lk/nt/st/dl/dy — действия карточки;
-// an:ad добавить; an:pk:<mal>:<статус>:<серия> выбор из вариантов; an:sn:… ответы на «посмотрели?».
+// an:ad добавить; an:pk:<mal>:<статус>:<серия>[:<отметка>] выбор из вариантов; an:sn:… ответы на «посмотрели?»;
+// an:gs:<e|s|r>:<id>:<что> кнопка «Да» под «Так?» (guess.ts).
 import { type Character } from "../flavor.ts";
 import { headVoice, voiceText, modal, selectLabel, textLabel } from "../discord/ui.ts";
 import type { ActionRow, Button, MessageBody } from "../discord/types.ts";
@@ -126,10 +127,10 @@ const candLabel = (c: Candidate): string => {
   return clip(`${c.ru}${extra ? ` · ${extra}` : ""}`, 80);
 };
 
-/** Варианты названия: до трёх кнопок и «Не то». */
-export function candidatesMessage(cands: Candidate[], st: AnimeStatus, episode: number | null, ch: Character, rand?: () => number): MessageBody {
+/** Варианты названия: до трёх кнопок и «Не то». `liked` — отметка, которая шла вместе с названием («Берсерк в восторге»): кнопка помнит её и запишет вместе с тайтлом. */
+export function candidatesMessage(cands: Candidate[], st: AnimeStatus, episode: number | null, ch: Character, rand?: () => number, liked: number = 0): MessageBody {
   const code = STATUS_CODE[st];
-  const rows = cands.slice(0, 3).map((c) => row(btn(candLabel(c), `an:pk:${c.mal}:${code}:${episode ?? 0}`, 2)));
+  const rows = cands.slice(0, 3).map((c) => row(btn(candLabel(c), `an:pk:${c.mal}:${code}:${episode ?? 0}${liked ? `:${liked}` : ""}`, 2)));
   rows.push(row(btn("Не то", "an:no", 4)));
   return body(withHaru("Какое из них записать?", haru("unclear", ch, rand)), rows);
 }
