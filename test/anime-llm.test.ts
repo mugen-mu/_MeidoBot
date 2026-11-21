@@ -3,10 +3,12 @@
 // любой сбой — обычное дело; действие выполняют обработчики правил; незнакомое название само не добавляется.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Anime } from "../src/anime/core.ts";
-import { LLM_MAX_CHARS, LLM_PER_RUN, animeLlmGate, buildAnimePrompt, classifyAnime, interpretAnimeReply, resolveOwn, runAnimeLlm } from "../src/anime/llmSay.ts";
+import { CUSTOM_ID_MAX, type Guess, guessId, parseGuess } from "../src/anime/guess.ts";
+import { LLM_MAX_CHARS, LLM_PER_RUN, animeLlmGate, buildAnimePrompt, classifyAnime, guessOf, interpretAnimeReply, resolveOwn, runAnimeLlm } from "../src/anime/llmSay.ts";
 import { parseAnimeMark } from "../src/anime/mark.ts";
 import { parseAnimeSay } from "../src/anime/say.ts";
 import { setMeta } from "../src/db/repo.ts";
+import { type Interaction, handleInteraction } from "../src/discord/interactions.ts";
 import { sectionMessage } from "../src/discord/menu.ts";
 import { type AiBinding, LLM_MODEL } from "../src/llm.ts";
 import { readSettings } from "../src/settings.ts";
@@ -255,6 +257,24 @@ async function say(text: string, at = D0 + MINUTE): Promise<void> {
   await w.run(at);
 }
 
+type Clicked = { type: number; data?: { content?: string; components?: { components: { custom_id: string; label: string }[] }[] } };
+/** Нажатие кнопки (как в Discord): по умолчанию хозяин бота; Shikimori — из World. */
+async function click(custom_id: string, userId = OWNER, now = D0 + 3 * MINUTE): Promise<Clicked> {
+  const r = await handleInteraction(
+    { id: "1", token: "tok", application_id: "app1", guild_id: "g1", channel_id: CH_BOT, member: { user: { id: userId } }, type: 3, message: { id: "m1" }, data: { custom_id } } as Interaction,
+    {
+      repo: w.repo(), api: w.discord, now, env: {}, defer: () => undefined,
+      fetchFn: (async (u: unknown) => {
+        const url = String(u);
+        const one = /\/api\/animes\/(\d+)/.exec(url);
+        if (one) return w.shikiById[Number(one[1])] ? Response.json(w.shikiById[Number(one[1])]) : new Response("none", { status: 404 });
+        return w.shikiSearch === null ? new Response("down", { status: 503 }) : Response.json(w.shikiSearch);
+      }) as unknown as typeof fetch,
+    },
+  );
+  return r as Clicked;
+}
+
 async function setup(llm = true): Promise<void> {
   w = new World();
   await w.seed({ intake: true, settings: { summary_morning: "off", summary_evening: "off", weekly: "off", ...(llm ? { llm_on: "1" } : {}) } });
@@ -367,20 +387,140 @@ describe("cron: аниме-фразы, которые не узнали прав
   });
 });
 
-describe("cron: осторожность", () => {
-  it("незнакомое название без обращения: говорим «в списке нет», сами не добавляем и в Shikimori не ходим", async () => {
+// ---------- H1: тайтл, которого нет в списке, добавляется сам (решение Ihor, анкета вкусов, волна 5, 2026-11-21) ----------
+
+const shikiTitle = (id: number, ru: string, name: string, o: Record<string, unknown> = {}) => ({ id, russian: ru, name, kind: "tv", status: "released", episodes: 25, aired_on: "1997-10-08", ...o });
+const BERSERK = shikiTitle(33, "Берсерк", "Berserk");
+/** Кнопки последнего ответа в канале «бот». */
+const buttons = (): { label: string; custom_id: string }[] => (replies().at(-1)?.body.components ?? []).flatMap((r) => r.components as unknown as { label: string; custom_id: string }[]);
+
+describe("cron: незнакомое название добавляется само (H1)", () => {
+  it("«Берсерк вчерашний наконец досмотрел»: найден на Shikimori — «Просмотрено», ответ «Записала» с пометкой, дело не заводится", async () => {
+    w.shikiSearch = [BERSERK];
+    w.shikiById[33] = BERSERK;
     const f = fakeAi({ "Берсерк вчерашний наконец досмотрел": fa({ action: "status", title: "Берсерк", status: "done" }) });
     w.ai = f.ai;
-    const fetches = w.animeFetches;
-    const before = JSON.stringify(anime());
     await say("Берсерк вчерашний наконец досмотрел");
-    expect(last()).toContain("«Берсерк» в вашем списке нет");
-    expect(last()).toContain("бот смотрю Берсерк");
+    expect(anime().map((a) => a.mal_id)).toEqual([1, 2, 3, 33]);
+    expect(anime()[3]).toMatchObject({ title_ru: "Берсерк", status: "done", watched: 25, liked: 0 });
+    expect(last()).toContain("Записала");
+    expect(last()).toContain("Берсерк");
+    expect(last()).toContain("Просмотрено");
+    expect(last()).toContain("поняла по смыслу");
+    expect(last()).not.toContain("в вашем списке нет");
+    expect(last()).not.toContain("бот смотрю");
+    expect(items()).toBe(0);
+    expect(f.calls).toHaveLength(1); // понимание времени не звали: дело не создавалось
+  });
+
+  it("статус — по смыслу фразы: смотрю, бросил, хочу; «посмотрел серию» — смотрю с номером серии", async () => {
+    const f = fakeAi({
+      "Берсерк вроде начал смотреть": fa({ action: "status", title: "Берсерк", status: "watching" }),
+      "Берсерк мне надоел совсем": fa({ action: "status", title: "Берсерк", status: "dropped" }),
+      "Берсерк в планах держу": fa({ action: "status", title: "Берсерк", status: "planned" }),
+      "Берсерк, 3-ю серию глянул": fa({ action: "episode", title: "Берсерк", episode: 3 }),
+    });
+    for (const [text, want, watched] of [
+      ["Берсерк вроде начал смотреть", "watching", 0],
+      ["Берсерк мне надоел совсем", "dropped", 0],
+      ["Берсерк в планах держу", "planned", 0],
+      ["Берсерк, 3-ю серию глянул", "watching", 3],
+    ] as const) {
+      await setup();
+      w.ai = f.ai;
+      w.shikiSearch = [BERSERK];
+      w.shikiById[33] = BERSERK;
+      await say(text);
+      expect(anime().at(-1), text).toMatchObject({ mal_id: 33, status: want, watched });
+      expect(last(), text).toContain("поняла по смыслу");
+      expect(items(), text).toBe(0);
+    }
+  });
+
+  it("Shikimori не нашёл: честное «не нашла», ничего не записано, дело не заводится", async () => {
+    w.shikiSearch = [];
+    w.ai = fakeAi({ "Берсерк вчера досмотрел": fa({ action: "status", title: "Берсерк", status: "done" }) }).ai;
+    const before = JSON.stringify(anime());
+    await say("Берсерк вчера досмотрел");
+    expect(last()).toContain("Такого названия не нашла");
     expect(JSON.stringify(anime())).toBe(before);
-    expect(w.animeFetches).toBe(fetches);
     expect(items()).toBe(0);
   });
 
+  it("Shikimori не отвечает: честный ответ «ничего не записал», в списке ничего нового", async () => {
+    w.shikiSearch = null;
+    w.ai = fakeAi({ "Берсерк вчера досмотрел": fa({ action: "status", title: "Берсерк", status: "done" }) }).ai;
+    const before = JSON.stringify(anime());
+    await say("Берсерк вчера досмотрел");
+    expect(last()).toContain("Shikimori");
+    expect(last()).toContain("ничего не записал");
+    expect(JSON.stringify(anime())).toBe(before);
+    expect(items()).toBe(0);
+  });
+
+  it("нашлось несколько и ни одно не точное: выбор кнопками, пока не выбрано — ничего не записано; выбор записывает «Просмотрено»", async () => {
+    const a = shikiTitle(33, "Берсерк: Золотой век", "Berserk: Golden Age", { aired_on: "2012-02-04", kind: "movie" });
+    const b = shikiTitle(34, "Берсерк (2016)", "Berserk 2016", { aired_on: "2016-07-01", episodes: 12 });
+    w.shikiSearch = [a, b];
+    w.shikiById[34] = b;
+    w.ai = fakeAi({ "Берсерк наконец досмотрел": fa({ action: "status", title: "Берсерк", status: "done" }) }).ai;
+    const before = JSON.stringify(anime());
+    await say("Берсерк наконец досмотрел");
+    expect(last()).toContain("Какое из них записать?");
+    expect(buttons().map((x) => x.custom_id)).toEqual(["an:pk:33:d:0", "an:pk:34:d:0", "an:no"]);
+    expect(JSON.stringify(anime())).toBe(before);
+    expect(items()).toBe(0);
+    const r = await click("an:pk:34:d:0");
+    expect(r.data?.content).toContain("Просмотрено");
+    expect(anime().at(-1)).toMatchObject({ mal_id: 34, status: "done", liked: 0 });
+  });
+
+  it("модель не уверена и названия нет в списке — по-прежнему обычное дело: ничего не пишем, Shikimori не трогаем", async () => {
+    w.shikiSearch = [BERSERK];
+    w.ai = fakeAi({ "Берсерк как-нибудь досмотрю может": fa({ action: "status", title: "Берсерк", status: "done", sure: false }) }).ai;
+    const fetches = w.animeFetches;
+    const before = JSON.stringify(anime());
+    await say("Берсерк как-нибудь досмотрю может");
+    expect(JSON.stringify(anime())).toBe(before);
+    expect(w.animeFetches).toBe(fetches);
+    expect(items()).toBe(1);
+  });
+
+  it("оценка тайтла, которого нет в списке: добавляется как просмотренный вместе с отметкой; при выборе из нескольких отметка не теряется", async () => {
+    w.shikiSearch = [BERSERK];
+    w.shikiById[33] = BERSERK;
+    w.ai = fakeAi({ "Берсерк это просто огонь": fa({ action: "rate", title: "Берсерк", liked: 2 }) }).ai;
+    await say("Берсерк это просто огонь");
+    expect(anime().at(-1)).toMatchObject({ mal_id: 33, status: "done", liked: 2 });
+    expect(last()).toContain("в восторге");
+    expect(last()).toContain("поняла по смыслу");
+    expect(items()).toBe(0);
+    // несколько вариантов: отметка уходит в кнопку выбора и записывается вместе с тайтлом
+    await setup();
+    const a = shikiTitle(33, "Берсерк: Золотой век", "Berserk: Golden Age", { aired_on: "2012-02-04", kind: "movie" });
+    const b = shikiTitle(34, "Берсерк (2016)", "Berserk 2016", { aired_on: "2016-07-01", episodes: 12 });
+    w.shikiSearch = [a, b];
+    w.shikiById[34] = b;
+    w.ai = fakeAi({ "Берсерк так себе, честно": fa({ action: "rate", title: "Берсерк", liked: -1 }) }).ai;
+    await say("Берсерк так себе, честно");
+    expect(buttons().map((x) => x.custom_id)).toEqual(["an:pk:33:d:0:-1", "an:pk:34:d:0:-1", "an:no"]);
+    expect(anime()).toHaveLength(3);
+    await click("an:pk:34:d:0:-1");
+    expect(anime().at(-1)).toMatchObject({ mal_id: 34, status: "done", liked: -1 });
+  });
+
+  it("вопросы про название вне списка не меняются: «в вашем списке нет», запись не создаётся, Shikimori не трогаем", async () => {
+    w.shikiSearch = [BERSERK];
+    w.ai = fakeAi({ "а Берсерк я смотрел вообще": fa({ action: "ask_did", title: "Берсерк" }) }).ai;
+    const fetches = w.animeFetches;
+    await say("а Берсерк я смотрел вообще");
+    expect(last()).toContain("в вашем списке нет");
+    expect(anime()).toHaveLength(3);
+    expect(w.animeFetches).toBe(fetches);
+  });
+});
+
+describe("cron: осторожность", () => {
   it("незнакомое название и модель не уверена — обычное дело, без лишних вопросов", async () => {
     w.ai = fakeAi({ "посмотреть бы Дюну как-нибудь": fa({ action: "status", title: "Дюну", status: "planned", sure: false }) }).ai;
     await say("посмотреть бы Дюну как-нибудь");
@@ -410,31 +550,16 @@ describe("cron: осторожность", () => {
     expect(items()).toBe(0);
   });
 
-  it("модель не уверена, а название в списке есть: один раз спрашиваем «Так?», ничего не пишем", async () => {
+  it("модель не уверена, а название в списке есть: один раз спрашиваем «Так?» (короткая строка и кнопка «Да»), ничего не пишем", async () => {
     w.ai = fakeAi({ "ну Фрирен там 6 вроде": fa({ action: "episode", title: "Фрирен", episode: 6, sure: false }) }).ai;
     await say("ну Фрирен там 6 вроде");
-    expect(last()).toContain("Так?");
-    expect(last()).toContain("серия 6");
-    expect(last()).toContain("«бот смотрю Фрирен серия 6»");
+    expect(last()).toBe("Так? **Провожающая в последний путь Фрирен** — серия 6.");
+    expect(last()).not.toContain("напишите");
+    expect(last()).not.toContain("бот ");
+    expect(buttons()).toEqual([{ type: 2, style: 3, label: "Да", custom_id: "an:gs:e:1:6" }]);
     expect(anime()[0].watched).toBe(4);
     expect(items()).toBe(0);
     expect(replies().filter((p) => p.body.content?.includes("Так?"))).toHaveLength(1);
-  });
-
-  it("«Так?» подсказывает фразу, которую поймут правила, и она означает то же самое", async () => {
-    const c = { repo: w.repo(), now: D0 + MINUTE, tz: TZ, character: "neutral" as const, fetchFn: (async () => new Response("down", { status: 503 })) as unknown as typeof fetch };
-    const guess = async (f: Record<string, unknown>, original: string) => {
-      const found = interpretAnimeReply(JSON.stringify({ ...fa({ sure: false }), ...f }), original);
-      const out = await runAnimeLlm(c, found!, original);
-      return /«(бот [^»]+)»/.exec(out?.content ?? "")![1];
-    };
-    expect(parseAnimeSay(await guess({ action: "episode", title: "Фрирен", episode: 6 }, "Фрирен 6"))).toMatchObject({ status: "watching", query: "Фрирен", episode: 6, prefixed: true });
-    expect(parseAnimeSay(await guess({ action: "episode", title: "Фрирен", episode: "last" }, "Фрирен свежая"))).toMatchObject({ query: "Фрирен", latest: true });
-    expect(parseAnimeSay(await guess({ action: "episode", title: "Фрирен" }, "Фрирен серия"))).toMatchObject({ query: "Фрирен", next: true });
-    for (const [status, want] of [["watching", "watching"], ["dropped", "dropped"], ["planned", "planned"], ["done", "done"]] as const) {
-      expect(parseAnimeSay(await guess({ action: "status", title: "Фрирен", status }, "Фрирен так"))).toMatchObject({ status: want, query: "Фрирен", prefixed: true });
-    }
-    for (const liked of [2, 1, -1, -2]) expect(parseAnimeMark(await guess({ action: "rate", title: "Блич", liked }, "Блич так"))).toMatchObject({ liked, query: "Блич", prefixed: true });
   });
 
   it("вопрос без уверенности — обычное дело", async () => {
@@ -573,3 +698,154 @@ describe("cron: осторожность", () => {
   });
 });
 
+
+// ---------- H2: кнопка «Да» под «Так?» (решение Ihor, анкета вкусов, волна 5, 2026-11-21) ----------
+
+describe("custom_id кнопки «Да»: компактная кодировка", () => {
+  const sample: Guess[] = [
+    { act: "e", id: 1, ep: 6 },
+    { act: "e", id: 999_999_999, ep: 9999 },
+    { act: "e", id: 7, ep: 0 },
+    ...(["watching", "planned", "done", "dropped"] as const).map((status): Guess => ({ act: "s", id: 12, status })),
+    ...([2, 1, -1, -2] as const).map((liked): Guess => ({ act: "r", id: 3, liked })),
+  ];
+
+  it("запись и разбор обратны друг другу, длина в разы меньше лимита Discord (100)", () => {
+    for (const g of sample) {
+      const id = guessId(g);
+      expect(id).toMatch(/^an:gs:[esr]:\d+:-?\w+$/);
+      expect(id.length).toBeLessThan(30);
+      expect(id.length).toBeLessThanOrEqual(CUSTOM_ID_MAX);
+      expect(parseGuess(id.split(":"))).toEqual(g);
+    }
+    expect(guessId({ act: "e", id: 1, ep: 6 })).toBe("an:gs:e:1:6");
+    expect(guessId({ act: "s", id: 12, status: "dropped" })).toBe("an:gs:s:12:x");
+    expect(guessId({ act: "r", id: 3, liked: -2 })).toBe("an:gs:r:3:-2");
+  });
+
+  it("чужое, повреждённое и выдуманное не разбирается (кнопка «устарела»)", () => {
+    const bad = [
+      "an:gs:e:0:1", "an:gs:e:1:10000", "an:gs:e:1:-1", "an:gs:e:1.5:1", "an:gs:e::1", "an:gs:e:1000000000:1", "an:gs:e:1", "an:gs:e:1:1:1",
+      "an:gs:s:1:z", "an:gs:s:1:constructor", "an:gs:s:1:", "an:gs:r:1:0", "an:gs:r:1:9", "an:gs:r:1:-3", "an:gs:r:1:x", "an:gs:q:1:1",
+      "an:pk:e:1:1", "mn:gs:e:1:1", "gs:e:1:1", "",
+    ];
+    for (const id of bad) expect(parseGuess(id.split(":")), id).toBeNull();
+  });
+});
+
+describe("кнопка «Да» под «Так?»", () => {
+  const snap = () => anime().map((a) => ({ id: a.id, status: a.status, watched: a.watched, liked: a.liked }));
+  const labels = (r: Clicked): string[] => (r.data?.components ?? []).flatMap((x) => x.components.map((b) => b.label));
+
+  // что понял бы модель, не будь она неуверенной ↔ фраза с «бот», которую поймут правила: результат в базе одинаковый
+  it.each([
+    ["серия с номером", fa({ action: "episode", title: "Фрирен", episode: 6 }), "Фрирен там 6 вроде", "бот смотрю Фрирен серия 6"],
+    ["последняя серия", fa({ action: "episode", title: "Фрирен", episode: "last" }), "Фрирен свежая вроде", "бот глянул последнюю серию Фрирен"],
+    ["следующая серия", fa({ action: "episode", title: "Фрирен" }), "Фрирен серию глянул вроде", "бот посмотрел серию Фрирен"],
+    ["статус «смотрю»", fa({ action: "status", title: "Блич", status: "watching" }), "Блич начинаю вроде", "бот смотрю Блич"],
+    ["статус «бросил»", fa({ action: "status", title: "ДжоДжо", status: "dropped" }), "ДжоДжо так себе вроде бросаю", "бот бросил ДжоДжо"],
+    ["статус «в планах»", fa({ action: "status", title: "ДжоДжо", status: "planned" }), "ДжоДжо потом вроде", "бот хочу ДжоДжо"],
+    ["статус «просмотрено»", fa({ action: "status", title: "Блич", status: "done" }), "Блич досмотрел вроде", "бот посмотрел Блич"],
+    ["отметка «в восторге»", fa({ action: "rate", title: "Блич", liked: 2 }), "Блич вроде огонь", "бот Блич в восторге"],
+    ["отметка «понравилось»", fa({ action: "rate", title: "Блич", liked: 1 }), "Блич вроде норм", "бот Блич понравилось"],
+    ["отметка «так себе»", fa({ action: "rate", title: "Блич", liked: -1 }), "Блич вроде средне", "бот Блич так себе"],
+    ["отметка «не зашло»", fa({ action: "rate", title: "Блич", liked: -2 }), "Блич вроде ужас", "бот Блич не зашло"],
+  ])("%s: нажатие делает то же, что фраза с «бот»", async (_name, model, original, rule) => {
+    await setup();
+    w.ai = fakeAi({ [original]: { ...model, sure: false } }).ai;
+    await say(original);
+    expect(last()).toContain("Так?");
+    expect(buttons()).toHaveLength(1);
+    const before = snap();
+    const r = await click(buttons()[0].custom_id);
+    const viaButton = snap();
+    expect(viaButton).not.toEqual(before); // что-то действительно записалось
+    expect(r.type).toBe(7);
+    expect(r.data?.content).toContain("Записала");
+    await setup();
+    await say(rule, D0 + 3 * MINUTE);
+    expect(snap()).toEqual(viaButton);
+    expect(items()).toBe(0);
+  });
+
+  it("ответ заменяет вопрос «Так?»: кнопки «Да» больше нет; повторное нажатие не накапливает серии, статус и отметку", async () => {
+    w.ai = fakeAi({ "Фрирен серию глянул вроде": fa({ action: "episode", title: "Фрирен", sure: false }) }).ai;
+    await say("Фрирен серию глянул вроде");
+    expect(buttons().map((b) => b.custom_id)).toEqual(["an:gs:e:1:5"]); // «следующая» посчитана при вопросе: 4 + 1
+    const first = await click("an:gs:e:1:5");
+    expect(first.type).toBe(7);
+    expect(first.data?.content).toContain("серия 5");
+    expect(labels(first)).not.toContain("Да");
+    expect(anime()[0].watched).toBe(5);
+    const second = await click("an:gs:e:1:5", OWNER, D0 + 4 * MINUTE); // тот же вопрос, нажали ещё раз
+    expect(second.data?.content).toContain("серия 5");
+    expect(anime()[0].watched).toBe(5); // не 6
+    // отметка: второй раз честно «уже записано»
+    await click("an:gs:r:2:2");
+    const again = await click("an:gs:r:2:2");
+    expect(again.data?.content).toContain("Это уже записано");
+    expect(anime()[1].liked).toBe(2);
+  });
+
+  it("«Да» бывает только под вопросом «Так?»: ответы с уверенностью кнопки «Да» не получают", async () => {
+    const f = fakeAi({
+      "Фрирен я наконец-то досмотрела": fa({ action: "status", title: "Фрирен", status: "done" }),
+      "Блич надо бы начать": fa({ action: "status", title: "Блич", status: "watching" }),
+      "Фрирен на 9 баллов": fa({ action: "rate", title: "Фрирен", liked: 2 }),
+    });
+    w.ai = f.ai;
+    const seen: string[] = [];
+    for (const [i, t] of ["Фрирен я наконец-то досмотрела", "Блич надо бы начать", "Фрирен на 9 баллов"].entries()) {
+      await say(t, D0 + (i + 1) * MINUTE);
+      seen.push(...buttons().map((b) => b.label));
+    }
+    expect(seen).not.toContain("Да");
+    expect(seen).toContain("Открыть"); // обычные кнопки записи на месте
+  });
+
+  it("запись убрали, пока вопрос висел: «этот тайтл уже убран», ничего не падает и не пишется", async () => {
+    w.ai = fakeAi({ "ну Фрирен там 6 вроде": fa({ action: "episode", title: "Фрирен", episode: 6, sure: false }) }).ai;
+    await say("ну Фрирен там 6 вроде");
+    w.d1.sqlite.exec("DELETE FROM anime WHERE id = 1");
+    const r = await click(buttons()[0].custom_id);
+    expect(r.data?.content).toContain("уже убран");
+    expect(anime().map((a) => a.id)).toEqual([2, 3]);
+  });
+
+  it("повреждённая или устаревшая кнопка: «Эта кнопка устарела», база не меняется", async () => {
+    const before = snap();
+    for (const id of ["an:gs:e:x:1", "an:gs:q:1:1", "an:gs:s:1:zz", "an:gs:r:1:9", "an:gs:e:1", "an:gs:e:1:1:1"]) {
+      const r = await click(id);
+      expect(r.data?.content, id).toContain("устарела");
+    }
+    expect(snap()).toEqual(before);
+  });
+
+  it("нажать может только хозяин бота, как и другие кнопки", async () => {
+    w.ai = fakeAi({ "ну Фрирен там 6 вроде": fa({ action: "episode", title: "Фрирен", episode: 6, sure: false }) }).ai;
+    await say("ну Фрирен там 6 вроде");
+    const before = snap();
+    const r = await click(buttons()[0].custom_id, "123456789");
+    expect(r.data?.content).toContain("Этот бот личный");
+    expect(snap()).toEqual(before);
+    expect(anime()[0].watched).toBe(4);
+  });
+
+  it("догадка в действие: «последняя» и «следующая» считаются при вопросе и обрезаются по числу серий; нет вышедших — просто «смотрю»", async () => {
+    const [frieren, bleach] = anime();
+    const ask = (o: Record<string, unknown>) => interpretAnimeReply(JSON.stringify({ ...fa({ sure: false }), ...o }), String(o.title))!;
+    expect(guessOf(ask({ action: "episode", title: "Фрирен", episode: "last" }), frieren, D0)).toEqual({ act: "e", id: 1, ep: 6 });
+    expect(guessOf(ask({ action: "episode", title: "Фрирен", episode: "next" }), frieren, D0)).toEqual({ act: "e", id: 1, ep: 5 });
+    expect(guessOf(ask({ action: "episode", title: "Фрирен", episode: 99 }), frieren, D0)).toEqual({ act: "e", id: 1, ep: 28 }); // у Фрирен 28 серий
+    expect(guessOf(ask({ action: "episode", title: "Блич", episode: 99 }), bleach, D0)).toEqual({ act: "e", id: 2, ep: 12 });
+    expect(guessOf(ask({ action: "status", title: "Фрирен", status: "dropped" }), frieren, D0)).toEqual({ act: "s", id: 1, status: "dropped" });
+    expect(guessOf(ask({ action: "rate", title: "Фрирен", liked: -2 }), frieren, D0)).toEqual({ act: "r", id: 1, liked: -2 });
+    // вышедших серий нет (anons): «последняя» — номера нет, кнопка запишет просто «смотрю»
+    w.d1.sqlite.exec(`INSERT INTO anime (mal_id, title_ru, status, watched, episodes, src_status, aired_ep, asked_ep, added_at, updated_at) VALUES (9, 'Новинка', 'planned', 0, NULL, 'NOT_YET_RELEASED', 0, 0, 0, 0)`);
+    const fresh = anime().at(-1)!;
+    expect(guessOf(ask({ action: "episode", title: "Новинка", episode: "last" }), fresh, D0)).toEqual({ act: "e", id: fresh.id, ep: 0 });
+    const r = await click(`an:gs:e:${fresh.id}:0`);
+    expect(r.data?.content).toContain("Смотрю");
+    expect(anime().at(-1)).toMatchObject({ status: "watching", watched: 0 });
+  });
+});

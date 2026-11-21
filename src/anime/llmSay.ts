@@ -2,6 +2,9 @@
 // Когда ни одно правило (say.ts, mark.ts, вопросы, чтение, дела со временем) не узнало сообщение, а модель включена («⋯ Ещё» → «Понимание моделью»)
 // и бесплатная норма нейронов не на исходе, спрашиваем модель одним вызовом: не про аниме ли это. Если да, действие выполняют те же обработчики, что и у правил
 // (handleSay / handleMark / handleAnimeAsk), поэтому ответ честный: «Записала: …».
+// Решения Ihor (анкета вкусов, волна 5, 2026-11-21): (1) уверенная фраза про название, которого нет в списке, добавляет его сама
+// (handleNewTitle: поиск на Shikimori, «Просмотрено» для «досмотрел», иначе статус по смыслу фразы); неуверенная — по-прежнему обычное дело;
+// (2) неуверенная фраза про название из списка — «Так?» и одна кнопка «Да» (guess.ts), нажатие делает то же, что фраза «бот …».
 // Осторожность: модели не доверяем (ответ проверяется строго, название сверяется с текстом и со списком), секреты, фразы со временем,
 // длинные и со ссылками в модель не уходят, любой сбой — молча «как раньше» (обычное дело), текст сообщения нигде не пишется.
 import type { MessageBody } from "../discord/types.ts";
@@ -10,8 +13,9 @@ import { detectSecret } from "../secrets.ts";
 import { type AppSettings, timeOpts } from "../settings.ts";
 import { parseInput } from "../time/parse.ts";
 import { type DayUsage, aiHasRoom } from "../usage.ts";
-import { type Anime, type AnimeStatus, STATUS_LABEL, clip, findOwnSeason, likeWords, norm } from "./core.ts";
-import { type AnimeCtx, handleAnimeAsk, handleMark, handleSay } from "./handlers.ts";
+import { type Anime, type AnimeStatus, STATUS_LABEL, clip, effective, findOwnSeason, likeWords, norm } from "./core.ts";
+import { type Guess, guessId } from "./guess.ts";
+import { type AnimeCtx, handleAnimeAsk, handleMark, handleNewTitle, handleSay } from "./handlers.ts";
 import type { Liked } from "./mark.ts";
 import { MAX_QUERY, PREFIX, type SayPhrase } from "./say.ts";
 import { listAnime } from "./store.ts";
@@ -223,29 +227,33 @@ const noted = (b: MessageBody): MessageBody => {
   return c && c.length + NOTE.length + 1 < 1990 ? { ...b, content: `${c}\n${NOTE}` } : b;
 };
 const severalText = (rows: Anime[]): string => `Подходит несколько: ${rows.slice(0, 4).map((h) => `«${clip(h.title_ru, 40)}»`).join(", ")}. Напишите название точнее.`;
-const missingText = (title: string): string => `«${clip(title, 40)}» в вашем списке нет. Если это аниме, добавьте: «бот смотрю ${clip(title, 40)}».`;
 
-const MARK_WORD: Record<Liked, string> = { 2: "в восторге", 1: "понравилось", [-1]: "так себе", [-2]: "не зашло" };
-/** Фраза с «бот» в начале, которую поймут правила: так хозяин одним сообщением подтверждает догадку. */
-function confirmPhrase(f: LlmAnime, title: string): string {
-  if (f.action === "rate") return `бот ${title} ${MARK_WORD[f.liked as Liked]}`;
+/**
+ * Что значит неуверенная догадка в виде действия кнопки «Да» (guess.ts). Номер серии считаем здесь, в момент вопроса:
+ * «последняя» — последняя из вышедших, «следующая» — на одну дальше, чем отмечено; по числу серий в тайтле обрезаем, как это делают правила.
+ */
+export function guessOf(f: LlmAnime, own: Anime, now: number): Guess {
+  if (f.action === "rate") return { act: "r", id: own.id, liked: f.liked as Liked };
   if (f.action === "episode") {
-    if (typeof f.episode === "number") return `бот смотрю ${title} серия ${f.episode}`;
-    return f.episode === "last" ? `бот глянул последнюю серию ${title}` : `бот посмотрел серию ${title}`;
+    const want = typeof f.episode === "number" ? f.episode : f.episode === "last" ? effective(own, now).airedEp : own.watched + 1;
+    const ep = own.episodes !== null && own.episodes > 0 ? Math.min(want, own.episodes) : want;
+    return { act: "e", id: own.id, ep: Math.max(0, Math.min(ep, 9999)) };
   }
-  const verb = { watching: "смотрю", dropped: "бросил", planned: "хочу", done: "посмотрел" }[f.status as AnimeStatus];
-  return `бот ${verb} ${title}`;
+  return { act: "s", id: own.id, status: f.status as AnimeStatus };
 }
 
-/** «Так?»: модель не уверена, а название в списке есть. Ничего не записываем, один раз спрашиваем и подсказываем ответ. */
-function guessText(f: LlmAnime, own: Anime): string {
-  const what =
-    f.action === "rate"
-      ? likeWords(f.liked as Liked)
-      : f.action === "episode"
-        ? typeof f.episode === "number" ? `серия ${f.episode}` : f.episode === "last" ? "последняя серия" : "следующая серия"
-        : STATUS_LABEL[f.status as AnimeStatus].toLowerCase();
-  return `Так? **${clip(own.title_ru, 60)}** — ${what}. Если да, напишите «${confirmPhrase(f, clip(f.title as string, 40))}».`;
+/**
+ * «Так?»: модель не уверена, а название в списке есть. Ничего не записываем: короткая строка вопроса и одна кнопка «Да»
+ * (решение Ihor, волна 5): нажатие делает то же, что фраза «бот …» (handleGuess). Кнопка бывает только под этим вопросом.
+ */
+export function guessMessage(f: LlmAnime, own: Anime, now: number): MessageBody {
+  const g = guessOf(f, own, now);
+  const what = g.act === "r" ? likeWords(g.liked) : g.act === "e" ? (g.ep > 0 ? `серия ${g.ep}` : "смотрю") : STATUS_LABEL[g.status].toLowerCase();
+  return {
+    content: `Так? **${clip(own.title_ru, 60)}** — ${what}.`,
+    components: [{ type: 1, components: [{ type: 2, style: 3, label: "Да", custom_id: guessId(g) }] }],
+    allowed_mentions: { parse: [] },
+  };
 }
 
 export const hasPrefix = (raw: string): boolean => {
@@ -285,16 +293,19 @@ export async function runAnimeLlm(c: AnimeCtx, f: LlmAnime, original: string): P
     if (!f.sure) return null; // не уверена и названия в списке нет — это обычное дело
     if (f.action === "ask_did") return handleAnimeAsk(c, { kind: "did", query: f.title, season, sure: true });
     if (f.action === "ask_next") return handleAnimeAsk(c, { kind: "next", query: f.title });
-    if (!prefixed) return text(missingText(f.title)); // новые названия без обращения сами не добавляем
+    // Берсерка нет в списке, а модель уверена (решение Ihor, волна 5): добавляем сами. Поиск на Shikimori и запись — те же обработчики, что у «бот смотрю …»:
+    // одно подходящее — «Записала: …», несколько — выбор кнопками, не нашли или сайт молчит — честный ответ без записи наугад.
+    // «Досмотрел / посмотрел» — «Просмотрено»; бросил, смотрю, хочу — статус по смыслу фразы; оценка без названия в списке — просмотрено вместе с отметкой.
+    const sp = sayOf(f, f.title, true);
     const reply = f.action === "rate"
-      ? await handleMark(c, { liked: f.liked as Liked, query: f.title, prefixed: true, ...(season ? { season } : {}) })
-      : await handleSay(c, sayOf(f, f.title, true));
-    return reply ? noted(reply) : null;
+      ? await handleNewTitle(c, { status: "done", query: f.title, episode: null }, f.liked as Liked)
+      : await handleNewTitle(c, { status: sp.status, query: f.title, episode: sp.episode });
+    return noted(reply);
   }
   const own = r.row;
   if (f.action === "ask_did") return handleAnimeAsk(c, { kind: "did", query: own.title_ru, season, sure: true });
   if (f.action === "ask_next") return handleAnimeAsk(c, { kind: "next", query: own.title_ru });
-  if (!f.sure) return text(guessText(f, own));
+  if (!f.sure) return guessMessage(f, own, c.now);
   const reply = f.action === "rate"
     ? await handleMark(c, { liked: f.liked as Liked, query: own.title_ru, prefixed, ...(season ? { season } : {}) })
     : await handleSay(c, sayOf(f, own.title_ru, prefixed));

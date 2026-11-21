@@ -99,6 +99,37 @@ describe("parseRecommend: похожее на …", () => {
   });
 });
 
+describe("parseRecommend: «посоветуй аниме» без настроения и названия (волна 5)", () => {
+  it.each([
+    "посоветуй аниме", "Посоветуй аниме!", "посоветуй что-нибудь посмотреть", "что посоветуешь глянуть", "что посоветуешь посмотреть", "посоветуй что глянуть",
+    "подскажи что посмотреть", "подскажи аниме", "порекомендуй аниме", "порекомендуй что-нибудь посмотреть", "Хару, посоветуй аниме", "бот, посоветуй что-нибудь глянуть",
+    "посоветуй мне аниме пожалуйста", "посоветуй анимешку", "посоветуй что-нибудь из аниме", "что-нибудь посоветуй посмотреть", "что можешь посоветовать посмотреть",
+    "предложи аниме", "подбери аниме", "посоветуй аниме на вечер", "посоветуй хорошее аниме", "посоветуйте что-нибудь посмотреть",
+  ])("«%s» — просьба «посоветуй аниме»", (text) => {
+    expect(parseRecommend(text)).toEqual({ kind: "any" });
+  });
+
+  it.each([
+    // не просьба посоветовать аниме
+    "посоветуй", "посоветуй что-нибудь", "аниме", "посоветуй книгу", "посоветуй что почитать", "посоветуй фильм", "подскажи где купить хлеб",
+    "посоветуй что-нибудь посмотреть в магазине", "посоветуй аниме про ужин", "подскажи что посмотреть у врача", "хочу посмотреть аниме", "хочу посмотреть Фрирен", "хочу аниме",
+    // голые вопросы без слова «посоветуй» остаются как были
+    "что посмотреть", "что смотреть сегодня", "что посмотреть сегодня", "что глянуть",
+    // числа, время, длинное, несколько строк
+    "посоветуй аниме в 19:00", "посоветуй аниме 2", "посоветуй аниме\nи ещё", `посоветуй ${"очень длинное название ".repeat(5)}аниме`,
+    // другие живые фразы про аниме и дела
+    "что я смотрю", "что вышло нового", "что у меня горит", "какие у меня дела", "смотрел ли я Фрирен", "Фрирен в восторге",
+  ])("«%s» — не она", (text) => {
+    expect(parseRecommend(text)).toBeNull();
+  });
+
+  it("настроение и «похожее» разбираются раньше: «посоветуй что-нибудь лёгкое посмотреть», «посоветуй аниме как Фрирен»", () => {
+    expect(parseRecommend("посоветуй что-нибудь лёгкое посмотреть")).toEqual({ kind: "mood", moods: ["light"] });
+    expect(parseRecommend("посоветуй аниме про любовь")).toEqual({ kind: "mood", moods: ["romance"] });
+    expect(parseRecommend("посоветуй аниме как Фрирен")).toMatchObject({ kind: "similar", query: "фрирен", weak: true });
+  });
+});
+
 // ---------- таблица «настроение → жанры» ----------
 
 describe("таблица настроений", () => {
@@ -203,6 +234,9 @@ class Shiki {
   /** рейтинг по номеру жанра (запрос «жанр, без …»); null — сайт не отвечает */
   genre: Record<number, unknown[] | null> = {};
   similar: Record<number, unknown[] | null> = {};
+  /** новинки сезона по номеру жанра (запрос «сезон, популярность, жанр»); для жанра без записи — `seasonAll`; null — сайт не отвечает */
+  season: Record<number, unknown[] | null> = {};
+  seasonAll: unknown[] = [];
   detail: Record<number, unknown> = {};
   /** ответ на поиск по названию */
   search: unknown[] | null = [];
@@ -210,6 +244,9 @@ class Shiki {
   urls: string[] = [];
   get calls(): number {
     return this.urls.length;
+  }
+  get seasonUrls(): string[] {
+    return this.urls.filter((u) => decodeURIComponent(u).includes("order=popularity") && !decodeURIComponent(u).includes("search=")).map((u) => decodeURIComponent(u));
   }
   get rankedUrls(): string[] {
     return this.urls.filter((u) => u.includes("order=ranked")).map((u) => decodeURIComponent(u));
@@ -225,6 +262,10 @@ class Shiki {
     const one = /\/api\/animes\/(\d+)$/.exec(url);
     if (one) return this.detail[Number(one[1])] ? Response.json(this.detail[Number(one[1])]) : new Response("none", { status: 404 });
     if (dec.includes("search=")) return this.search === null ? new Response("x", { status: 503 }) : Response.json(this.search);
+    if (dec.includes("order=popularity") && /season=(?:winter|spring|summer|fall)_/.test(dec) && !dec.includes("search=")) {
+      const g = Number(/genre=(\d+)/.exec(dec)?.[1]);
+      return this.season[g] === null ? new Response("x", { status: 503 }) : Response.json(this.season[g] ?? this.seasonAll);
+    }
     if (dec.includes("order=ranked")) {
       const g = Number(/genre=(\d+)/.exec(dec)?.[1]);
       return this.genre[g] === null ? new Response("x", { status: 503 }) : Response.json(this.genre[g] ?? []);
@@ -616,5 +657,163 @@ describe("cron: чужие фразы остаются делами, вопро�
     expect(embedTitles().length).toBeGreaterThan(0);
     await ask("Блич 10/10", s, D0 + 3 * MINUTE);
     expect(anime()[0].liked).toBe(2);
+  });
+});
+
+// ---------- «посоветуй аниме» без настроения: Хару выбирает сама (волна 5, 2026-11-21) ----------
+
+describe("cron: «посоветуй аниме» без настроения", () => {
+  /** Что у сайта есть: карточка плана, «похожее» на Блич, новинки сезона (одинаковые для любого жанра). */
+  const anySet = (): Shiki => {
+    const s = new Shiki();
+    s.detail[105] = RU_ANIME(105, "Известное 105", { genres: genres("Comedy") });
+    s.similar[2] = [RU_ANIME(401, "Похожее 401", { score: "8.20" }), RU_ANIME(3, "Кофейня", { score: "8.90" }), RU_ANIME(402, "Похожее с ужасами 402", { score: "8.10" })];
+    s.detail[401] = RU_ANIME(401, "Похожее 401", { score: "8.20", genres: genres("Fantasy", "Romance") });
+    s.detail[402] = RU_ANIME(402, "Похожее с ужасами 402", { score: "8.10", genres: genres("Horror") });
+    s.seasonAll = [
+      RU_ANIME(501, "Новинка 501", { status: "ongoing", episodes: 12, episodes_aired: 3, aired_on: "2026-10-04", score: "0.00" }),
+      RU_ANIME(502, "Новинка 502", { status: "ongoing", episodes: 12, episodes_aired: 3, aired_on: "2026-10-05", score: "0.00" }),
+      RU_ANIME(105, "Известное 105", { status: "ongoing" }), // уже в списке
+      RU_ANIME(503, "Анонс 503", { status: "anons", aired_on: "2027-01-05", episodes_aired: 0 }),
+    ];
+    return s;
+  };
+
+  it("три карточки в виде субботней подборки: из «В планах», похожее на любимое, новинка сезона; в список ничего не добавлено, кнопок нет", async () => {
+    const s = anySet();
+    await ask("посоветуй аниме", s);
+    expect(items()).toBe(0);
+    expect(anime()).toHaveLength(3);
+    expect(embedTitles()).toEqual(["Из «В планах»: Известное 105", "Похожее: Похожее 401", "Новинка сезона: Новинка 501"]);
+    expect(lastText()).toBe("**🎬 Вот что посмотреть**");
+    expect(last()?.body.components ?? []).toEqual([]);
+    const [planned, similar, fresh] = embeds();
+    expect(planned.description).toContain("Короткое (12 серий)");
+    expect(planned.description).toContain("12 серий · оценка на Shikimori 7,5");
+    expect(similar.description).toContain("Похоже на «Блич», от которого вы были в восторге.");
+    expect(similar.thumbnail?.url).toBe("https://shikimori.io/system/animes/preview/401.jpg");
+    expect(fresh.description).toContain("Новинка сезона, ваши жанры:");
+    expect(fresh.description).toContain("идёт, вышло 3 из 12");
+    for (const e of embeds()) expect((e.description ?? "").split("\n").length).toBeLessThanOrEqual(3); // нейтральный характер: почему и факты
+    expect(`${lastText()}\n${embeds().map((e) => e.description).join("\n")}`).not.toMatch(/где смотреть|ссылк/i); // советов «где смотреть» нет
+    // обращения к сайту: карточка плана 1, «похожее» 1 + карточка 1, три запроса «новинки сезона по жанру»
+    expect(s.calls).toBeLessThanOrEqual(REC_FETCH_CAP);
+    expect(s.urls.some((u) => u.includes("/api/animes/105"))).toBe(true);
+    expect(s.urls.some((u) => u.includes("/api/animes/2/similar"))).toBe(true);
+    expect(s.seasonUrls).toHaveLength(3);
+    for (const u of s.seasonUrls) {
+      expect(u).toContain("season=fall_2026");
+      expect(u).toMatch(/genre=(?:22|10|4|36|9|35),!14,!18,!29,!33,!28,!12,!539/); // только любимые жанры, без ужасов, мехи, космоса, BL и взрослого
+    }
+    // общая память с субботней подборкой: показанное и опорный тайтл
+    const seen = JSON.parse(meta("anime_pick_seen") as string) as { r: Record<string, number>; b: Record<string, number> };
+    expect(Object.keys(seen.r).map(Number).sort()).toEqual([105, 401, 501]);
+    expect(Object.keys(seen.b).map(Number)).toEqual([2]);
+  });
+
+  it.each(["посоветуй что-нибудь посмотреть", "что посоветуешь глянуть", "подскажи что посмотреть", "Хару, посоветуй аниме"])("«%s» даёт тот же подбор, а не дело", async (text) => {
+    await ask(text, anySet());
+    expect(items()).toBe(0);
+    expect(embedTitles()).toHaveLength(3);
+  });
+
+  it("повторная просьба не повторяется: показанное и опорный тайтл в памяти, второй любимый берётся следующим, а если больше нечего — честно", async () => {
+    const s = anySet();
+    s.similar[3] = [RU_ANIME(411, "Похожее 411", { score: "8.00" })];
+    s.detail[411] = RU_ANIME(411, "Похожее 411", { score: "8.00", genres: genres("Comedy") });
+    await ask("посоветуй аниме", s);
+    await ask("посоветуй аниме", s, D0 + 2 * MINUTE);
+    // из планов больше нечего (105 уже показан), похожее — от второго любимого (Кофейня), новинка — следующая
+    expect(embedTitles()).toEqual(["Похожее: Похожее 411", "Новинка сезона: Новинка 502"]);
+    await ask("посоветуй аниме", s, D0 + 3 * MINUTE);
+    expect(embedTitles()).toEqual([]);
+    expect(lastText()).toContain("ничего подходящего не нашла");
+    expect(items()).toBe(0);
+    const seen = JSON.parse(meta("anime_pick_seen") as string) as { r: Record<string, number> };
+    expect(Object.keys(seen.r).map(Number).sort()).toEqual([105, 401, 411, 501, 502]);
+  });
+
+  it("чего нет — того и не показываем: без планов и без отметок только новинка сезона, строка «больше не нашла»", async () => {
+    w.d1.sqlite.exec("DELETE FROM anime");
+    const s = anySet();
+    await ask("посоветуй аниме", s);
+    expect(embedTitles()).toEqual(["Новинка сезона: Новинка 501"]);
+    expect(lastText()).toContain("Больше подходящего не нашла");
+    expect(s.calls).toBe(3); // только три запроса жанров: карточки плана и «похожего» не нужны
+  });
+
+  it("без своей карточки на сайте план показывается по своим данным: названия и серии честные", async () => {
+    const s = anySet();
+    delete s.detail[105]; // сайт карточку не отдал (404)
+    await ask("посоветуй аниме", s);
+    expect(embedTitles()[0]).toBe("Из «В планах»: Известное 105");
+    expect(embeds()[0].description).toContain("12 серий · оценки пока нет");
+    expect(embeds()[0].thumbnail).toBeUndefined();
+  });
+
+  it("новый сезон того, что у него в списке, берём; продолжение чужого первого сезона — нет", async () => {
+    const s = anySet();
+    s.seasonAll = [
+      RU_ANIME(601, "Блич 2", { name: "Bleach 2nd Season", status: "ongoing", episodes_aired: 2, aired_on: "2026-10-04" }), // первый сезон («Блич») в списке
+      RU_ANIME(602, "Чужое 2", { name: "Other 2nd Season", status: "ongoing", episodes_aired: 2, aired_on: "2026-10-04" }), // первого сезона нет
+    ];
+    await ask("посоветуй аниме", s);
+    expect(embedTitles().filter((t) => (t ?? "").startsWith("Новинка"))).toEqual(["Новинка сезона: Блич 2"]);
+  });
+
+  it("сайт не отвечает: план по своим данным и честная строка; ни плана, ни сайта — «Shikimori не отвечает»; в память «предлагала» ничего, кроме плана; дело не заводится", async () => {
+    const s = anySet();
+    s.down = true;
+    await ask("посоветуй аниме", s);
+    expect(embedTitles()).toEqual(["Из «В планах»: Известное 105"]);
+    expect(lastText()).toContain("Shikimori отвечает плохо");
+    expect(s.calls).toBe(2); // сбой карточки плана и сбой «похожего»: два подряд — сайт считаем лёгшим и больше не зовём
+    expect(items()).toBe(0);
+    w.d1.sqlite.exec("DELETE FROM anime WHERE status = 'planned'");
+    s.urls.length = 0;
+    await ask("посоветуй аниме", s, D0 + 2 * MINUTE);
+    expect(lastText()).toContain("Shikimori сейчас не отвечает");
+    expect(embeds()).toEqual([]);
+    expect(s.calls).toBeLessThanOrEqual(2);
+    expect(items()).toBe(0);
+  });
+
+  it("при любом запасе запуск не выходит за свой лимит, обращений к сайту не больше REC_FETCH_CAP: либо карточки, либо честное «сейчас не получится»", async () => {
+    let noRoom = 0;
+    let full = 0;
+    for (let limit = 8; limit <= 40; limit++) {
+      w = new World();
+      await w.seed({ intake: true, settings: { summary_morning: "off", summary_evening: "off", weekly: "off" } });
+      await w.repo().exec(quietAnime(DATE));
+      w.d1.sqlite.exec(
+        `INSERT INTO anime (mal_id, title_ru, title_orig, status, watched, episodes, src_status, added_at, updated_at, liked)
+           VALUES (2, 'Блич', 'Bleach', 'done', 12, 12, 'FINISHED', 0, 0, 2), (3, 'Кофейня', 'Cafe', 'done', 12, 12, 'FINISHED', 0, 0, 1), (105, 'Известное 105', 'Title 105', 'planned', 0, 12, 'FINISHED', 0, 0, 0)`,
+      );
+      await run(D0, new Shiki());
+      const s = anySet();
+      const r = await ask("посоветуй аниме", s, D0 + MINUTE, limit);
+      expect(r.subrequests, `запас ${limit}`).toBeLessThanOrEqual(limit);
+      expect(s.calls, `запас ${limit}`).toBeLessThanOrEqual(REC_FETCH_CAP);
+      expect(items(), `запас ${limit}`).toBe(0);
+      if (lastText().includes("Сейчас не получится")) {
+        noRoom++;
+        expect(s.calls, `запас ${limit}`).toBe(0);
+      } else if (embeds().length) full++;
+    }
+    expect(noRoom).toBeGreaterThan(0);
+    expect(full).toBeGreaterThan(0);
+  });
+
+  it("чужие фразы остаются делами, на сайт не ходили: «посоветуй как приготовить борщ» (одна проверка названия), «посоветуй книгу», «что посмотреть сегодня», «посоветуй аниме в 19:00»", async () => {
+    const s = anySet();
+    await ask("посоветуй книгу", s);
+    await ask("что посмотреть сегодня", s, D0 + 2 * MINUTE);
+    await ask("посоветуй что-нибудь", s, D0 + 3 * MINUTE);
+    expect(items()).toBe(3);
+    expect(s.calls).toBe(0);
+    await ask("посоветуй как приготовить борщ", s, D0 + 4 * MINUTE);
+    expect(items()).toBe(4);
+    expect(s.calls).toBe(1); // слабая форма «как X»: одна проверка на сайте, как и раньше
+    expect(embeds()).toEqual([]);
   });
 });
