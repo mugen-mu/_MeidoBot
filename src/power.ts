@@ -12,6 +12,7 @@ import { MoodSession, makeCtx } from "./personality/director.ts";
 import type { Situation } from "./personality/phrases.ts";
 import { MINUTE, fmtHHMM, wallOf } from "./time/tz.ts";
 import { AVARIA_LAST_KEY, avariaAnnounceLine } from "./avaria.ts";
+import { freshLineAt, handlePcReport, trackOutageMessage, watchPcSilence } from "./pcReport.ts";
 
 /** Моргание короче этого времени в канал не пишется: сообщение «пропал» уходит, только если света нет дольше. */
 export const BLINK_MS = 60_000;
@@ -166,8 +167,15 @@ export async function handlePower(request: Request, d: PowerDeps): Promise<Respo
   // Предпросмотр ссылок (Discord, мессенджеры) не должен менять состояние света.
   if (/discordbot|slackbot|telegrambot|facebookexternalhit|whatsapp|twitterbot|linkedinbot|skypeuripreview/i.test(request.headers.get("user-agent") ?? "")) return text(403, "forbidden");
   const parts = new URL(request.url).pathname.split("/").filter(Boolean);
-  if (parts.length !== 3 || parts[0] !== "power" || (parts[2] !== "on" && parts[2] !== "off" && parts[2] !== "state")) return text(404, "not found");
+  if (parts.length !== 3 || parts[0] !== "power" || (parts[2] !== "on" && parts[2] !== "off" && parts[2] !== "state" && parts[2] !== "pc")) return text(404, "not found");
   const { settings: s, meta } = await d.repo.loadConfig();
+  if (parts[2] === "pc") {
+    // запись остатка станции от ПК (Teiden): свой ключ записи, только POST; неверный ключ проверяется раньше метода и тела
+    const writeKey = meta.get("pc_write_key");
+    if (!writeKey || !safeEqual(parts[1], writeKey)) return text(401, "unauthorized");
+    if (request.method !== "POST") return text(405, "method not allowed");
+    return handlePcReport({ repo: d.repo, api: d.api, now: d.now, ownerId: d.ownerId, s, meta, power: readPower(meta) }, await request.text());
+  }
   if (parts[2] === "state") {
     const readKey = meta.get("power_read_key");
     if (!readKey || !safeEqual(parts[1], readKey)) return text(401, "unauthorized");
@@ -213,8 +221,11 @@ export async function announceOutage(d: PowerDeps & { meta: Map<string, string>;
   const sched = scheduleInfo(p.since, d.s, data);
   // свежий пост канала аварийной службы про свет (до 6 часов): причина и масштаб, которых нет ни у Yasno, ни у датчика
   const avaria = avariaAnnounceLine(d.meta.get(AVARIA_LAST_KEY), d.now, d.s.tz);
-  await d.api.postMessage(d.s.chRemind, {
-    content: withPhrase(offMessage({ ownerId: d.ownerId, since: p.since, tz: d.s.tz, schedule: sched.note }), d.ownerId, line) + (avaria ? `\n${avaria}` : ""),
+  const base = withPhrase(offMessage({ ownerId: d.ownerId, since: p.since, tz: d.s.tz, schedule: sched.note }), d.ownerId, line) + (avaria ? `\n${avaria}` : "");
+  // ПК на станции (Teiden) мог прислать остаток раньше, чем ушло «Света нет»: строка сразу в этом сообщении
+  const pcLine = freshLineAt(d.meta, p.since, d.now, d.s.tz);
+  const sent = await d.api.postMessage(d.s.chRemind, {
+    content: pcLine ? `${base}\n${pcLine}` : base,
     allowed_mentions: { users: [d.ownerId] },
   });
   // отметка «сообщили» ставится, только пока свет всё ещё считается пропавшим (гонка с запросом «появился»)
@@ -225,5 +236,12 @@ export async function announceOutage(d: PowerDeps & { meta: Map<string, string>;
     },
     // метка сверки с графиком нужна журналу отключений (сводка «за сутки … из них вне графика», src/outages.ts)
     event(d.now, "power_announced", null, `sched=${sched.tag}`),
+    // сообщение запоминается: строку «ПК на станции» потом правит handlePcReport / watchPcSilence
+    ...trackOutageMessage({ channelId: d.s.chRemind, messageId: sent.id, outageSince: p.since, base, hasLine: pcLine !== null, now: d.now }),
   ];
+}
+
+/** Для cron: ПК на станции замолчал больше чем на 15 минут — строка в «Света нет» меняется на «нет данных от ПК». */
+export async function pcSilenceCheck(d: { api: DiscordApi; now: number; meta: Map<string, string>; s: AppSettings }): Promise<Op[] | null> {
+  return watchPcSilence({ api: d.api, now: d.now, meta: d.meta, s: d.s, power: readPower(d.meta) });
 }

@@ -358,11 +358,13 @@ async function powerCommand(c: C, forceReset = false): Promise<Reply> {
   const reset = forceReset || (opt(c, "reset") as unknown) === true;
   let key = c.meta.get("power_key");
   let readKey = c.meta.get("power_read_key"); // ключ чтения для Teiden: адрес /state, ничего не меняет
-  if (!key || !readKey || reset) {
-    // «Новый ключ» меняет оба: утекла одна ссылка — старые адреса «состояния» тоже перестают работать
+  let writeKey = c.meta.get("pc_write_key"); // ключ записи от ПК (Teiden): адрес /pc, остаток зарядной станции
+  if (!key || !readKey || !writeKey || reset) {
+    // «Новый ключ» меняет все три: утекла одна ссылка — старые адреса тоже перестают работать
     if (!key || reset) key = newPowerKey();
     if (!readKey || reset) readKey = newPowerKey();
-    await c.repo.exec([setMeta("power_key", key), setMeta("power_read_key", readKey)]);
+    if (!writeKey || reset) writeKey = newPowerKey();
+    await c.repo.exec([setMeta("power_key", key), setMeta("power_read_key", readKey), setMeta("pc_write_key", writeKey)]);
   }
   const base = c.env.origin ?? "https://<адрес бота>";
   const p = readPower(c.meta);
@@ -381,7 +383,9 @@ async function powerCommand(c: C, forceReset = false): Promise<Reply> {
       `${base}/power/${key}/on`,
       "Адрес для Teiden (только читает, есть ли свет; ничего не меняет и в Discord не пишет):",
       `${base}/power/${readKey}/state`,
-      "Ключи в ссылках — как пароль: никому не показывайте и не пересылайте. Если ссылка утекла — ⚙ Настройки → Сводки и свет → «Новый ключ ссылок» (заменит все три адреса), и впишите новые в приложение на телефоне и в Teiden.",
+      "Адрес записи для Teiden (ПК присылает сюда остаток зарядной станции, когда нет света; бот показывает его в сообщении «Света нет»):",
+      `${base}/power/${writeKey}/pc`,
+      "Ключи в ссылках — как пароль: никому не показывайте и не пересылайте. Если ссылка утекла — ⚙ Настройки → Сводки и свет → «Новый ключ ссылок» (заменит все четыре адреса), и впишите новые в приложение на телефоне и в Teiden.",
       state,
     ].join("\n"),
   );

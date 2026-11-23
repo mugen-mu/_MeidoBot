@@ -24,7 +24,7 @@ import { isPolite, isSeriousTopic } from "./personality/moodEngine.ts";
 import type { Situation } from "./personality/phrases.ts";
 import { weightOf } from "./personality/weight.ts";
 import { detectUserWord } from "./personality/userWords.ts";
-import { announceOutage } from "./power.ts";
+import { announceOutage, pcSilenceCheck } from "./power.ts";
 import { outageLinesFor } from "./outages.ts";
 import { AVARIA_CHECK_EVERY, AVARIA_LAST_KEY, AVARIA_NEXT_KEY, AVARIA_OLD_KEYS, AVARIA_OUTBOX_KEY, AVARIA_STATE_KEY, avariaOn, fetchAvaria, parseAvariaLast, parseAvariaState, planAvaria, type AvariaNotice } from "./avaria.ts";
 import { parseAnimePhrase } from "./anime/core.ts";
@@ -1018,6 +1018,10 @@ ${n.text}` } : n;
         if (o) {
           ops2.push(...o);
           report.notes.push("свет: отправлено «света нет»");
+        } else if (room2(2)) {
+          // ПК на станции (Teiden) перестал присылать остаток: строка в сообщении «Света нет» — «нет данных от ПК»
+          const q = await pcSilenceCheck({ api, now, meta, s });
+          if (q) ops2.push(...q);
         }
       } catch (e) {
         if (!(e instanceof BudgetExceeded)) {
