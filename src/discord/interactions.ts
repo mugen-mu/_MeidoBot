@@ -357,9 +357,12 @@ const powerReply = (text: string): Reply => msg({ ...plainMessage(text, true), f
 async function powerCommand(c: C, forceReset = false): Promise<Reply> {
   const reset = forceReset || (opt(c, "reset") as unknown) === true;
   let key = c.meta.get("power_key");
-  if (!key || reset) {
-    key = newPowerKey();
-    await c.repo.exec([setMeta("power_key", key)]);
+  let readKey = c.meta.get("power_read_key"); // ключ чтения для Teiden: адрес /state, ничего не меняет
+  if (!key || !readKey || reset) {
+    // «Новый ключ» меняет оба: утекла одна ссылка — старые адреса «состояния» тоже перестают работать
+    if (!key || reset) key = newPowerKey();
+    if (!readKey || reset) readKey = newPowerKey();
+    await c.repo.exec([setMeta("power_key", key), setMeta("power_read_key", readKey)]);
   }
   const base = c.env.origin ?? "https://<адрес бота>";
   const p = readPower(c.meta);
@@ -371,12 +374,14 @@ async function powerCommand(c: C, forceReset = false): Promise<Reply> {
         : "Сигналов от телефона ещё не было.";
   return powerReply(
     [
-      reset ? "Ключ заменён: старые ссылки больше не работают." : "Ссылки для приложения на телефоне (инструкция — docs/POWER-SENSOR.md).",
+      reset ? "Ключи заменены: старые ссылки больше не работают." : "Ссылки для приложения на телефоне (инструкция — docs/POWER-SENSOR.md).",
       "Свет пропал (зарядка отключилась):",
       `${base}/power/${key}/off`,
       "Свет появился (зарядка подключилась):",
       `${base}/power/${key}/on`,
-      "Ключ в ссылках — как пароль: никому не показывайте и не пересылайте. Если ссылка утекла — ⚙ Настройки → Сводки и свет → «Новый ключ», и впишите новые в приложение.",
+      "Адрес для Teiden (только читает, есть ли свет; ничего не меняет и в Discord не пишет):",
+      `${base}/power/${readKey}/state`,
+      "Ключи в ссылках — как пароль: никому не показывайте и не пересылайте. Если ссылка утекла — ⚙ Настройки → Сводки и свет → «Новый ключ ссылок» (заменит все три адреса), и впишите новые в приложение на телефоне и в Teiden.",
       state,
     ].join("\n"),
   );

@@ -287,7 +287,7 @@ describe("свет: команда /power (ссылки только хозяи�
     const r = await power({ reset: true });
     const key = (await meta()).get("power_key") as string;
     expect(key).not.toBe(KEY);
-    expect(r.data.content).toContain("Ключ заменён");
+    expect(r.data.content).toContain("Ключи заменены");
     expect((await signal("off", T0, KEY)).status).toBe(401);
     expect((await signal("off", T0, key)).status).toBe(200);
   });
@@ -313,5 +313,92 @@ describe("свет: команда /power (ссылки только хозяи�
 
   it("/power убрана из подсказки Discord: ссылки — кнопка в ⚙ Настройки → Сводки и свет", () => {
     expect(COMMANDS.find((x) => x.name === "power")).toBeUndefined();
+  });
+});
+
+describe("свет: чтение состояния для Teiden (/power/<ключ чтения>/state)", () => {
+  const READ = "fedcba9876543210fedcba9876543210";
+  beforeEach(async () => {
+    await w.repo().exec([setMeta("power_read_key", READ)]);
+  });
+  const read = (key = READ, now = T0, init?: RequestInit) =>
+    handlePower(new Request(`https://meido.example.workers.dev/power/${key}/state`, init), { repo: w.repo(), api: w.discord, now, ownerId: OWNER });
+
+  it("до первого сигнала: 200, state null, since 0, now сервера; заголовки json и no-store", async () => {
+    const r = await read();
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toContain("application/json");
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    expect(await r.json()).toEqual({ state: null, since: 0, now: T0 });
+  });
+
+  it("после «пропал» и «появился» отдаёт off/on и время начала состояния", async () => {
+    await signal("off", T0);
+    expect(await (await read(READ, T0 + 5 * MINUTE)).json()).toEqual({ state: "off", since: T0, now: T0 + 5 * MINUTE });
+    await signal("on", T0 + 10 * MINUTE);
+    expect(await (await read(READ, T0 + 11 * MINUTE)).json()).toEqual({ state: "on", since: T0 + 10 * MINUTE, now: T0 + 11 * MINUTE });
+  });
+
+  it("чтение ничего не меняет: ни в базе, ни в Discord, ни в журнале событий", async () => {
+    await signal("off", T0);
+    const before = JSON.stringify(w.d1.q("SELECT key, value FROM meta ORDER BY key"));
+    const events = w.d1.q("SELECT id FROM events").length;
+    for (let i = 0; i < 3; i++) await read(READ, T0 + 5 * MINUTE);
+    expect(JSON.stringify(w.d1.q("SELECT key, value FROM meta ORDER BY key"))).toBe(before);
+    expect(w.d1.q("SELECT id FROM events").length).toBe(events);
+    expect(w.discord.posted).toHaveLength(0);
+  });
+
+  it("неверный ключ и ключ датчика — 401 (не JSON); ключа чтения в базе нет — 401", async () => {
+    for (const k of ["wrong", READ.slice(0, -1), KEY]) {
+      const r = await read(k);
+      expect(r.status).toBe(401);
+      expect(await r.text()).toBe("unauthorized");
+    }
+    const fresh = new World();
+    await fresh.seed();
+    await fresh.repo().exec([setMeta("power_key", KEY)]);
+    const r = await handlePower(req(`/power/${READ}/state`), { repo: fresh.repo(), api: fresh.discord, now: T0, ownerId: OWNER });
+    expect(r.status).toBe(401);
+  });
+
+  it("ключ чтения не открывает /on и /off: свет им не переключить", async () => {
+    expect((await signal("off", T0, READ)).status).toBe(401);
+    expect(readPower(await meta()).state).toBeNull();
+  });
+
+  it("робот предпросмотра ссылок — 403; чужой путь и чужой метод — 404 и 405", async () => {
+    expect((await read(READ, T0, { headers: { "user-agent": "Slackbot-LinkExpanding 1.0" } })).status).toBe(403);
+    expect((await handlePower(req(`/power/${READ}/state/x`), { repo: w.repo(), api: w.discord, now: T0, ownerId: OWNER })).status).toBe(404);
+    expect((await read(READ, T0, { method: "DELETE" })).status).toBe(405);
+  });
+
+  it("/power показывает адрес для Teiden «только вам»; ключ датчика у уже настроенного телефона не меняется, ключ чтения создаётся; повтор — тот же", async () => {
+    const fresh = new World();
+    await fresh.seed();
+    w = fresh;
+    await w.repo().exec([setMeta("power_key", KEY)]); // телефон уже настроен, ключа чтения ещё нет
+    const ask = async (reset = false) =>
+      (await handleInteraction(
+        { id: "1", token: "t", application_id: "app", guild_id: "g", channel_id: "c", member: { user: { id: OWNER } }, type: 2, data: { name: "power", type: 1, options: reset ? [{ name: "reset", value: true }] : [] } } as unknown as Interaction,
+        { repo: w.repo(), api: w.discord, now: T0, env: { origin: "https://meido.example.workers.dev" }, defer: () => undefined },
+      )) as { data: { content: string; flags?: number } };
+    const a = await ask();
+    expect(a.data.flags).toBe(68);
+    const m1 = await meta();
+    expect(m1.get("power_key")).toBe(KEY);
+    const rk = m1.get("power_read_key") as string;
+    expect(rk).toMatch(/^[0-9a-f]{32}$/);
+    expect(rk).not.toBe(KEY);
+    expect(a.data.content).toContain(`https://meido.example.workers.dev/power/${rk}/state`);
+    expect(a.data.content).toContain(`/power/${KEY}/off`);
+    await ask();
+    expect((await meta()).get("power_read_key")).toBe(rk);
+    // «Новый ключ» меняет оба ключа
+    await ask(true);
+    const m2 = await meta();
+    expect(m2.get("power_key")).not.toBe(KEY);
+    expect(m2.get("power_read_key")).not.toBe(rk);
+    expect((await read(rk)).status).toBe(401);
   });
 });

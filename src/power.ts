@@ -157,15 +157,26 @@ function text(status: number, body: string): Response {
 
 /**
  * Запрос от телефона: /power/<ключ>/off или /power/<ключ>/on (GET или POST).
- * Неверный или ненастроенный ключ — 401, чужой путь — 404; ключ нигде не пишется в журнал.
+ * Чтение состояния для других программ (Teiden): GET /power/<ключ чтения>/state — ничего не меняет и в Discord не пишет.
+ * Неверный или ненастроенный ключ — 401, чужой путь — 404; ключи нигде не пишутся в журнал.
+ * Ключ чтения (`power_read_key`) отдельный от ключа датчика (`power_key`): каждый открывает только свои адреса.
  */
 export async function handlePower(request: Request, d: PowerDeps): Promise<Response> {
   if (request.method !== "GET" && request.method !== "POST") return text(405, "method not allowed");
   // Предпросмотр ссылок (Discord, мессенджеры) не должен менять состояние света.
   if (/discordbot|slackbot|telegrambot|facebookexternalhit|whatsapp|twitterbot|linkedinbot|skypeuripreview/i.test(request.headers.get("user-agent") ?? "")) return text(403, "forbidden");
   const parts = new URL(request.url).pathname.split("/").filter(Boolean);
-  if (parts.length !== 3 || parts[0] !== "power" || (parts[2] !== "on" && parts[2] !== "off")) return text(404, "not found");
+  if (parts.length !== 3 || parts[0] !== "power" || (parts[2] !== "on" && parts[2] !== "off" && parts[2] !== "state")) return text(404, "not found");
   const { settings: s, meta } = await d.repo.loadConfig();
+  if (parts[2] === "state") {
+    const readKey = meta.get("power_read_key");
+    if (!readKey || !safeEqual(parts[1], readKey)) return text(401, "unauthorized");
+    const p = readPower(meta);
+    return new Response(JSON.stringify({ state: p.state, since: p.state ? p.since : 0, now: d.now }), {
+      status: 200,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
   const key = meta.get("power_key");
   if (!key || !safeEqual(parts[1], key)) return text(401, "unauthorized");
   const owner = meta.get("owner_id") ?? d.ownerId;
