@@ -26,7 +26,7 @@ export interface PcReport {
   etaMin: number | null;
   /** средняя мощность, Вт; null — не прислана */
   watts: number | null;
-  /** профиль питания ПК: station, grid и т. п. */
+  /** профиль питания ПК: grid (от сети) или любой другой (station, eco, survival…): от станции */
   profile: string;
   /** когда бот получил отчёт (мс, часы сервера; часам ПК бот не верит) */
   rx: number;
@@ -73,8 +73,13 @@ const hhmm = (ms: number, tz: string): string => {
 const pct = (r: PcReport): number => Math.round(r.percent);
 const until = (r: PcReport, tz: string): string => (r.etaMin === null ? "" : `, хватит до ~${hhmm(r.rx + r.etaMin * MINUTE, tz)}`);
 
-/** «ПК на станции: 58 %, хватит до ~17:40» */
-export const pcLine = (r: PcReport, tz: string): string => `ПК на станции: ${pct(r)} %${until(r, tz)}`;
+/** ПК питается от станции в любом профиле, кроме «grid» (у Teiden это station, eco, survival: лестница сама переводит ПК ниже по мере разряда). */
+export const onStation = (profile: string): boolean => profile !== "grid";
+/** Название профиля в строке: для основного «station» не пишется, остальные — «(Eco)». */
+const label = (r: PcReport): string => (r.profile === "station" ? "" : ` (${r.profile[0].toUpperCase()}${r.profile.slice(1)})`);
+
+/** «ПК на станции: 58 %, хватит до ~17:40» или «ПК на станции (Eco): 18 %, хватит до ~17:40» */
+export const pcLine = (r: PcReport, tz: string): string => `ПК на станции${label(r)}: ${pct(r)} %${until(r, tz)}`;
 /** Вместо цифр, когда отчётов давно нет. */
 export const pcNoDataLine = (r: PcReport, tz: string): string => `ПК на станции: нет данных от ПК с ${hhmm(r.rx, tz)}`;
 /** Последняя правка сообщения, когда свет вернулся. */
@@ -88,7 +93,7 @@ function alertText(owner: string, r: PcReport, tz: string, threshold: number): s
 /** Данные для строки в сообщении «Света нет» в момент отправки: свежий отчёт ПК этого отключения, иначе null. */
 export function freshLineAt(meta: Map<string, string>, outageSince: number, now: number, tz: string): string | null {
   const r = readPcReport(meta);
-  if (!r || r.profile !== "station" || meta.get("pc_outage") !== String(outageSince) || now - r.rx > PC_STALE_MS) return null;
+  if (!r || !onStation(r.profile) || meta.get("pc_outage") !== String(outageSince) || now - r.rx > PC_STALE_MS) return null;
   return pcLine(r, tz);
 }
 
@@ -158,7 +163,7 @@ export async function handlePcReport(d: PcDeps, body: string): Promise<Response>
     }
     return ok;
   }
-  if (state !== "off" || r.profile !== "station") return ok;
+  if (state !== "off" || !onStation(r.profile)) return ok;
 
   // новое отключение — счётчик порогов и «нет данных» начинаются заново
   const sameOutage = d.meta.get("pc_outage") === String(since);
@@ -197,7 +202,7 @@ export async function handlePcReport(d: PcDeps, body: string): Promise<Response>
 export async function watchPcSilence(d: Omit<PcDeps, "repo" | "ownerId" | "s"> & { s: AppSettings }): Promise<Op[] | null> {
   if (d.power.state !== "off" || d.meta.get("pc_nodata") === "1" || d.meta.get("pc_outage") !== String(d.power.since)) return null;
   const r = readPcReport(d.meta);
-  if (!r || r.profile !== "station" || d.now - r.rx <= PC_STALE_MS) return null;
+  if (!r || !onStation(r.profile) || d.now - r.rx <= PC_STALE_MS) return null;
   const m = trackedMessage(d.meta, d.power.since);
   if (!m) return null;
   if (!(await editLine(d.api, m, pcNoDataLine(r, d.s.tz)))) return null;

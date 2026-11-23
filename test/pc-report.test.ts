@@ -143,6 +143,23 @@ describe("строка «ПК на станции» в сообщении «Св
     expect(remind()).toHaveLength(1);
   });
 
+  it("лестница Teiden: eco и survival тоже «на станции»; название профиля в строке; пороги и «нет данных» работают", async () => {
+    await outage();
+    await send(T0 + 3 * MINUTE, body(58)); // station
+    expect(w.discord.edits[0].body.content).toBe(`<@${OWNER}> Света нет с 17:42
+ПК на станции: 58 %, хватит до ~20:25`);
+    await send(T0 + 14 * MINUTE, body(18, { profile: "eco", etaMin: 40 }));
+    expect(texts()[1]).toContain("Станция разряжается: осталось около 18 %"); // порог 20 (и 30)
+    expect(w.discord.edits[1].body.content).toBe(`<@${OWNER}> Света нет с 17:42
+ПК на станции (Eco): 18 %, хватит до ~18:36`);
+    await send(T0 + 15 * MINUTE, body(9, { profile: "survival", etaMin: 15 }));
+    expect(texts()[2]).toContain("Станция почти разряжена: осталось около 9 %");
+    await w.run(T0 + 15 * MINUTE + PC_STALE_MS + MINUTE); // survival замолчал
+    expect(w.discord.edits.at(-1)?.body.content).toBe(`<@${OWNER}> Света нет с 17:42
+ПК на станции: нет данных от ПК с 17:57`);
+    expect((await meta()).get("pc_nodata")).toBe("1");
+  });
+
   it("etaMin неизвестен: строка без «хватит до»", async () => {
     await outage();
     await send(T0 + 3 * MINUTE, body(58, { etaMin: null }));
