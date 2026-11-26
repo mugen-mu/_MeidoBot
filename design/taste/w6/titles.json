@@ -1,0 +1,1238 @@
+{
+ "source": "shikimori.io",
+ "fetched": "2026-11-26",
+ "lists": [
+  {
+   "id": "hot",
+   "t": "Сошлось у многих любимых",
+   "sub": "Похоже сразу на несколько ваших любимых: это самый вероятный список. Справа от названия написано, на сколько ваших любимых тайтлов он похож.",
+   "items": [
+    {
+     "id": 40787,
+     "ru": "Жозе, тигр и рыба",
+     "orig": "Josee to Tora to Sakana-tachi",
+     "year": 2020,
+     "episodes": 1,
+     "tag": "фильм, похоже на 6 ваших любимых"
+    },
+    {
+     "id": 43692,
+     "ru": "Путь домохозяина",
+     "orig": "Gokushufudou",
+     "year": 2021,
+     "episodes": 5,
+     "tag": "ONA, похоже на 6 ваших любимых"
+    },
+    {
+     "id": 35851,
+     "ru": "Укрась прощальное утро цветами обещания",
+     "orig": "Sayonara no Asa ni Yakusoku no Hana wo Kazarou",
+     "year": 2018,
+     "episodes": 1,
+     "tag": "фильм, похоже на 5 ваших любимых"
+    },
+    {
+     "id": 36649,
+     "ru": "Банановая рыба",
+     "orig": "Banana Fish",
+     "year": 2018,
+     "episodes": 24,
+     "tag": "похоже на 5 ваших любимых"
+    },
+    {
+     "id": 41168,
+     "ru": "Сквозь слёзы я притворяюсь кошкой",
+     "orig": "Nakitai Watashi wa Neko wo Kaburu",
+     "year": 2020,
+     "episodes": 1,
+     "tag": "ONA, похоже на 5 ваших любимых"
+    },
+    {
+     "id": 58913,
+     "ru": "Лето, когда погас свет",
+     "orig": "Hikaru ga Shinda Natsu",
+     "year": 2025,
+     "episodes": 12,
+     "tag": "похоже на 5 ваших любимых"
+    },
+    {
+     "id": 9760,
+     "ru": "Ловцы забытых голосов",
+     "orig": "Hoshi wo Ou Kodomo",
+     "year": 2011,
+     "episodes": 1,
+     "tag": "фильм, похоже на 4 ваших любимых"
+    },
+    {
+     "id": 872,
+     "ru": "Отряд волшебниц Арусу",
+     "orig": "Mahou Shoujo-tai Arusu",
+     "year": 2004,
+     "episodes": 40,
+     "tag": "похоже на 4 ваших любимых"
+    },
+    {
+     "id": 3702,
+     "ru": "Детройт, город металла",
+     "orig": "Detroit Metal City",
+     "year": 2008,
+     "episodes": 12,
+     "tag": "ОВА, похоже на 4 ваших любимых"
+    },
+    {
+     "id": 168,
+     "ru": "Скрайд",
+     "orig": "s.CRY.ed",
+     "year": 2001,
+     "episodes": 26,
+     "tag": "похоже на 4 ваших любимых"
+    },
+    {
+     "id": 24781,
+     "ru": "Алиса в Пограничье",
+     "orig": "Imawa no Kuni no Alice",
+     "year": 2014,
+     "episodes": 3,
+     "tag": "ОВА, похоже на 4 ваших любимых"
+    },
+    {
+     "id": 32827,
+     "ru": "Би: Начало",
+     "orig": "B: The Beginning",
+     "year": 2018,
+     "episodes": 12,
+     "tag": "ONA, похоже на 4 ваших любимых"
+    },
+    {
+     "id": 41923,
+     "ru": "Вечная воля",
+     "orig": "Yi Nian Yong Heng",
+     "year": 2020,
+     "episodes": 52,
+     "tag": "ONA, похоже на 3 ваших любимых"
+    },
+    {
+     "id": 5251,
+     "ru": "Легенда об Ангеле",
+     "orig": "Angel Densetsu",
+     "year": 1996,
+     "episodes": 2,
+     "tag": "ОВА, похоже на 3 ваших любимых"
+    },
+    {
+     "id": 1486,
+     "ru": "Детская игрушка",
+     "orig": "Kodomo no Omocha (TV)",
+     "year": 1996,
+     "episodes": 102,
+     "tag": "похоже на 3 ваших любимых"
+    },
+    {
+     "id": 268,
+     "ru": "Золотой парень",
+     "orig": "Golden Boy",
+     "year": 1995,
+     "episodes": 6,
+     "tag": "ОВА, похоже на 3 ваших любимых"
+    },
+    {
+     "id": 343,
+     "ru": "Фаза луны",
+     "orig": "Tsukuyomi: Moon Phase",
+     "year": 2004,
+     "episodes": 25,
+     "tag": "похоже на 3 ваших любимых"
+    },
+    {
+     "id": 161,
+     "ru": "Железный миротворец",
+     "orig": "Peace Maker Kurogane",
+     "year": 2003,
+     "episodes": 24,
+     "tag": "похоже на 3 ваших любимых"
+    },
+    {
+     "id": 1205,
+     "ru": "Дневник путешественника",
+     "orig": "Aru Tabibito no Nikki",
+     "year": 2003,
+     "episodes": 6,
+     "tag": "ONA, похоже на 3 ваших любимых"
+    },
+    {
+     "id": 12477,
+     "ru": "Патэма наоборот",
+     "orig": "Sakasama no Patema",
+     "year": 2013,
+     "episodes": 1,
+     "tag": "фильм, похоже на 3 ваших любимых"
+    },
+    {
+     "id": 3088,
+     "ru": "Токийский мраморный шоколад",
+     "orig": "Tokyo Marble Chocolate",
+     "year": 2007,
+     "episodes": 2,
+     "tag": "ОВА, похоже на 3 ваших любимых"
+    },
+    {
+     "id": 5177,
+     "ru": "Электромагнитная подружка",
+     "orig": "Denpa-teki na Kanojo",
+     "year": 2009,
+     "episodes": 2,
+     "tag": "ОВА, похоже на 3 ваших любимых"
+    }
+   ]
+  },
+  {
+   "id": "film1",
+   "t": "Фильмы по вашему вкусу (1)",
+   "sub": "Полнометражные: сказки, романтика, драмы и комедии, похожие на ваши любимые сериалы и жанры.",
+   "items": [
+    {
+     "id": 1681,
+     "ru": "Отважное сердце",
+     "orig": "Brave Story",
+     "year": 2006,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 28725,
+     "ru": "Сердцу хочется кричать",
+     "orig": "Kokoro ga Sakebitagatterunda.",
+     "year": 2015,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 36936,
+     "ru": "Мирай из будущего",
+     "orig": "Mirai no Mirai",
+     "year": 2018,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 2418,
+     "ru": "Меч чужака",
+     "orig": "Stranger: Mukou Hadan",
+     "year": 2007,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 49938,
+     "ru": "Дрейфующий дом",
+     "orig": "Ame wo Tsugeru Hyouryuu Danchi",
+     "year": 2022,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 14669,
+     "ru": "Аура: Последняя битва Клыка Света",
+     "orig": "Aura: Maryuuin Kouga Saigo no Tatakai",
+     "year": 2013,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 10259,
+     "ru": "Большая рыба и бегония. Фильм",
+     "orig": "Da Yu Hai Tang (Movie)",
+     "year": 2016,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 565,
+     "ru": "Стимбой",
+     "orig": "Steamboy",
+     "year": 2004,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 2593,
+     "ru": "Граница пустоты 1: Вид с высоты",
+     "orig": "Kara no Kyoukai Movie 1: Fukan Fuukei",
+     "year": 2007,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 10389,
+     "ru": "Письмо для Момо",
+     "orig": "Momo e no Tegami",
+     "year": 2012,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 37981,
+     "ru": "Дети моря",
+     "orig": "Kaijuu no Kodomo",
+     "year": 2019,
+     "episodes": 1,
+     "tag": "фильм, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 40211,
+     "ru": "Легенда о Сяохэе Ло. Фильм",
+     "orig": "Luo Xiaohei Zhanji (Movie)",
+     "year": 2019,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 28805,
+     "ru": "Ученик чудовища",
+     "orig": "Bakemono no Ko",
+     "year": 2015,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 27825,
+     "ru": "Гнездо дракона: История воина",
+     "orig": "Long Zhi Gu: Poxiao Qibing",
+     "year": 2014,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 2848,
+     "ru": "Волшебное лето",
+     "orig": "Kappa no Coo to Natsuyasumi",
+     "year": 2007,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 34021,
+     "ru": "Люпен III: Кровь Гоэмона Исикавы",
+     "orig": "Lupin the IIIrd: Chikemuri no Ishikawa Goemon",
+     "year": 2017,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 44212,
+     "ru": "Глубокое море",
+     "orig": "Shenhai",
+     "year": 2023,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 1140,
+     "ru": "Исток",
+     "orig": "Giniro no Kami no Agito",
+     "year": 2006,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 44061,
+     "ru": "Новые боги: Возрождение Нэчжи",
+     "orig": "Xin Shen Bang: Nezha Chongsheng",
+     "year": 2021,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 15813,
+     "ru": "Сёстры-колдуньи Йойо и Нэнэ",
+     "orig": "Majokko Shimai no Yoyo to Nene",
+     "year": 2013,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 5998,
+     "ru": "Остров Забвения: Харука и волшебное зеркало",
+     "orig": "Hottarake no Shima: Haruka to Mahou no Kagami",
+     "year": 2009,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 10029,
+     "ru": "Со склонов Кокурико",
+     "orig": "Coquelicot-zaka kara",
+     "year": 2011,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 33378,
+     "ru": "Госпожа Умница: Семнадцатилетний цветок Бэнио",
+     "orig": "Haikara-san ga Tooru Movie 1: Benio, Hana no 17-sai",
+     "year": 2017,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 50553,
+     "ru": "Чердак Раджера",
+     "orig": "Yaneura no Rudger",
+     "year": 2023,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 2132,
+     "ru": "Инуками! Фильм",
+     "orig": "Inukami! The Movie: Tokumei Reiteki Sousakan Karina Shirou!",
+     "year": 2007,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 39753,
+     "ru": "Любит — не любит",
+     "orig": "Omoi, Omoware, Furi, Furare",
+     "year": 2020,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 15771,
+     "ru": "Пресвятые отроки. Фильм",
+     "orig": "Saint☆Oniisan (Movie)",
+     "year": 2013,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 39938,
+     "ru": "Ину-о",
+     "orig": "Inu-Ou",
+     "year": 2022,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 38594,
+     "ru": "Оседлав волну с тобой",
+     "orig": "Kimi to, Nami ni Noretara",
+     "year": 2019,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 37682,
+     "ru": "Гостиница Окко. Фильм",
+     "orig": "Wakaokami wa Shougakusei! Movie",
+     "year": 2018,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 13335,
+     "ru": "Фусэ: Детективная история о девушке с ружьём",
+     "orig": "Fuse: Teppou Musume no Torimonochou",
+     "year": 2012,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 5084,
+     "ru": "Синко с вихром и тысячелетняя магия",
+     "orig": "Mai Mai Shinko to Sennen no Mahou",
+     "year": 2009,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 5365,
+     "ru": "Дом из маленьких кубиков",
+     "orig": "Tsumiki no Ie",
+     "year": 2008,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 50593,
+     "ru": "Тоннель в лето, выход прощаний",
+     "orig": "Natsu e no Tunnel, Sayonara no Deguchi",
+     "year": 2022,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 8100,
+     "ru": "Мэрдок Скрэмбл: Первое сжатие",
+     "orig": "Mardock Scramble: The First Compression",
+     "year": 2010,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 50183,
+     "ru": "Синий гигант",
+     "orig": "Blue Giant",
+     "year": 2023,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 39175,
+     "ru": "Слова пузырятся подобно газировке",
+     "orig": "Cider no You ni Kotoba ga Wakiagaru",
+     "year": 2021,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 3087,
+     "ru": "Сэнкоролл",
+     "orig": "Cencoroll",
+     "year": 2009,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 34792,
+     "ru": "Лу за стеной",
+     "orig": "Yoake Tsugeru Lu no Uta",
+     "year": 2017,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 10500,
+     "ru": "Дедушкина лампа",
+     "orig": "Ojiisan no Lamp",
+     "year": 2011,
+     "episodes": 1,
+     "tag": "фильм"
+    }
+   ]
+  },
+  {
+   "id": "film2",
+   "t": "Фильмы по вашему вкусу (2)",
+   "sub": "Полнометражные: сказки, романтика, драмы и комедии, похожие на ваши любимые сериалы и жанры.",
+   "items": [
+    {
+     "id": 49303,
+     "ru": "Фабрика иллюзий Алисы и Терезы",
+     "orig": "Alice to Therese no Maboroshi Koujou",
+     "year": 2023,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 27969,
+     "ru": "Хана и Алиса: Дело об убийстве",
+     "orig": "Hana to Alice: Satsujin Jiken",
+     "year": 2015,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 3089,
+     "ru": "Небесные скитальцы",
+     "orig": "The Sky Crawlers",
+     "year": 2008,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 40331,
+     "ru": "Онгаку: Наш звук",
+     "orig": "Ongaku",
+     "year": 2020,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 58915,
+     "ru": "Недотрога",
+     "orig": "Housenka",
+     "year": 2025,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 59848,
+     "ru": "Невинный панк: Механическая девушка",
+     "orig": "Virgin Punk: Clockwork Girl",
+     "year": 2025,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 7465,
+     "ru": "Время Евы",
+     "orig": "Eve no Jikan (Movie)",
+     "year": 2010,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 38816,
+     "ru": "Здравствуй, мир",
+     "orig": "Hello World",
+     "year": 2019,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 10153,
+     "ru": "Лиричная волшебница Наноха 2: Ас",
+     "orig": "Mahou Shoujo Lyrical Nanoha: The Movie 2nd A's",
+     "year": 2012,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 11001,
+     "ru": "Библиотечная война: Крылья революции",
+     "orig": "Toshokan Sensou: Kakumei no Tsubasa",
+     "year": 2012,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 433,
+     "ru": "За облаками",
+     "orig": "Kumo no Mukou, Yakusoku no Basho",
+     "year": 2004,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 52186,
+     "ru": "Страна золота, страна воды",
+     "orig": "Kin no Kuni Mizu no Kuni",
+     "year": 2023,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 42847,
+     "ru": "Спой немного гармонии",
+     "orig": "Ai no Utagoe wo Kikasete",
+     "year": 2021,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 40664,
+     "ru": "Девичья опера: Свет ревю. Фильм",
+     "orig": "Shoujo☆Kageki Revue Starlight Movie",
+     "year": 2021,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 37704,
+     "ru": "Морская школа. Фильм",
+     "orig": "High School Fleet Movie",
+     "year": 2020,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 54764,
+     "ru": "Тотто у окна",
+     "orig": "Madogiwa no Totto-chan",
+     "year": 2023,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 731,
+     "ru": "Интерстелла5555: и5тория 5екретной 5олнечной 5истемы",
+     "orig": "Interstella5555: The 5tory of The 5ecret 5tar 5ystem",
+     "year": 2003,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 9000,
+     "ru": "Воспоминания одного пилота",
+     "orig": "Toaru Hikuushi e no Tsuioku",
+     "year": 2011,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 51358,
+     "ru": "Мёртвые-мёртвые демоны",
+     "orig": "Dead Dead Demons Dededede Destruction",
+     "year": 2024,
+     "episodes": 2,
+     "tag": "фильм"
+    },
+    {
+     "id": 7877,
+     "ru": "Момоко слышит песню лягушат",
+     "orig": "Momoko, Kaeru no Uta ga Kikoeru yo.",
+     "year": 2003,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 49834,
+     "ru": "Для каждой тебя, что я раньше любил",
+     "orig": "Boku ga Aishita Subete no Kimi e",
+     "year": 2022,
+     "episodes": 1,
+     "tag": "фильм"
+    },
+    {
+     "id": 8142,
+     "ru": "Многоцветье",
+     "orig": "Colorful (Movie)",
+     "year": 2010,
+     "episodes": 1,
+     "tag": "фильм"
+    }
+   ]
+  },
+  {
+   "id": "new",
+   "t": "Остальное похожее: 2015–2026",
+   "sub": "Похожее на ваши любимые, по годам выхода.",
+   "items": [
+    {
+     "id": 52178,
+     "ru": "Полагаюсь на тебя, система бога войны",
+     "orig": "Kao Ni La Zhanshen Xitong",
+     "year": 2022,
+     "episodes": 16,
+     "tag": "ONA, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 37936,
+     "ru": "Туманный холм пяти стихий",
+     "orig": "Wu Shan Wu Xing (2020)",
+     "year": 2020,
+     "episodes": 3,
+     "tag": "ONA, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 48727,
+     "ru": "Ночная страна",
+     "orig": "Yoru no Kuni",
+     "year": 2021,
+     "episodes": 3,
+     "tag": "ONA, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 39518,
+     "ru": "Вампир в саду",
+     "orig": "Vampire in the Garden",
+     "year": 2022,
+     "episodes": 5,
+     "tag": "ONA, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 49692,
+     "ru": "Стать настоящей героиней! Непопулярная героиня и секретное задание",
+     "orig": "Heroine Tarumono! Kiraware Heroine to Naisho no Oshigoto",
+     "year": 2022,
+     "episodes": 12,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 63019,
+     "ru": "Призматическое рондо",
+     "orig": "Prism Rondo",
+     "year": 2026,
+     "episodes": 20,
+     "tag": "ONA, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 50248,
+     "ru": "Птичье крыло: История гольфисток",
+     "orig": "Birdie Wing: Golf Girls' Story",
+     "year": 2022,
+     "episodes": 13,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 55655,
+     "ru": "Лазурное наследие",
+     "orig": "Cang Yuan Tu",
+     "year": 2023,
+     "episodes": 26,
+     "tag": "ONA"
+    },
+    {
+     "id": 41219,
+     "ru": "Путешествие к бессмертию",
+     "orig": "Fanren Xiu Xian Zhuan",
+     "year": 2020,
+     "episodes": 17,
+     "tag": "ONA"
+    },
+    {
+     "id": 42284,
+     "ru": "Юань Лун",
+     "orig": "Yuan Long",
+     "year": 2020,
+     "episodes": 16,
+     "tag": "ONA"
+    },
+    {
+     "id": 40784,
+     "ru": "Седьмой киллер 2",
+     "orig": "Wu Liuqi: Zui Qiang Fa Xing Shi",
+     "year": 2019,
+     "episodes": 10,
+     "tag": "ONA"
+    },
+    {
+     "id": 52080,
+     "ru": "Любовь Мураи",
+     "orig": "Murai no Koi",
+     "year": 2024,
+     "episodes": 12,
+     "tag": "ONA"
+    },
+    {
+     "id": 37937,
+     "ru": "Страна десяти тысяч чудес",
+     "orig": "Wan Jie Xian Zong",
+     "year": 2018,
+     "episodes": 40,
+     "tag": "ONA"
+    },
+    {
+     "id": 41221,
+     "ru": "Я в тебе не сомневаюсь",
+     "orig": "Liang Bu Yi",
+     "year": 2021,
+     "episodes": 24,
+     "tag": "ONA"
+    },
+    {
+     "id": 53447,
+     "ru": "Быть героем Икс",
+     "orig": "Tu Bian Yingxiong X",
+     "year": 2025,
+     "episodes": 24,
+     "tag": "ONA"
+    },
+    {
+     "id": 54875,
+     "ru": "Зять",
+     "orig": "Zhui Xu",
+     "year": 2023,
+     "episodes": 12,
+     "tag": "ONA"
+    },
+    {
+     "id": 42481,
+     "ru": "До начала наших отношений: Нулевой сезон",
+     "orig": "Yeon-ae Halujeon Zero",
+     "year": 2018,
+     "episodes": 19,
+     "tag": "ONA"
+    },
+    {
+     "id": 31370,
+     "ru": "Тонкацу: DJ Агэтаро",
+     "orig": "Tonkatsu DJ Agetarou",
+     "year": 2016,
+     "episodes": 12
+    },
+    {
+     "id": 41224,
+     "ru": "Руководство сотен демонов",
+     "orig": "Bai Yao Pu",
+     "year": 2020,
+     "episodes": 12,
+     "tag": "ONA"
+    },
+    {
+     "id": 56146,
+     "ru": "Спокойной ночи, мир",
+     "orig": "Good Night World",
+     "year": 2023,
+     "episodes": 12,
+     "tag": "ONA"
+    },
+    {
+     "id": 49376,
+     "ru": "Ещё раз «иппон»!",
+     "orig": "Mou Ippon!",
+     "year": 2023,
+     "episodes": 13
+    },
+    {
+     "id": 48405,
+     "ru": "Девочка из Чужеземья OVA",
+     "orig": "Totsukuni no Shoujo (2022)",
+     "year": 2022,
+     "episodes": 1,
+     "tag": "ОВА"
+    },
+    {
+     "id": 50549,
+     "ru": "Пузырь",
+     "orig": "Bubble",
+     "year": 2022,
+     "episodes": 1,
+     "tag": "ONA"
+    },
+    {
+     "id": 33263,
+     "ru": "Зарэгото: Обезглавливающий цикл",
+     "orig": "Kubikiri Cycle: Aoiro Savant to Zaregotozukai",
+     "year": 2016,
+     "episodes": 8,
+     "tag": "ОВА"
+    },
+    {
+     "id": 33091,
+     "ru": "Планетарианка: Мечта одинокой звёздочки",
+     "orig": "Planetarian: Chiisana Hoshi no Yume",
+     "year": 2016,
+     "episodes": 5,
+     "tag": "ONA"
+    },
+    {
+     "id": 54959,
+     "ru": "Ура мечте! Это MyGO!",
+     "orig": "BanG Dream! It's MyGO!!!!!",
+     "year": 2023,
+     "episodes": 13
+    },
+    {
+     "id": 50221,
+     "ru": "Блестящий пост",
+     "orig": "Shine Post",
+     "year": 2022,
+     "episodes": 12
+    },
+    {
+     "id": 59551,
+     "ru": "Действуй, Накамура!",
+     "orig": "Ganbare! Nakamura-kun!!",
+     "year": 2026,
+     "episodes": 13
+    },
+    {
+     "id": 54850,
+     "ru": "Ооку: Внутренние покои",
+     "orig": "Oooku",
+     "year": 2023,
+     "episodes": 10,
+     "tag": "ONA"
+    },
+    {
+     "id": 55194,
+     "ru": "Эй, Томбо!",
+     "orig": "Ooi! Tonbo",
+     "year": 2024,
+     "episodes": 13
+    },
+    {
+     "id": 61274,
+     "ru": "Галактический экспресс: Млечное метро",
+     "orig": "Ginga Tokkyuu Milky☆Subway",
+     "year": 2025,
+     "episodes": 12
+    },
+    {
+     "id": 37175,
+     "ru": "Заблудший путник",
+     "orig": "Mi Yu Xingzhe",
+     "year": 2018,
+     "episodes": 12,
+     "tag": "ONA"
+    },
+    {
+     "id": 60427,
+     "ru": "Гносия",
+     "orig": "Gnosia",
+     "year": 2025,
+     "episodes": 21
+    },
+    {
+     "id": 60131,
+     "ru": "Пойдём в караоке!",
+     "orig": "Karaoke Iko!",
+     "year": 2025,
+     "episodes": 5
+    },
+    {
+     "id": 40842,
+     "ru": "Расцвет идолов",
+     "orig": "Idoly Pride",
+     "year": 2021,
+     "episodes": 12
+    },
+    {
+     "id": 51288,
+     "ru": "Лей-ап левой рукой",
+     "orig": "Zuoshou Shanglan",
+     "year": 2023,
+     "episodes": 8,
+     "tag": "ONA"
+    },
+    {
+     "id": 61642,
+     "ru": "Непревзойдённый",
+     "orig": "Wan Ren Zhi Shang",
+     "year": 2026,
+     "episodes": 14,
+     "tag": "ONA"
+    },
+    {
+     "id": 63572,
+     "ru": "Одуванчик",
+     "orig": "Dandelion",
+     "year": 2026,
+     "episodes": 7,
+     "tag": "ONA"
+    },
+    {
+     "id": 53132,
+     "ru": "Объединяйтесь!",
+     "orig": "UniteUp!",
+     "year": 2023,
+     "episodes": 12
+    },
+    {
+     "id": 58476,
+     "ru": "Инициализация злодея",
+     "orig": "Fanpai Chushihua",
+     "year": 2024,
+     "episodes": 16,
+     "tag": "ONA"
+    }
+   ]
+  },
+  {
+   "id": "old",
+   "t": "Остальное похожее: до 2015",
+   "sub": "Похожее на ваши любимые, по годам выхода.",
+   "items": [
+    {
+     "id": 1250,
+     "ru": "Воздушные пираты",
+     "orig": "Erementar Gerad",
+     "year": 2005,
+     "episodes": 26,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 427,
+     "ru": "Огни Пёстрой арены",
+     "orig": "Kaleido Star",
+     "year": 2003,
+     "episodes": 51,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 200,
+     "ru": "Нахальный ангел",
+     "orig": "Tenshi na Konamaiki",
+     "year": 2002,
+     "episodes": 50,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 519,
+     "ru": "Махораба: Душевные дни",
+     "orig": "Mahoraba: Heartful Days",
+     "year": 2005,
+     "episodes": 26,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 98,
+     "ru": "Май-Химэ",
+     "orig": "Mai-HiME",
+     "year": 2004,
+     "episodes": 26,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 5074,
+     "ru": "Могучая Бёрди 2",
+     "orig": "Tetsuwan Birdy Decode:02",
+     "year": 2009,
+     "episodes": 12,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 306,
+     "ru": "Магический округ Абэнобаси",
+     "orig": "Abenobashi Mahou☆Shoutengai",
+     "year": 2002,
+     "episodes": 13,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 933,
+     "ru": "Большой магический перевал",
+     "orig": "Dai Mahou Touge",
+     "year": 2006,
+     "episodes": 4,
+     "tag": "ОВА, похоже на 2 ваших любимых"
+    },
+    {
+     "id": 242,
+     "ru": "Гокусэн",
+     "orig": "Gokusen",
+     "year": 2004,
+     "episodes": 13,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 1738,
+     "ru": "Непобедимая разносчица рамэна",
+     "orig": "Muteki Kanban Musume",
+     "year": 2006,
+     "episodes": 12,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 335,
+     "ru": "Мифический детектив Локи: Рагнарёк",
+     "orig": "Matantei Loki Ragnarok",
+     "year": 2003,
+     "episodes": 26,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 627,
+     "ru": "Мэйджор",
+     "orig": "Major S1",
+     "year": 2004,
+     "episodes": 26,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 340,
+     "ru": "Время битв",
+     "orig": "Mutsu Enmei Ryuu Gaiden: Shura no Toki",
+     "year": 2004,
+     "episodes": 26,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 489,
+     "ru": "Богиня-школьница",
+     "orig": "Kamichu!",
+     "year": 2005,
+     "episodes": 12,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 584,
+     "ru": "Ноэйн",
+     "orig": "Noein: Mou Hitori no Kimi e",
+     "year": 2005,
+     "episodes": 24,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 476,
+     "ru": "Фигурный калейдоскоп",
+     "orig": "Ginban Kaleidoscope",
+     "year": 2005,
+     "episodes": 12,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 634,
+     "ru": "Ветер любви",
+     "orig": "Koi Kaze",
+     "year": 2004,
+     "episodes": 13,
+     "tag": "похоже на 2 ваших любимых"
+    },
+    {
+     "id": 738,
+     "ru": "Небеса МАР",
+     "orig": "MÄR",
+     "year": 2005,
+     "episodes": 102
+    },
+    {
+     "id": 2952,
+     "ru": "Последняя фантазия 7: Дети пришествия — Полное издание",
+     "orig": "Final Fantasy VII: Advent Children Complete",
+     "year": 2009,
+     "episodes": 1,
+     "tag": "ОВА"
+    },
+    {
+     "id": 1588,
+     "ru": "Богиня, благослови Мамору!",
+     "orig": "Mamoru-kun ni Megami no Shukufuku wo!",
+     "year": 2006,
+     "episodes": 24
+    },
+    {
+     "id": 28,
+     "ru": "Японская свежая выпечка",
+     "orig": "Yakitate!! Japan",
+     "year": 2004,
+     "episodes": 69
+    },
+    {
+     "id": 7762,
+     "ru": "Явись, Азазель! OVA",
+     "orig": "Yondemasu yo, Azazel-san.",
+     "year": 2010,
+     "episodes": 4,
+     "tag": "ОВА"
+    },
+    {
+     "id": 1778,
+     "ru": "Мечта Чан Гым",
+     "orig": "Dae Jang Geum: Jang Geum's Dream",
+     "year": 2005,
+     "episodes": 26
+    },
+    {
+     "id": 1374,
+     "ru": "Гайвер: Био-ударное оружие",
+     "orig": "Kyoushoku Soukou Guyver (2005)",
+     "year": 2005,
+     "episodes": 26
+    },
+    {
+     "id": 6586,
+     "ru": "Великолепный кондитер",
+     "orig": "Yume-iro Pâtissière",
+     "year": 2009,
+     "episodes": 50
+    },
+    {
+     "id": 26453,
+     "ru": "Клан «Крутой экипаж»",
+     "orig": "Tribe Cool Crew",
+     "year": 2014,
+     "episodes": 50
+    },
+    {
+     "id": 798,
+     "ru": "Возродившееся небо: Крылья спасения",
+     "orig": "Yomigaeru Sora: Rescue Wings",
+     "year": 2006,
+     "episodes": 12
+    },
+    {
+     "id": 9213,
+     "ru": "Полусломанная музыкальная шкатулка OVA",
+     "orig": "Kowarekake no Orgel",
+     "year": 2009,
+     "episodes": 1,
+     "tag": "ОВА"
+    }
+   ]
+  }
+ ]
+}

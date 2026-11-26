@@ -1,0 +1,417 @@
+<title>Похожее на любимое</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+/* Макет: узкая колонка анкеты (как тетрадь с карточками) под липкой шапкой с прогрессом и вкладками разделов.
+   Цвет: холодная бумага и чернильный индиго; красный/розовый, зелёный, синий — только значения отметок «обожаю / понравилось / в планах». */
+:root {
+  --bg: #f3f2f8; --surface: #ffffff; --surface2: #ebeaf4; --ink: #1d1f3a; --muted: #62668a; --line: #d6d5e7;
+  --accent: #4a4fc4; --accent-ink: #ffffff;
+  --c-love: #c4416b; --c-like: #2c855f; --c-meh: #636a8c; --c-drop: #a8620f; --c-plan: #3d68c9; --c-none: #6b7190;
+  --c-ok: #636a8c; --c-dislike: #a8620f; --c-never: #b3303f; --on-c: #ffffff;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --gutter: 16px; --col: 760px; --r: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14152a; --surface: #1d1f3c; --surface2: #272a52; --ink: #ebeaf8; --muted: #a0a3c6; --line: #353870;
+    --accent: #9a9eff; --accent-ink: #14152a;
+    --c-love: #ff8fb0; --c-like: #6fd1a2; --c-meh: #a9aec8; --c-drop: #f0b062; --c-plan: #8fb0ff; --c-none: #a9aec8;
+    --c-ok: #a9aec8; --c-dislike: #f0b062; --c-never: #ff8d9a; --on-c: #14152a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14152a; --surface: #1d1f3c; --surface2: #272a52; --ink: #ebeaf8; --muted: #a0a3c6; --line: #353870;
+  --accent: #9a9eff; --accent-ink: #14152a;
+  --c-love: #ff8fb0; --c-like: #6fd1a2; --c-meh: #a9aec8; --c-drop: #f0b062; --c-plan: #8fb0ff; --c-none: #a9aec8;
+  --c-ok: #a9aec8; --c-dislike: #f0b062; --c-never: #ff8d9a; --on-c: #14152a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--font-body);
+  padding-block: 0 72px; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 20; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: var(--col); margin: 0 auto; }
+
+/* шапка */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 10px 8px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); border-bottom: 1px solid var(--line); }
+.top .inner { max-width: var(--col); margin: 0 auto; }
+.toprow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font: 600 15px/1.2 var(--font-display); letter-spacing: .01em; }
+.stat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 4px; border-radius: 4px; background: var(--surface2); margin-block: 8px 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.nav { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nav[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tools { margin-block: 6px; }
+.link { background: none; border: 0; padding: 6px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.link[aria-pressed="true"] { font-weight: 600; }
+#sync::before { content: "· "; }
+#sync:empty::before { content: ""; }
+
+/* введение */
+.intro { margin-block: 22px 8px; }
+.intro h1 { font: 600 26px/1.15 var(--font-display); margin: 0 0 10px; text-wrap: balance; }
+.intro p { margin: 0 0 8px; color: var(--muted); max-width: 62ch; }
+.intro p b { color: var(--ink); font-weight: 600; }
+.notice { background: var(--surface2); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-block: 10px; }
+
+/* разделы */
+.group { margin-top: 34px; scroll-margin-top: 110px; }
+.group h2 { font: 600 19px/1.25 var(--font-display); margin: 0 0 4px; text-wrap: balance; }
+.group .gsub { margin: 0 0 14px; color: var(--muted); font-size: 14px; max-width: 62ch; }
+
+/* вопрос */
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 14px 12px; margin-bottom: 10px; }
+.q.done { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.qhead { display: flex; gap: 10px; align-items: flex-start; }
+.qid { flex: none; font-size: 12px; color: var(--muted); padding-top: 3px; min-width: 2.2em; font-variant-numeric: tabular-nums; }
+.q h3 { margin: 0; font: 500 16px/1.4 var(--font-body); flex: 1; min-width: 0; text-wrap: pretty; }
+.qs { flex: none; font-size: 12px; color: var(--muted); padding-top: 3px; }
+.ctx { margin: 4px 0 0 calc(2.2em + 10px); font-size: 14px; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.opt { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; font-size: 15px; line-height: 1.3; text-align: left; min-height: 40px; }
+.opt[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.qtools { display: flex; gap: 16px; margin-top: 8px; }
+textarea { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--font-body); resize: vertical; min-height: 84px; }
+.q.skip { opacity: .62; }
+
+/* списки */
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 14px; overflow: clip; }
+.lh { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+.lh h3 { margin: 0; font: 600 16px/1.3 var(--font-body); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.lc { font-weight: 400; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.lh p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.lh .link { margin-top: 6px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.line { display: flex; align-items: center; }
+.head { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; background: none; border: 0; padding: 10px 14px; text-align: left; min-height: 52px; }
+.quick { flex: none; margin-right: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--muted); min-height: 36px; }
+.row[data-s] .quick, .row.open .quick { display: none; }
+.row.hasq:not([data-s]):not(.open) .rs { display: none; } /* у строки с быстрой кнопкой пустая метка «Отметить» не нужна: название получает всю ширину */
+.rt { min-width: 0; display: flex; flex-direction: column; }
+.rt b { font-weight: 500; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.rt i { font-style: normal; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.rs { flex: none; font-size: 13px; border: 1px dashed var(--line); border-radius: 999px; padding: 4px 11px; color: var(--muted); }
+.row[data-s] .rs { border-style: solid; border-color: transparent; color: var(--on-c); font-weight: 500; }
+.row[data-s="love"] .rs { background: var(--c-love); } .row[data-s="like"] .rs { background: var(--c-like); }
+.row[data-s="meh"] .rs { background: var(--c-meh); } .row[data-s="drop"] .rs { background: var(--c-drop); }
+.row[data-s="plan"] .rs { background: var(--c-plan); } .row[data-s="none"] .rs { background: var(--c-none); }
+.row[data-s="ok"] .rs { background: var(--c-ok); } .row[data-s="dislike"] .rs { background: var(--c-dislike); }
+.row[data-s="never"] .rs { background: var(--c-never); }
+.row[data-s="now"] .rs { background: var(--accent); color: var(--accent-ink); }
+.row[data-s="seen"] .rs { background: var(--c-meh); } .row[data-s="must"] .rs { background: var(--c-like); }
+.row[data-s="nice"] .rs { background: var(--c-plan); } .row[data-s="no"] .rs { background: var(--c-none); }
+/* строка с несколькими отметками: у каждой своя цветная плашка, они переносятся на следующую строку */
+.row .rs.multi, .row[data-s] .rs.multi { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 55%; padding: 0; border: 0; background: none; color: inherit; }
+.rs.multi .c { border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--on-c); background: var(--c-none); }
+.rs.multi .c[data-c="love"] { background: var(--c-love); } .rs.multi .c[data-c="like"] { background: var(--c-like); }
+.rs.multi .c[data-c="seen"] { background: var(--c-meh); } .rs.multi .c[data-c="dislike"] { background: var(--c-dislike); }
+.rs.multi .c[data-c="drop"] { background: var(--c-drop); } .rs.multi .c[data-c="plan"] { background: var(--c-plan); }
+.rs.multi .c[data-c="now"] { background: var(--accent); color: var(--accent-ink); }
+.row.open { background: var(--surface2); }
+.pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 2px 14px 14px; }
+.pick button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 6px; font-size: 14px; min-height: 44px; }
+.pick button[data-st="love"] { color: var(--c-love); } .pick button[data-st="like"] { color: var(--c-like); }
+.pick button[data-st="drop"], .pick button[data-st="dislike"] { color: var(--c-drop); } .pick button[data-st="plan"] { color: var(--c-plan); }
+.pick button[data-st="never"] { color: var(--c-never); } .pick button[data-st="now"] { color: var(--accent); }
+.pick button[data-st="must"] { color: var(--c-like); } .pick button[data-st="nice"] { color: var(--c-plan); }
+.pick button[aria-pressed="true"] { border-color: currentColor; font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; }
+.pick.multi button[data-st][aria-pressed="true"]::before { content: "✓ "; }
+.pick .next { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+@media (min-width: 620px) { .pick { grid-template-columns: repeat(6, 1fr); } .pick.five { grid-template-columns: repeat(5, 1fr); } .pick.seven, .pick.eight { grid-template-columns: repeat(4, 1fr); } .pick.three { grid-template-columns: repeat(3, 1fr); } .pick .next { grid-column: 1 / -1; } }
+
+.end { margin-top: 36px; padding: 16px; border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted); font-size: 14px; }
+.end b { color: var(--ink); }
+#toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<div class="top"><div class="inner">
+  <div class="toprow"><span class="brand" id="brand">Анкета вкусов</span><span class="stat"><span id="nums"></span> <span id="sync" aria-live="polite"></span></span></div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="chips" id="chips"></div>
+</div></div>
+
+<main class="wrap">
+  <section class="intro">
+    <h1 id="h1"></h1>
+    <p id="lead"></p>
+    <p>Ответы <b>сохраняются сами</b>, как только вы нажали. Можно закрыть страницу и вернуться: всё на месте. Любой вопрос можно пропустить.</p>
+    <div class="tools"><button class="link" id="onlyOpen" type="button" aria-pressed="false">Показывать только без ответа</button></div>
+    <div class="notice" id="nodb" hidden>Сейчас ответы сохраняются только в этом браузере, не на сервере. Откройте страницу по ссылке из чата с Claude, и они будут сохраняться так, чтобы он их прочитал.</div>
+  </section>
+  <div id="groups"></div>
+  <div class="end" id="end"></div>
+</main>
+<div id="toast" hidden></div>
+
+<script>
+const DATA = {"wave":{"n":6,"pageTitle":"Похожее на любимое","brand":"Похожее на любимое","title":"Похожее на любимое","lead":"Короткие списки, собранные из ваших любимых тайтлов: к каждому подобраны похожие, которых вы ещё не отмечали. Первый список самый «горячий»: туда попало то, что похоже сразу на несколько ваших любимых.<br><br>Это не «ещё по популярности»: в каждом списке только то, что вероятно вам подойдёт. Продолжений и фильмов тех франшиз, где у вас уже есть отметки, здесь нет: о них будет отдельная анкета.<br><br><b>Не смотрели: нажмите «Не смотрел» на строке.<\/b> Смотрели: нажмите на строку, выберите отметки (можно несколько сразу) и «Дальше». Строка без отметки для бота значит «не знаю», так что незнакомое можно пропускать. Список можно закрыть кнопкой «Остальное — не смотрел».","end":"<b>Закончили или остановились?<\/b> Напишите Claude в чате «ответил». Он прочитает сохранённое сам. Из отметок получится ваша коллекция для бота. Ничего не включается без вашего слова «выкладывай»."},"groups":[{"id":"A","t":"Аниме: похожее на любимое","short":"Аниме","sub":"Названия по-русски, под ними оригинал и год. Отметок на строке можно выбрать несколько («Бросил» и «Отложил на потом», «Смотрел» и «Понравилось»); «Не смотрел» не сочетается с отметками о просмотре, только с «Отложил на потом». Возле названия указан тип (фильм, ОВА, ONA)."}],"questions":[],"lists":[{"id":"hot","g":"A","kind":"anime2","pos":"last","t":"Сошлось у многих любимых","sub":"Похоже сразу на несколько ваших любимых: это самый вероятный список. Справа от названия написано, на сколько ваших любимых тайтлов он похож.","items":[{"id":"40787","t":"Жозе, тигр и рыба","d":"Josee to Tora to Sakana-tachi · 2020 · фильм, похоже на 6 ваших любимых"},{"id":"43692","t":"Путь домохозяина","d":"Gokushufudou · 2021 · ONA, похоже на 6 ваших любимых"},{"id":"35851","t":"Укрась прощальное утро цветами обещания","d":"Sayonara no Asa ni Yakusoku no Hana wo Kazarou · 2018 · фильм, похоже на 5 ваших любимых"},{"id":"36649","t":"Банановая рыба","d":"Banana Fish · 2018 · похоже на 5 ваших любимых"},{"id":"41168","t":"Сквозь слёзы я притворяюсь кошкой","d":"Nakitai Watashi wa Neko wo Kaburu · 2020 · ONA, похоже на 5 ваших любимых"},{"id":"58913","t":"Лето, когда погас свет","d":"Hikaru ga Shinda Natsu · 2025 · похоже на 5 ваших любимых"},{"id":"9760","t":"Ловцы забытых голосов","d":"Hoshi wo Ou Kodomo · 2011 · фильм, похоже на 4 ваших любимых"},{"id":"872","t":"Отряд волшебниц Арусу","d":"Mahou Shoujo-tai Arusu · 2004 · похоже на 4 ваших любимых"},{"id":"3702","t":"Детройт, город металла","d":"Detroit Metal City · 2008 · ОВА, похоже на 4 ваших любимых"},{"id":"168","t":"Скрайд","d":"s.CRY.ed · 2001 · похоже на 4 ваших любимых"},{"id":"24781","t":"Алиса в Пограничье","d":"Imawa no Kuni no Alice · 2014 · ОВА, похоже на 4 ваших любимых"},{"id":"32827","t":"Би: Начало","d":"B: The Beginning · 2018 · ONA, похоже на 4 ваших любимых"},{"id":"41923","t":"Вечная воля","d":"Yi Nian Yong Heng · 2020 · ONA, похоже на 3 ваших любимых"},{"id":"5251","t":"Легенда об Ангеле","d":"Angel Densetsu · 1996 · ОВА, похоже на 3 ваших любимых"},{"id":"1486","t":"Детская игрушка","d":"Kodomo no Omocha (TV) · 1996 · похоже на 3 ваших любимых"},{"id":"268","t":"Золотой парень","d":"Golden Boy · 1995 · ОВА, похоже на 3 ваших любимых"},{"id":"343","t":"Фаза луны","d":"Tsukuyomi: Moon Phase · 2004 · похоже на 3 ваших любимых"},{"id":"161","t":"Железный миротворец","d":"Peace Maker Kurogane · 2003 · похоже на 3 ваших любимых"},{"id":"1205","t":"Дневник путешественника","d":"Aru Tabibito no Nikki · 2003 · ONA, похоже на 3 ваших любимых"},{"id":"12477","t":"Патэма наоборот","d":"Sakasama no Patema · 2013 · фильм, похоже на 3 ваших любимых"},{"id":"3088","t":"Токийский мраморный шоколад","d":"Tokyo Marble Chocolate · 2007 · ОВА, похоже на 3 ваших любимых"},{"id":"5177","t":"Электромагнитная подружка","d":"Denpa-teki na Kanojo · 2009 · ОВА, похоже на 3 ваших любимых"}]},{"id":"film1","g":"A","kind":"anime2","pos":"last","t":"Фильмы по вашему вкусу (1)","sub":"Полнометражные: сказки, романтика, драмы и комедии, похожие на ваши любимые сериалы и жанры.","items":[{"id":"1681","t":"Отважное сердце","d":"Brave Story · 2006 · фильм, похоже на 2 ваших любимых"},{"id":"28725","t":"Сердцу хочется кричать","d":"Kokoro ga Sakebitagatterunda. · 2015 · фильм, похоже на 2 ваших любимых"},{"id":"36936","t":"Мирай из будущего","d":"Mirai no Mirai · 2018 · фильм, похоже на 2 ваших любимых"},{"id":"2418","t":"Меч чужака","d":"Stranger: Mukou Hadan · 2007 · фильм, похоже на 2 ваших любимых"},{"id":"49938","t":"Дрейфующий дом","d":"Ame wo Tsugeru Hyouryuu Danchi · 2022 · фильм, похоже на 2 ваших любимых"},{"id":"14669","t":"Аура: Последняя битва Клыка Света","d":"Aura: Maryuuin Kouga Saigo no Tatakai · 2013 · фильм, похоже на 2 ваших любимых"},{"id":"10259","t":"Большая рыба и бегония. Фильм","d":"Da Yu Hai Tang (Movie) · 2016 · фильм, похоже на 2 ваших любимых"},{"id":"565","t":"Стимбой","d":"Steamboy · 2004 · фильм, похоже на 2 ваших любимых"},{"id":"2593","t":"Граница пустоты 1: Вид с высоты","d":"Kara no Kyoukai Movie 1: Fukan Fuukei · 2007 · фильм, похоже на 2 ваших любимых"},{"id":"10389","t":"Письмо для Момо","d":"Momo e no Tegami · 2012 · фильм, похоже на 2 ваших любимых"},{"id":"37981","t":"Дети моря","d":"Kaijuu no Kodomo · 2019 · фильм, похоже на 2 ваших любимых"},{"id":"40211","t":"Легенда о Сяохэе Ло. Фильм","d":"Luo Xiaohei Zhanji (Movie) · 2019 · фильм"},{"id":"28805","t":"Ученик чудовища","d":"Bakemono no Ko · 2015 · фильм"},{"id":"27825","t":"Гнездо дракона: История воина","d":"Long Zhi Gu: Poxiao Qibing · 2014 · фильм"},{"id":"2848","t":"Волшебное лето","d":"Kappa no Coo to Natsuyasumi · 2007 · фильм"},{"id":"34021","t":"Люпен III: Кровь Гоэмона Исикавы","d":"Lupin the IIIrd: Chikemuri no Ishikawa Goemon · 2017 · фильм"},{"id":"44212","t":"Глубокое море","d":"Shenhai · 2023 · фильм"},{"id":"1140","t":"Исток","d":"Giniro no Kami no Agito · 2006 · фильм"},{"id":"44061","t":"Новые боги: Возрождение Нэчжи","d":"Xin Shen Bang: Nezha Chongsheng · 2021 · фильм"},{"id":"15813","t":"Сёстры-колдуньи Йойо и Нэнэ","d":"Majokko Shimai no Yoyo to Nene · 2013 · фильм"},{"id":"5998","t":"Остров Забвения: Харука и волшебное зеркало","d":"Hottarake no Shima: Haruka to Mahou no Kagami · 2009 · фильм"},{"id":"10029","t":"Со склонов Кокурико","d":"Coquelicot-zaka kara · 2011 · фильм"},{"id":"33378","t":"Госпожа Умница: Семнадцатилетний цветок Бэнио","d":"Haikara-san ga Tooru Movie 1: Benio, Hana no 17-sai · 2017 · фильм"},{"id":"50553","t":"Чердак Раджера","d":"Yaneura no Rudger · 2023 · фильм"},{"id":"2132","t":"Инуками! Фильм","d":"Inukami! The Movie: Tokumei Reiteki Sousakan Karina Shirou! · 2007 · фильм"},{"id":"39753","t":"Любит — не любит","d":"Omoi, Omoware, Furi, Furare · 2020 · фильм"},{"id":"15771","t":"Пресвятые отроки. Фильм","d":"Saint☆Oniisan (Movie) · 2013 · фильм"},{"id":"39938","t":"Ину-о","d":"Inu-Ou · 2022 · фильм"},{"id":"38594","t":"Оседлав волну с тобой","d":"Kimi to, Nami ni Noretara · 2019 · фильм"},{"id":"37682","t":"Гостиница Окко. Фильм","d":"Wakaokami wa Shougakusei! Movie · 2018 · фильм"},{"id":"13335","t":"Фусэ: Детективная история о девушке с ружьём","d":"Fuse: Teppou Musume no Torimonochou · 2012 · фильм"},{"id":"5084","t":"Синко с вихром и тысячелетняя магия","d":"Mai Mai Shinko to Sennen no Mahou · 2009 · фильм"},{"id":"5365","t":"Дом из маленьких кубиков","d":"Tsumiki no Ie · 2008 · фильм"},{"id":"50593","t":"Тоннель в лето, выход прощаний","d":"Natsu e no Tunnel, Sayonara no Deguchi · 2022 · фильм"},{"id":"8100","t":"Мэрдок Скрэмбл: Первое сжатие","d":"Mardock Scramble: The First Compression · 2010 · фильм"},{"id":"50183","t":"Синий гигант","d":"Blue Giant · 2023 · фильм"},{"id":"39175","t":"Слова пузырятся подобно газировке","d":"Cider no You ni Kotoba ga Wakiagaru · 2021 · фильм"},{"id":"3087","t":"Сэнкоролл","d":"Cencoroll · 2009 · фильм"},{"id":"34792","t":"Лу за стеной","d":"Yoake Tsugeru Lu no Uta · 2017 · фильм"},{"id":"10500","t":"Дедушкина лампа","d":"Ojiisan no Lamp · 2011 · фильм"}]},{"id":"film2","g":"A","kind":"anime2","pos":"last","t":"Фильмы по вашему вкусу (2)","sub":"Полнометражные: сказки, романтика, драмы и комедии, похожие на ваши любимые сериалы и жанры.","items":[{"id":"49303","t":"Фабрика иллюзий Алисы и Терезы","d":"Alice to Therese no Maboroshi Koujou · 2023 · фильм"},{"id":"27969","t":"Хана и Алиса: Дело об убийстве","d":"Hana to Alice: Satsujin Jiken · 2015 · фильм"},{"id":"3089","t":"Небесные скитальцы","d":"The Sky Crawlers · 2008 · фильм"},{"id":"40331","t":"Онгаку: Наш звук","d":"Ongaku · 2020 · фильм"},{"id":"58915","t":"Недотрога","d":"Housenka · 2025 · фильм"},{"id":"59848","t":"Невинный панк: Механическая девушка","d":"Virgin Punk: Clockwork Girl · 2025 · фильм"},{"id":"7465","t":"Время Евы","d":"Eve no Jikan (Movie) · 2010 · фильм"},{"id":"38816","t":"Здравствуй, мир","d":"Hello World · 2019 · фильм"},{"id":"10153","t":"Лиричная волшебница Наноха 2: Ас","d":"Mahou Shoujo Lyrical Nanoha: The Movie 2nd A's · 2012 · фильм"},{"id":"11001","t":"Библиотечная война: Крылья революции","d":"Toshokan Sensou: Kakumei no Tsubasa · 2012 · фильм"},{"id":"433","t":"За облаками","d":"Kumo no Mukou, Yakusoku no Basho · 2004 · фильм"},{"id":"52186","t":"Страна золота, страна воды","d":"Kin no Kuni Mizu no Kuni · 2023 · фильм"},{"id":"42847","t":"Спой немного гармонии","d":"Ai no Utagoe wo Kikasete · 2021 · фильм"},{"id":"40664","t":"Девичья опера: Свет ревю. Фильм","d":"Shoujo☆Kageki Revue Starlight Movie · 2021 · фильм"},{"id":"37704","t":"Морская школа. Фильм","d":"High School Fleet Movie · 2020 · фильм"},{"id":"54764","t":"Тотто у окна","d":"Madogiwa no Totto-chan · 2023 · фильм"},{"id":"731","t":"Интерстелла5555: и5тория 5екретной 5олнечной 5истемы","d":"Interstella5555: The 5tory of The 5ecret 5tar 5ystem · 2003 · фильм"},{"id":"9000","t":"Воспоминания одного пилота","d":"Toaru Hikuushi e no Tsuioku · 2011 · фильм"},{"id":"51358","t":"Мёртвые-мёртвые демоны","d":"Dead Dead Demons Dededede Destruction · 2024 · фильм"},{"id":"7877","t":"Момоко слышит песню лягушат","d":"Momoko, Kaeru no Uta ga Kikoeru yo. · 2003 · фильм"},{"id":"49834","t":"Для каждой тебя, что я раньше любил","d":"Boku ga Aishita Subete no Kimi e · 2022 · фильм"},{"id":"8142","t":"Многоцветье","d":"Colorful (Movie) · 2010 · фильм"}]},{"id":"new","g":"A","kind":"anime2","pos":"last","t":"Остальное похожее: 2015–2026","sub":"Похожее на ваши любимые, по годам выхода.","items":[{"id":"52178","t":"Полагаюсь на тебя, система бога войны","d":"Kao Ni La Zhanshen Xitong · 2022 · ONA, похоже на 2 ваших любимых"},{"id":"37936","t":"Туманный холм пяти стихий","d":"Wu Shan Wu Xing (2020) · 2020 · ONA, похоже на 2 ваших любимых"},{"id":"48727","t":"Ночная страна","d":"Yoru no Kuni · 2021 · ONA, похоже на 2 ваших любимых"},{"id":"39518","t":"Вампир в саду","d":"Vampire in the Garden · 2022 · ONA, похоже на 2 ваших любимых"},{"id":"49692","t":"Стать настоящей героиней! Непопулярная героиня и секретное задание","d":"Heroine Tarumono! Kiraware Heroine to Naisho no Oshigoto · 2022 · похоже на 2 ваших любимых"},{"id":"63019","t":"Призматическое рондо","d":"Prism Rondo · 2026 · ONA, похоже на 2 ваших любимых"},{"id":"50248","t":"Птичье крыло: История гольфисток","d":"Birdie Wing: Golf Girls' Story · 2022 · похоже на 2 ваших любимых"},{"id":"55655","t":"Лазурное наследие","d":"Cang Yuan Tu · 2023 · ONA"},{"id":"41219","t":"Путешествие к бессмертию","d":"Fanren Xiu Xian Zhuan · 2020 · ONA"},{"id":"42284","t":"Юань Лун","d":"Yuan Long · 2020 · ONA"},{"id":"40784","t":"Седьмой киллер 2","d":"Wu Liuqi: Zui Qiang Fa Xing Shi · 2019 · ONA"},{"id":"52080","t":"Любовь Мураи","d":"Murai no Koi · 2024 · ONA"},{"id":"37937","t":"Страна десяти тысяч чудес","d":"Wan Jie Xian Zong · 2018 · ONA"},{"id":"41221","t":"Я в тебе не сомневаюсь","d":"Liang Bu Yi · 2021 · ONA"},{"id":"53447","t":"Быть героем Икс","d":"Tu Bian Yingxiong X · 2025 · ONA"},{"id":"54875","t":"Зять","d":"Zhui Xu · 2023 · ONA"},{"id":"42481","t":"До начала наших отношений: Нулевой сезон","d":"Yeon-ae Halujeon Zero · 2018 · ONA"},{"id":"31370","t":"Тонкацу: DJ Агэтаро","d":"Tonkatsu DJ Agetarou · 2016"},{"id":"41224","t":"Руководство сотен демонов","d":"Bai Yao Pu · 2020 · ONA"},{"id":"56146","t":"Спокойной ночи, мир","d":"Good Night World · 2023 · ONA"},{"id":"49376","t":"Ещё раз «иппон»!","d":"Mou Ippon! · 2023"},{"id":"48405","t":"Девочка из Чужеземья OVA","d":"Totsukuni no Shoujo (2022) · 2022 · ОВА"},{"id":"50549","t":"Пузырь","d":"Bubble · 2022 · ONA"},{"id":"33263","t":"Зарэгото: Обезглавливающий цикл","d":"Kubikiri Cycle: Aoiro Savant to Zaregotozukai · 2016 · ОВА"},{"id":"33091","t":"Планетарианка: Мечта одинокой звёздочки","d":"Planetarian: Chiisana Hoshi no Yume · 2016 · ONA"},{"id":"54959","t":"Ура мечте! Это MyGO!","d":"BanG Dream! It's MyGO!!!!! · 2023"},{"id":"50221","t":"Блестящий пост","d":"Shine Post · 2022"},{"id":"59551","t":"Действуй, Накамура!","d":"Ganbare! Nakamura-kun!! · 2026"},{"id":"54850","t":"Ооку: Внутренние покои","d":"Oooku · 2023 · ONA"},{"id":"55194","t":"Эй, Томбо!","d":"Ooi! Tonbo · 2024"},{"id":"61274","t":"Галактический экспресс: Млечное метро","d":"Ginga Tokkyuu Milky☆Subway · 2025"},{"id":"37175","t":"Заблудший путник","d":"Mi Yu Xingzhe · 2018 · ONA"},{"id":"60427","t":"Гносия","d":"Gnosia · 2025"},{"id":"60131","t":"Пойдём в караоке!","d":"Karaoke Iko! · 2025"},{"id":"40842","t":"Расцвет идолов","d":"Idoly Pride · 2021"},{"id":"51288","t":"Лей-ап левой рукой","d":"Zuoshou Shanglan · 2023 · ONA"},{"id":"61642","t":"Непревзойдённый","d":"Wan Ren Zhi Shang · 2026 · ONA"},{"id":"63572","t":"Одуванчик","d":"Dandelion · 2026 · ONA"},{"id":"53132","t":"Объединяйтесь!","d":"UniteUp! · 2023"},{"id":"58476","t":"Инициализация злодея","d":"Fanpai Chushihua · 2024 · ONA"}]},{"id":"old","g":"A","kind":"anime2","pos":"last","t":"Остальное похожее: до 2015","sub":"Похожее на ваши любимые, по годам выхода.","items":[{"id":"1250","t":"Воздушные пираты","d":"Erementar Gerad · 2005 · похоже на 2 ваших любимых"},{"id":"427","t":"Огни Пёстрой арены","d":"Kaleido Star · 2003 · похоже на 2 ваших любимых"},{"id":"200","t":"Нахальный ангел","d":"Tenshi na Konamaiki · 2002 · похоже на 2 ваших любимых"},{"id":"519","t":"Махораба: Душевные дни","d":"Mahoraba: Heartful Days · 2005 · похоже на 2 ваших любимых"},{"id":"98","t":"Май-Химэ","d":"Mai-HiME · 2004 · похоже на 2 ваших любимых"},{"id":"5074","t":"Могучая Бёрди 2","d":"Tetsuwan Birdy Decode:02 · 2009 · похоже на 2 ваших любимых"},{"id":"306","t":"Магический округ Абэнобаси","d":"Abenobashi Mahou☆Shoutengai · 2002 · похоже на 2 ваших любимых"},{"id":"933","t":"Большой магический перевал","d":"Dai Mahou Touge · 2006 · ОВА, похоже на 2 ваших любимых"},{"id":"242","t":"Гокусэн","d":"Gokusen · 2004 · похоже на 2 ваших любимых"},{"id":"1738","t":"Непобедимая разносчица рамэна","d":"Muteki Kanban Musume · 2006 · похоже на 2 ваших любимых"},{"id":"335","t":"Мифический детектив Локи: Рагнарёк","d":"Matantei Loki Ragnarok · 2003 · похоже на 2 ваших любимых"},{"id":"627","t":"Мэйджор","d":"Major S1 · 2004 · похоже на 2 ваших любимых"},{"id":"340","t":"Время битв","d":"Mutsu Enmei Ryuu Gaiden: Shura no Toki · 2004 · похоже на 2 ваших любимых"},{"id":"489","t":"Богиня-школьница","d":"Kamichu! · 2005 · похоже на 2 ваших любимых"},{"id":"584","t":"Ноэйн","d":"Noein: Mou Hitori no Kimi e · 2005 · похоже на 2 ваших любимых"},{"id":"476","t":"Фигурный калейдоскоп","d":"Ginban Kaleidoscope · 2005 · похоже на 2 ваших любимых"},{"id":"634","t":"Ветер любви","d":"Koi Kaze · 2004 · похоже на 2 ваших любимых"},{"id":"738","t":"Небеса МАР","d":"MÄR · 2005"},{"id":"2952","t":"Последняя фантазия 7: Дети пришествия — Полное издание","d":"Final Fantasy VII: Advent Children Complete · 2009 · ОВА"},{"id":"1588","t":"Богиня, благослови Мамору!","d":"Mamoru-kun ni Megami no Shukufuku wo! · 2006"},{"id":"28","t":"Японская свежая выпечка","d":"Yakitate!! Japan · 2004"},{"id":"7762","t":"Явись, Азазель! OVA","d":"Yondemasu yo, Azazel-san. · 2010 · ОВА"},{"id":"1778","t":"Мечта Чан Гым","d":"Dae Jang Geum: Jang Geum's Dream · 2005"},{"id":"1374","t":"Гайвер: Био-ударное оружие","d":"Kyoushoku Soukou Guyver (2005) · 2005"},{"id":"6586","t":"Великолепный кондитер","d":"Yume-iro Pâtissière · 2009"},{"id":"26453","t":"Клан «Крутой экипаж»","d":"Tribe Cool Crew · 2014"},{"id":"798","t":"Возродившееся небо: Крылья спасения","d":"Yomigaeru Sora: Rescue Wings · 2006"},{"id":"9213","t":"Полусломанная музыкальная шкатулка OVA","d":"Kowarekake no Orgel · 2009 · ОВА"}]}]};
+</script>
+<script>
+const GROUPS = DATA.groups, Q = DATA.questions, LISTS = DATA.lists;
+const STATES = {
+  title: [["love", "Обожаю"], ["like", "Понравилось"], ["meh", "Так себе"], ["drop", "Бросил"], ["plan", "В планах"], ["none", "Не смотрел"]],
+  taste: [["love", "Обожаю"], ["like", "Нравится"], ["ok", "Нейтрально"], ["dislike", "Не люблю"], ["never", "Не смотрю совсем"]],
+  read: [["now", "Читаю сейчас"], ["love", "Обожаю"], ["like", "Понравилось"], ["meh", "Так себе"], ["drop", "Бросил"], ["plan", "В планах"], ["none", "Не читал"]],
+  anime2: [["now", "Смотрю сейчас"], ["love", "В восторге"], ["like", "Понравилось"], ["seen", "Смотрел"], ["dislike", "Не понравилось"], ["drop", "Бросил"], ["plan", "Отложил на потом"], ["none", "Не смотрел"]],
+  need: [["must", "Нужно обязательно"], ["nice", "Пригодится"], ["no", "Не нужно"]]
+};
+const BULK = { title: ["none", "Остальное — не смотрел"], taste: ["ok", "Остальное — нейтрально"], read: ["none", "Остальное — не читал"], anime2: ["none", "Остальное — не смотрел"], need: ["nice", "Остальное — пригодится"] };
+const QUICK = { title: "none", read: "none", anime2: "none" }; // быстрая кнопка на строке: одно нажатие вместо двух
+/* Волна 3: на строке можно выбрать несколько отметок («смотрел» + «понравилось», «не смотрел» + «отложил на потом»).
+   В базе у такой строки массив кодов (в порядке STATES), у остальных видов списков по-прежнему одна строка-код.
+   «Не смотрел» исключает отметки о просмотре (смотрю/смотрел/бросил/оценки): они друг другу противоречат; с «отложил на потом» сочетается. */
+const MULTI = { anime2: true };
+const SEEN_SET = ["now", "love", "like", "seen", "dislike", "drop"];
+const codesOf = v => Array.isArray(v) ? v : v ? [v] : [];
+function normMarks(l, st) {
+  const o = {};
+  Object.keys(st || {}).forEach(i => { const cs = codesOf(st[i]); if (!cs.length) return; o[i] = MULTI[l.kind] ? cs : cs[0]; });
+  return o;
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const byQ = new Map(Q.map(q => [q.id, q])), byL = new Map(LISTS.map(l => [l.id, l]));
+const S = { ans: {}, marks: {}, db: null, timers: {}, writing: {}, dirty: {}, filterG: "all", onlyOpen: false, open: null };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---- состояние ---- */
+const A = id => S.ans[id] || (S.ans[id] = { labels: [], text: "", note: "", skip: false, showNote: false });
+const M = id => S.marks[id] || (S.marks[id] = {});
+function qStatus(q) {
+  const a = S.ans[q.id]; if (!a) return "";
+  if (a.skip) return "skip";
+  if (q.type === "text" ? a.text.trim() : a.labels.length) return "done";
+  return a.note.trim() ? "done" : "";
+}
+const listDone = l => Object.keys(S.marks[l.id] || {}).length;
+const totals = () => {
+  const qn = Q.length, qd = Q.filter(q => qStatus(q)).length;
+  const ln = LISTS.reduce((s, l) => s + l.items.length, 0), ld = LISTS.reduce((s, l) => s + listDone(l), 0);
+  return { qn, qd, ln, ld };
+};
+const gTotals = g => {
+  const qs = Q.filter(q => q.g === g.id), ls = LISTS.filter(l => l.g === g.id);
+  return { n: qs.length + ls.reduce((s, l) => s + l.items.length, 0), d: qs.filter(q => qStatus(q)).length + ls.reduce((s, l) => s + listDone(l), 0) };
+};
+
+/* ---- разметка ---- */
+function qHtml(q) {
+  const tag = q.type === "many" ? "можно несколько" : q.type === "one" ? "один вариант" : "";
+  const opts = q.type === "text" ? "" :
+    `<div class="opts" role="group" aria-label="${esc(q.t)}">` + q.opts.map((o, k) => `<button type="button" class="opt" data-k="${k}" aria-pressed="false">${esc(o)}</button>`).join("") + `</div>`;
+  const tools = q.type === "text" ? `<div class="qtools"><button type="button" class="link" data-act="skip">Пропустить</button></div>` :
+    `<div class="qtools"><button type="button" class="link" data-act="note">Добавить слова</button><button type="button" class="link" data-act="skip">Пропустить</button></div>`;
+  const ta = `<textarea id="ta-${q.id}" rows="3" hidden placeholder="${esc(q.type === "text" ? (q.g === "E" || q.id === "G11" || q.id === "G12" ? "Можно по одной строке на название" : "Пишите как удобно") : "Что хотите добавить")}" aria-label="${esc(q.t)}"></textarea>`;
+  return `<article class="q" id="q-${q.id}" data-id="${q.id}"><div class="qhead"><span class="qid">${q.id}</span><h3>${esc(q.t)}</h3><span class="qs"></span></div>` +
+    (q.ctx || tag ? `<p class="ctx">${esc(q.ctx || "")}${q.ctx && tag ? " " : ""}${tag ? `<span>(${tag})</span>` : ""}</p>` : "") + opts + tools + ta + `</article>`;
+}
+function lHtml(l) {
+  const st = STATES[l.kind], bulk = BULK[l.kind];
+  const qk = QUICK[l.kind], qlab = qk ? st.find(x => x[0] === qk)[1] : "";
+  const cols = st.length === 5 ? " five" : st.length === 7 ? " seven" : st.length === 8 ? " eight" : st.length === 3 ? " three" : "";
+  const multiCls = MULTI[l.kind] ? " multi" : "";
+  const rows = l.items.map(it => `<li class="row${qk ? " hasq" : ""}" id="r-${l.id}-${it.id}" data-l="${l.id}" data-i="${it.id}"><div class="line"><button type="button" class="head" aria-expanded="false"><span class="rt"><b>${esc(it.t)}</b>${it.d ? `<i>${esc(it.d)}</i>` : ""}</span><span class="rs">Отметить</span></button>` +
+    (qk ? `<button type="button" class="quick" data-st="${qk}">${qlab}</button>` : "") + `</div>` +
+    `<div class="pick${cols}${multiCls}" hidden>${st.map(([k, t]) => `<button type="button" data-st="${k}" aria-pressed="false">${t}</button>`).join("")}${MULTI[l.kind] ? `<button type="button" class="next" data-next="1">Дальше ›</button>` : ""}</div></li>`).join("");
+  return `<section class="list" id="l-${l.id}" data-l="${l.id}"><div class="lh"><h3><span>${esc(l.t)}</span><span class="lc" data-lc="${l.id}"></span></h3>${l.sub ? `<p>${esc(l.sub)}</p>` : ""}` +
+    `<button type="button" class="link" data-bulk="${l.id}">${bulk[1]}</button></div><ul class="rows">${rows}</ul></section>`;
+}
+function build() {
+  $("h1").textContent = DATA.wave.title;
+  if (DATA.wave.brand) $("brand").textContent = DATA.wave.brand;
+  $("lead").innerHTML = DATA.wave.lead;
+  $("end").innerHTML = DATA.wave.end;
+  $("groups").innerHTML = GROUPS.map(g => {
+    const first = LISTS.filter(l => l.g === g.id && l.pos === "first"), last = LISTS.filter(l => l.g === g.id && l.pos !== "first");
+    return `<section class="group" id="g-${g.id}"><h2>${esc(g.t)}</h2><p class="gsub">${esc(g.sub || "")}</p>` + first.map(lHtml).join("") +
+      Q.filter(q => q.g === g.id).map(qHtml).join("") + last.map(lHtml).join("") + `</section>`;
+  }).join("");
+}
+
+/* ---- отрисовка состояния ---- */
+function syncQ(q) {
+  const el = $("q-" + q.id), a = S.ans[q.id] || { labels: [], text: "", note: "", skip: false }, st = qStatus(q);
+  el.className = "q" + (st ? " " + st : "");
+  el.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", String(a.labels.includes(q.opts[+b.dataset.k]))));
+  const ta = el.querySelector("textarea"), show = q.type === "text" || a.showNote || !!a.note;
+  ta.hidden = !show;
+  const want = q.type === "text" ? a.text : a.note;
+  if (document.activeElement !== ta && ta.value !== want) ta.value = want;
+  el.querySelector(".qs").textContent = st === "skip" ? "пропущено" : st === "done" ? "✓" : "";
+  const sk = el.querySelector('[data-act="skip"]'); sk.textContent = a.skip ? "Вернуть вопрос" : "Пропустить";
+}
+function syncRow(lid, iid) {
+  const el = $(`r-${lid}-${iid}`), l = byL.get(lid), cs = codesOf((S.marks[lid] || {})[iid]), s = cs.join(" "), rs = el.querySelector(".rs");
+  if (s) el.dataset.s = s; else delete el.dataset.s;
+  if (MULTI[l.kind]) {
+    rs.classList.toggle("multi", cs.length > 0);
+    rs.innerHTML = cs.length ? cs.map(c => `<span class="c" data-c="${c}">${esc(STATES[l.kind].find(x => x[0] === c)[1])}</span>`).join("") : "Отметить";
+  } else rs.textContent = s ? STATES[l.kind].find(x => x[0] === s)[1] : "Отметить";
+  el.querySelectorAll(".pick button[data-st]").forEach(b => b.setAttribute("aria-pressed", String(cs.includes(b.dataset.st))));
+  const open = S.open === el.id;
+  el.classList.toggle("open", open); el.querySelector(".pick").hidden = !open; el.querySelector(".head").setAttribute("aria-expanded", String(open));
+  el.hidden = S.onlyOpen && !!s && !open;
+}
+function renderStats() {
+  const t = totals(), all = t.qn + t.ln, done = t.qd + t.ld;
+  $("nums").textContent = `вопросов ${t.qd}/${t.qn}${t.ln ? ` · отметок ${t.ld}/${t.ln}` : ""}`;
+  $("barfill").style.width = (all ? 100 * done / all : 0).toFixed(1) + "%";
+  LISTS.forEach(l => { const e = document.querySelector(`[data-lc="${l.id}"]`); if (e) e.textContent = `${listDone(l)} из ${l.items.length}`; });
+  const chip = (id, t2, d, n) => `<button type="button" class="nav" data-nav="${id}" aria-pressed="${S.filterG === id}">${esc(t2)} ${d}/${n}</button>`;
+  $("chips").innerHTML = chip("all", "Всё", done, all) + GROUPS.map(g => { const x = gTotals(g); return chip(g.id, g.short || g.t, x.d, x.n); }).join("");
+}
+function applyFilter() {
+  GROUPS.forEach(g => { $("g-" + g.id).hidden = S.filterG !== "all" && S.filterG !== g.id; });
+  Q.forEach(q => { $("q-" + q.id).hidden = S.onlyOpen && !!qStatus(q); });
+  LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id)));
+}
+function refresh() { Q.forEach(syncQ); LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id))); renderStats(); applyFilter(); }
+function touchQ(id) { syncQ(byQ.get(id)); renderStats(); if (S.onlyOpen) $("q-" + id).hidden = false; persist("a:" + id, id === S.typing ? 700 : 0, () => writeQ(id)); }
+function touchL(lid) { renderStats(); persist("l:" + lid, 250, () => writeL(lid)); }
+
+/* ---- сохранение: коллекция answers (по документу на вопрос) и lists (по документу на список) ---- */
+function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 4000); }
+function persist(key, delay, fn) { clearTimeout(S.timers[key]); S.timers[key] = setTimeout(() => { delete S.timers[key]; flush(key, fn); }, delay); }
+async function flush(key, fn) {
+  if (!S.db) { saveLocal(); return; }
+  if (S.writing[key]) { S.dirty[key] = fn; return; }
+  S.writing[key] = true; $("sync").textContent = "сохраняю…";
+  try { let f = fn; do { S.dirty[key] = null; await f(); f = S.dirty[key]; } while (f); $("sync").textContent = "сохранено"; }
+  catch (e) { $("sync").textContent = "не сохранилось"; toast("Не сохранилось: " + (e && (e.message || e.code) || "ошибка") + ". Нажмите ещё раз."); }
+  finally { delete S.writing[key]; }
+}
+async function writeQ(id) {
+  const q = byQ.get(id), a = S.ans[id], ref = S.db.collection("answers").doc(id);
+  if (!a || (!a.skip && !a.labels.length && !a.text.trim() && !a.note.trim())) { await ref.delete(); return; }
+  await ref.set({ qid: id, group: q.g, title: q.t, type: q.type, labels: a.labels, text: a.text, note: a.note, skip: !!a.skip, at: new Date().toISOString() });
+}
+async function writeL(lid) {
+  const l = byL.get(lid), m = S.marks[lid] || {}, ref = S.db.collection("lists").doc(lid), n = Object.keys(m).length;
+  if (!n) { await ref.delete(); return; }
+  const names = {}; Object.keys(m).forEach(i => { const it = l.items.find(x => String(x.id) === i); if (it) names[i] = it.t; });
+  await ref.set({ list: lid, title: l.t, kind: l.kind, marked: n, of: l.items.length, multi: !!MULTI[l.kind], states: m, names, at: new Date().toISOString() });
+}
+const LS = "taste-w" + DATA.wave.n;
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ ans: S.ans, marks: S.marks })); } catch (e) { /* браузер не даёт хранить */ } }
+function loadLocal() { try { const v = JSON.parse(localStorage.getItem(LS) || "null"); if (v) { S.ans = v.ans || {}; S.marks = {}; Object.keys(v.marks || {}).forEach(id => { if (byL.has(id)) S.marks[id] = normMarks(byL.get(id), v.marks[id]); }); } } catch (e) { /* пусто */ } }
+
+/* ---- события ---- */
+document.addEventListener("click", e => {
+  const t = e.target;
+  const nav = t.closest("[data-nav]");
+  if (nav) { S.filterG = nav.dataset.nav; renderStats(); applyFilter(); if (S.filterG !== "all") scrollTo({ top: 0 }); return; }
+  const opt = t.closest(".opt");
+  if (opt) {
+    const q = byQ.get(opt.closest(".q").dataset.id), a = A(q.id), lab = q.opts[+opt.dataset.k], has = a.labels.includes(lab);
+    a.skip = false;
+    if (q.type === "many") a.labels = has ? a.labels.filter(x => x !== lab) : q.opts.filter(o => o === lab || a.labels.includes(o));
+    else a.labels = has ? [] : [lab];
+    touchQ(q.id); return;
+  }
+  const act = t.closest("[data-act]");
+  if (act) {
+    const q = byQ.get(act.closest(".q").dataset.id), a = A(q.id);
+    if (act.dataset.act === "note") { a.showNote = !a.showNote; syncQ(q); if (a.showNote) $("ta-" + q.id).focus(); return; }
+    a.skip = !a.skip; if (a.skip) { a.labels = []; a.text = ""; a.note = ""; a.showNote = false; }
+    touchQ(q.id); return;
+  }
+  const quick = t.closest(".quick");
+  if (quick) {
+    // быстрая отметка без раскрытия строки: список можно пройти одним нажатием на строку
+    const row = quick.closest(".row"), lid = row.dataset.l, iid = row.dataset.i, prev = S.open;
+    M(lid)[iid] = MULTI[byL.get(lid).kind] ? [quick.dataset.st] : quick.dataset.st; S.open = null;
+    if (prev) syncRow(...rowKey(prev));
+    syncRow(lid, iid); touchL(lid); return;
+  }
+  const head = t.closest(".head");
+  if (head) { const row = head.closest(".row"), prev = S.open; S.open = prev === row.id ? null : row.id; if (prev) syncRow(...rowKey(prev)); syncRow(row.dataset.l, row.dataset.i); return; }
+  const st = t.closest(".pick button");
+  if (st) {
+    const row = st.closest(".row"), lid = row.dataset.l, iid = row.dataset.i, m = M(lid), l = byL.get(lid);
+    if (st.dataset.next) { advance(row, lid); return; } // «Дальше»: строка остаётся с теми отметками, что выбраны
+    if (MULTI[l.kind]) {
+      // несколько отметок: нажатие включает или выключает отметку, строка остаётся открытой до «Дальше»
+      const code = st.dataset.st; let cs = codesOf(m[iid]);
+      if (cs.includes(code)) cs = cs.filter(c => c !== code);
+      else {
+        cs = cs.concat(code);
+        if (code === "none") cs = cs.filter(c => !SEEN_SET.includes(c)); else if (SEEN_SET.includes(code)) cs = cs.filter(c => c !== "none");
+      }
+      cs = STATES[l.kind].map(x => x[0]).filter(c => cs.includes(c));
+      if (cs.length) m[iid] = cs; else delete m[iid];
+      syncRow(lid, iid); touchL(lid); return;
+    }
+    if (m[iid] === st.dataset.st) delete m[iid]; else m[iid] = st.dataset.st;
+    advance(row, lid); touchL(lid); return;
+  }
+  const bulk = t.closest("[data-bulk]");
+  if (bulk) {
+    const l = byL.get(bulk.dataset.bulk), m = M(l.id); let n = 0;
+    l.items.forEach(it => { if (!m[it.id]) { m[it.id] = MULTI[l.kind] ? [BULK[l.kind][0]] : BULK[l.kind][0]; n++; } });
+    S.open = null; l.items.forEach(it => syncRow(l.id, it.id)); touchL(l.id); toast(n ? `Отмечено: ${n}` : "Всё уже отмечено"); return;
+  }
+});
+function rowKey(id) { const el = $(id); return [el.dataset.l, el.dataset.i]; }
+function advance(row, lid) {
+  // после выбора переходим к следующей строке без отметки: так можно быстро пройти список одним нажатием на строку
+  const m = M(lid), l = byL.get(lid), i = l.items.findIndex(x => String(x.id) === row.dataset.i);
+  S.open = null;
+  const nxt = l.items.slice(i + 1).find(x => !m[x.id]);
+  if (nxt) S.open = `r-${lid}-${nxt.id}`;
+  syncRow(...rowKey(row.id)); if (S.open) { syncRow(lid, nxt.id); $(S.open).scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); }
+}
+document.addEventListener("input", e => {
+  const ta = e.target; if (!ta.matches || !ta.matches(".q textarea")) return;
+  const q = byQ.get(ta.closest(".q").dataset.id), a = A(q.id);
+  a.skip = false; if (q.type === "text") a.text = ta.value; else a.note = ta.value;
+  S.typing = q.id; touchQ(q.id);
+});
+document.addEventListener("focusout", e => { if (e.target.matches && e.target.matches(".q textarea")) S.typing = null; });
+$("onlyOpen").addEventListener("click", e => { S.onlyOpen = !S.onlyOpen; e.currentTarget.setAttribute("aria-pressed", String(S.onlyOpen)); S.open = null; applyFilter(); renderStats(); });
+
+/* ---- запуск ---- */
+build(); refresh();
+(async () => {
+  let db = null;
+  try { db = await (window.claude && window.claude.use ? window.claude.use("db") : null); } catch (e) { db = null; }
+  if (!db) { $("nodb").hidden = false; loadLocal(); refresh(); return; }
+  S.db = db;
+  const slow = setTimeout(() => { $("sync").textContent = "сервер пока не отвечает, ответы могут быть неактуальны"; }, 10000);
+  const ok = () => { clearTimeout(slow); if ($("sync").textContent.startsWith("сервер")) $("sync").textContent = ""; };
+  db.collection("answers").limit(1000).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) ok();
+    const seen = new Set();
+    snap.docs.forEach(d => {
+      const v = d.data(); if (!v || !byQ.has(v.qid)) return; seen.add(v.qid);
+      if (S.writing["a:" + v.qid] || S.timers["a:" + v.qid]) return;
+      const prev = S.ans[v.qid] || {};
+      S.ans[v.qid] = { labels: v.labels || [], text: v.text || "", note: v.note || "", skip: !!v.skip, showNote: !!prev.showNote };
+    });
+    Object.keys(S.ans).forEach(id => { if (!seen.has(id) && !S.writing["a:" + id] && !S.timers["a:" + id]) delete S.ans[id]; });
+    Q.forEach(syncQ); renderStats(); applyFilter();
+  }, err => { $("sync").textContent = "хранилище недоступно"; toast("Хранилище недоступно: " + (err && (err.message || err.code))); });
+  db.collection("lists").limit(200).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) ok();
+    const seen = new Set();
+    snap.docs.forEach(d => {
+      const v = d.data(); if (!v || !byL.has(v.list)) return; seen.add(v.list);
+      if (S.writing["l:" + v.list] || S.timers["l:" + v.list]) return;
+      S.marks[v.list] = normMarks(byL.get(v.list), v.states);
+    });
+    Object.keys(S.marks).forEach(id => { if (!seen.has(id) && !S.writing["l:" + id] && !S.timers["l:" + id]) delete S.marks[id]; });
+    LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id))); renderStats(); applyFilter();
+  }, err => { $("sync").textContent = "хранилище недоступно"; });
+})();
+</script>

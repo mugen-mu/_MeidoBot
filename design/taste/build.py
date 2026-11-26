@@ -29,9 +29,10 @@ TEMPLATE = HERE / "template.html"
 QUESTIONS = BASE / "questions.js"
 TITLES = BASE / "titles.json"
 OUT = BASE / "page.html"
-LIST_PREFIX, LIST_KIND, LIST_GROUP = {1: ("a-", "title", "H"), 2: ("", "read", "L"), 3: ("", "anime2", "A"), 4: ("", "title", "P"), 5: ("", "anime2", "A"), 7: ("", "anime2", "A"), 8: ("", "anime2", "A")}[WAVE_N]
+LIST_PREFIX, LIST_KIND, LIST_GROUP = {1: ("a-", "title", "H"), 2: ("", "read", "L"), 3: ("", "anime2", "A"), 4: ("", "title", "P"), 5: ("", "anime2", "A"), 6: ("", "anime2", "A"), 7: ("", "anime2", "A"), 8: ("", "anime2", "A")}[WAVE_N]
 # тайтлы аниме, которых в этой волне быть не должно: уже спрашивали (проверка пересечений при сборке)
 EARLIER = {5: [HERE / "titles.json", HERE / "w3" / "titles.json"],
+           6: [HERE / "titles.json", HERE / "w3" / "titles.json", HERE / "w5" / "titles.json"] + [HERE / f"w{n}" / "titles.json" for n in (7, 8) if (HERE / f"w{n}" / "titles.json").exists()],
            7: [HERE / "titles.json", HERE / "w3" / "titles.json", HERE / "w5" / "titles.json"] + [HERE / f"w{n}" / "titles.json" for n in (6, 8) if (HERE / f"w{n}" / "titles.json").exists()],
            8: [HERE / "titles.json", HERE / "w3" / "titles.json", HERE / "w5" / "titles.json"] + [HERE / f"w{n}" / "titles.json" for n in (6, 7) if (HERE / f"w{n}" / "titles.json").exists()]}
 
