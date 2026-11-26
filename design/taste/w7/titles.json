@@ -1,0 +1,2012 @@
+{
+ "source": "shikimori.io",
+ "fetched": "2026-11-26",
+ "lists": [
+  {
+   "id": "w7-new",
+   "t": "Новые сезоны и фильмы: вышло в 2025–2026",
+   "sub": "Продолжения того, что у вас отмечено: уже вышло или идёт сейчас. Новинки отмечайте первыми, чтобы бот знал, что вы посмотрели, а что ещё ждёте.",
+   "items": [
+    {
+     "id": 59833,
+     "ru": "Этот замечательный мир! 3: Бонусный этап",
+     "orig": "Kono Subarashii Sekai ni Shukufuku wo! 3: Bonus Stage",
+     "year": 2025,
+     "tag": "ОВА, 2 эп.",
+     "episodes": 2
+    },
+    {
+     "id": 61316,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире 4",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season",
+     "year": 2026,
+     "tag": "ТВ, 19 эп.",
+     "episodes": 19
+    },
+    {
+     "id": 54250,
+     "ru": "Созданный в Бездне: Тайна пробуждения",
+     "orig": "Made in Abyss: Mezameru Shinpi",
+     "year": 2026,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 59708,
+     "ru": "Добро пожаловать в класс превосходства 4: Второй год — Первый семестр",
+     "orig": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 4th Season: 2-nensei-hen 1 Gakki",
+     "year": 2026,
+     "tag": "ТВ, 16 эп.",
+     "episodes": 16
+    },
+    {
+     "id": 59986,
+     "ru": "Необъятный океан 2",
+     "orig": "Grand Blue Season 2",
+     "year": 2025,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 62542,
+     "ru": "Необъятный океан 3",
+     "orig": "Grand Blue Season 3",
+     "year": 2026,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 59192,
+     "ru": "Клинок, рассекающий демонов: Бесконечный замок — Возвращение Акадзы",
+     "orig": "Kimetsu no Yaiba Movie 1: Mugenjou-hen - Akaza Sairai",
+     "year": 2025,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 62184,
+     "ru": "Клинок, рассекающий демонов: Бесконечный замок — Урок хороших манер",
+     "orig": "Kimetsu no Yaiba Movie: Mugenjou-hen Manner Eizou",
+     "year": 2025,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 59193,
+     "ru": "Реинкарнация безработного: История о приключениях в другом мире 3",
+     "orig": "Mushoku Tensei III: Isekai Ittara Honki Dasu",
+     "year": 2026,
+     "tag": "ТВ, 14 эп.",
+     "episodes": 14
+    },
+    {
+     "id": 59654,
+     "ru": "Магическая битва: Пагубный талант/Таланты умирают молодыми",
+     "orig": "Jujutsu Kaisen Movie: Kaigyoku/Gyokusetsu",
+     "year": 2025,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 57658,
+     "ru": "Магическая битва: Смертельная миграция",
+     "orig": "Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen",
+     "year": 2026,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 61990,
+     "ru": "Киберпанк: Бегущие по краю 2",
+     "orig": "Cyberpunk: Edgerunners 2",
+     "year": 2026,
+     "tag": "ONA, 10 эп.",
+     "episodes": 10
+    },
+    {
+     "id": 55825,
+     "ru": "Адский рай 2",
+     "orig": "Jigokuraku 2nd Season",
+     "year": 2026,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 53065,
+     "ru": "Эта фарфоровая кукла влюбилась 2",
+     "orig": "Sono Bisque Doll wa Koi wo Suru Season 2",
+     "year": 2025,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 58390,
+     "ru": "Песнь ночных сов 2",
+     "orig": "Yofukashi no Uta Season 2",
+     "year": 2025,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 60058,
+     "ru": "Ребёнок идола 3",
+     "orig": "[Oshi no Ko] 3rd Season",
+     "year": 2026,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 58567,
+     "ru": "Поднятие уровня в одиночку 2: Восстаньте из тени",
+     "orig": "Ore dake Level Up na Ken Season 2: Arise from the Shadow",
+     "year": 2025,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 61897,
+     "ru": "Старик из деревни становится Святым мечом 2",
+     "orig": "Katainaka no Ossan, Kensei ni Naru II",
+     "year": 2026,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 63736,
+     "ru": "Мастера Меча Онлайн: Безответная бабочка",
+     "orig": "Sword Art Online: Unanswered//butterfly",
+     "year": 2026,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 52807,
+     "ru": "Ванпанчмен 3",
+     "orig": "One Punch Man 3",
+     "year": 2025,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 61967,
+     "ru": "Чёрный клевер 2",
+     "orig": "Black Clover 2nd Season",
+     "year": 2026,
+     "tag": "ТВ, идёт сейчас"
+    },
+    {
+     "id": 57907,
+     "ru": "Восхождение героя щита 4",
+     "orig": "Tate no Yuusha no Nariagari Season 4",
+     "year": 2025,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 59971,
+     "ru": "О моём перерождении в слизь: Слёзы синего моря",
+     "orig": "Tensei shitara Slime Datta Ken Movie: Soukai no Namida-hen",
+     "year": 2026,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 59970,
+     "ru": "О моём перерождении в слизь 4",
+     "orig": "Tensei shitara Slime Datta Ken 4th Season",
+     "year": 2026,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 57555,
+     "ru": "Человек-бензопила: Резе",
+     "orig": "Chainsaw Man Movie: Reze-hen",
+     "year": 2025,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 54000,
+     "ru": "Мир отомэ-игр — это тяжёлый мир для мобов 2",
+     "orig": "Otome Game Sekai wa Mob ni Kibishii Sekai desu 2",
+     "year": 2026,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 58514,
+     "ru": "Монолог фармацевта 2",
+     "orig": "Kusuriya no Hitorigoto 2nd Season",
+     "year": 2025,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 61987,
+     "ru": "Монолог фармацевта 3",
+     "orig": "Kusuriya no Hitorigoto 3rd Season",
+     "year": 2026,
+     "tag": "ТВ, 12 эп., идёт сейчас"
+    },
+    {
+     "id": 60543,
+     "ru": "Дандадан 2",
+     "orig": "Dandadan 2nd Season",
+     "year": 2025,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 60285,
+     "ru": "Дни Сакамото. Часть 2",
+     "orig": "Sakamoto Days Part 2",
+     "year": 2025,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 62513,
+     "ru": "Клеватесс 2: Король демонических зверей и легенда о ложном герое",
+     "orig": "Clevatess II: Majuu no Ou to Itsuwari no Yuusha Denshou",
+     "year": 2026,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 52480,
+     "ru": "Детектив уже мёртв 2",
+     "orig": "Tantei wa Mou, Shindeiru. Season 2",
+     "year": 2026,
+     "tag": "ТВ, 13 эп., идёт сейчас"
+    },
+    {
+     "id": 59402,
+     "ru": "Сведённые кукушкой 2",
+     "orig": "Kakkou no Iinazuke Season 2",
+     "year": 2025,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 59978,
+     "ru": "Провожающая в последний путь Фрирен 2",
+     "orig": "Sousou no Frieren 2nd Season",
+     "year": 2026,
+     "tag": "ТВ, 10 эп.",
+     "episodes": 10
+    }
+   ]
+  },
+  {
+   "id": "w7-anons",
+   "t": "Анонсировано: ждём выхода",
+   "sub": "Объявлено, но ещё не вышло: даты бывают плавающими. Если вам это интересно, отметьте «Отложил на потом»: в таблице бота это «в планах», и дальше бот сможет следить за выходом.",
+   "items": [
+    {
+     "id": 54687,
+     "ru": "Боруто: Новое поколение Наруто. Часть 2",
+     "orig": "Boruto: Naruto Next Generations Part 2",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 58967,
+     "ru": "Волейбол!! Против Маленького Гиганта",
+     "orig": "Haikyuu!! Movie: vs. Chiisana Kyojin",
+     "year": 2027,
+     "tag": "фильм, анонс"
+    },
+    {
+     "id": 63442,
+     "ru": "Может, я встречу тебя в подземелье? 6",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka 6th Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 61973,
+     "ru": "Врата 2: Там бьются наши воины в их море",
+     "orig": "Gate Season 2: Jieitai Kanoumi nite, Kaku Tatakaeri",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 61203,
+     "ru": "Этот замечательный мир! 4",
+     "orig": "Kono Subarashii Sekai ni Shukufuku wo! 4",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 65450,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире 5",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu 5th Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 65248,
+     "ru": "Созданный в бездне: Тайна пробуждения. Часть 2",
+     "orig": "Made in Abyss: Mezameru Shinpi Part 2",
+     "year": null,
+     "tag": "фильм, анонс"
+    },
+    {
+     "id": 64463,
+     "ru": "Добро пожаловать в класс превосходства 5: Второй год — Второй семестр",
+     "orig": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 5th Season: 2-nensei-hen 2 Gakki - Zenhan",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 65037,
+     "ru": "Необъятный океан 4",
+     "orig": "Grand Blue Season 4",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 62547,
+     "ru": "Клинок, рассекающий демонов: Бесконечный замок 3",
+     "orig": "Kimetsu no Yaiba Movie 3: Mugenjou-hen",
+     "year": null,
+     "tag": "фильм, анонс"
+    },
+    {
+     "id": 62546,
+     "ru": "Клинок, рассекающий демонов: Бесконечный замок 2",
+     "orig": "Kimetsu no Yaiba Movie 2: Mugenjou-hen",
+     "year": null,
+     "tag": "фильм, анонс"
+    },
+    {
+     "id": 64105,
+     "ru": "Пять невест OVA",
+     "orig": "5-toubun no Hanayome OVA",
+     "year": null,
+     "tag": "ОВА, анонс"
+    },
+    {
+     "id": 64104,
+     "ru": "Пять невест: Весна, лето, осень, зима",
+     "orig": "5-toubun no Hanayome: [Shunkashuutou]",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 65077,
+     "ru": "Реинкарнация безработного: История о приключениях в другом мире 3. Часть 2",
+     "orig": "Mushoku Tensei III: Isekai Ittara Honki Dasu Part 2",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 63824,
+     "ru": "Магическая битва: Смертельная миграция. Часть 2",
+     "orig": "Jujutsu Kaisen: Shimetsu Kaiyuu - Kouhen",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 62589,
+     "ru": "Синяя тюрьма: Блю Лок — Лига неоэгоистов",
+     "orig": "Blue Lock: Neo Egoist League",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 64516,
+     "ru": "Ателье колдовских колпаков 2",
+     "orig": "Tongari Boushi no Atelier 2nd Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 63794,
+     "ru": "Ребёнок идола 4",
+     "orig": "[Oshi no Ko] 4th Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 64546,
+     "ru": "Поднятие уровня в одиночку: За гранью системы",
+     "orig": "Ore dake Level Up na Ken: Beyond the System",
+     "year": null,
+     "tag": "фильм, анонс"
+    },
+    {
+     "id": 63820,
+     "ru": "Приговорённый быть героем: Тюремные записи девять тысяч четвёртого штрафного отряда героев 2",
+     "orig": "Yuusha-kei ni Shosu: Choubatsu Yuusha 9004-tai Keimu Kiroku 2nd Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 65047,
+     "ru": "Старик из деревни становится Святым мечом 3",
+     "orig": "Katainaka no Ossan, Kensei ni Naru 3rd Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 64441,
+     "ru": "Канан до чёртиков проста 2",
+     "orig": "Kanan-sama wa Akumade Choroi: 2 Easy",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 53529,
+     "ru": "Мастера Меча Онлайн: Область целостности",
+     "orig": "Sword Art Online Movie: Integral Domain",
+     "year": 2028,
+     "tag": "фильм, анонс"
+    },
+    {
+     "id": 63193,
+     "ru": "Ванпанчмен 3. Часть 2",
+     "orig": "One Punch Man 3 Part 2",
+     "year": 2027,
+     "tag": "ТВ, 13 эп., анонс"
+    },
+    {
+     "id": 62564,
+     "ru": "Восхождение героя щита 5",
+     "orig": "Tate no Yuusha no Nariagari Season 5",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 65070,
+     "ru": "О моём перерождении в слизь: Месть Клеймана",
+     "orig": "Tensei shitara Slime Datta Ken: Clayman Revenge",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 63129,
+     "ru": "О моём перерождении в слизь 4. Часть 2",
+     "orig": "Tensei shitara Slime Datta Ken 4th Season Part 2",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 57584,
+     "ru": "Восхождение в тени! Реверберация",
+     "orig": "Kage no Jitsuryokusha ni Naritakute! Movie: Zankyou-hen",
+     "year": 2027,
+     "tag": "фильм, анонс"
+    },
+    {
+     "id": 59068,
+     "ru": "Подземелье вкусностей 2",
+     "orig": "Dungeon Meshi Season 2",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 62844,
+     "ru": "Монолог фармацевта: Сокровище покойной наложницы",
+     "orig": "Kusuriya no Hitorigoto Movie: Bouhi no Hihou",
+     "year": 2026,
+     "tag": "фильм, анонс"
+    },
+    {
+     "id": 62841,
+     "ru": "Монолог фармацевта 3. Часть 2",
+     "orig": "Kusuriya no Hitorigoto 3rd Season Part 2",
+     "year": 2027,
+     "tag": "ТВ, 12 эп., анонс"
+    },
+    {
+     "id": 62516,
+     "ru": "Дандадан 3",
+     "orig": "Dandadan 3rd Season",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 61398,
+     "ru": "Слишком много проигравших героинь! 2",
+     "orig": "Make Heroine ga Oosugiru! 2nd Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 63139,
+     "ru": "Дни Сакамото 2",
+     "orig": "Sakamoto Days 2nd Season",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 65508,
+     "ru": "Какой сейчас Тамон?! 2",
+     "orig": "Tamon-kun Ima Docchi!? 2nd Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 63822,
+     "ru": "Я получил читерские способности в другом мире и стал экстраординарным в реальном мире: История о том, как повышение уровня изменило мою жизнь 2",
+     "orig": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru: Level Up wa Jinsei wo Kaeta 2nd Season",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 63816,
+     "ru": "Провожающая в последний путь Фрирен: Золотая земля",
+     "orig": "Sousou no Frieren: Ougonkyou-hen",
+     "year": 2027,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 63147,
+     "ru": "Гатиакута 2",
+     "orig": "Gachiakuta 2nd Season",
+     "year": null,
+     "tag": "ТВ, анонс"
+    },
+    {
+     "id": 64266,
+     "ru": "Первородный грех Такопи: Спасибо, увидимся завтра",
+     "orig": "Takopii no Genzai Movie: Arigatou, Mata Ashita",
+     "year": 2026,
+     "tag": "фильм, анонс"
+    }
+   ]
+  },
+  {
+   "id": "w7-isekai-1",
+   "t": "Исэкай и фэнтези: Бездомный бог, Данмачи, Врата и ещё",
+   "sub": "Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Бездомный бог; Данмачи; Врата; Коносуба; Re:Zero; Реинкарнация безработного.",
+   "items": [
+    {
+     "id": 20767,
+     "ru": "Бездомный бог OAD",
+     "orig": "Noragami OVA",
+     "year": 2014,
+     "tag": "ОВА, 2 эп.",
+     "episodes": 2
+    },
+    {
+     "id": 30503,
+     "ru": "Бездомный бог: Арагото",
+     "orig": "Noragami Aragoto",
+     "year": 2015,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 30885,
+     "ru": "Бездомный бог: Арагото OAD",
+     "orig": "Noragami Aragoto OVA",
+     "year": 2015,
+     "tag": "ОВА, 2 эп.",
+     "episodes": 2
+    },
+    {
+     "id": 32801,
+     "ru": "Может, я встречу тебя в подземелье? OVA",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka OVA",
+     "year": 2016,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 32887,
+     "ru": "Может, я встречу тебя в подземелье? Меч Оратории",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka Gaiden: Sword Oratoria",
+     "year": 2017,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 37348,
+     "ru": "Может, я встречу тебя в подземелье? Стрела Ориона",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka Movie: Orion no Ya",
+     "year": 2019,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 37347,
+     "ru": "Может, я встречу тебя в подземелье? 2",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka II",
+     "year": 2019,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 40454,
+     "ru": "Может, я встречу тебя в подземелье? 3",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III",
+     "year": 2020,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 44983,
+     "ru": "Может, я встречу тебя в подземелье? 3 OVA",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III OVA",
+     "year": 2021,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 47164,
+     "ru": "Может, я встречу тебя в подземелье? 4",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka IV: Shin Shou - Meikyuu-hen",
+     "year": 2022,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 53111,
+     "ru": "Может, я встречу тебя в подземелье? 4. Часть 2",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka IV: Shin Shou - Yakusai-hen",
+     "year": 2023,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 57066,
+     "ru": "Может, я встречу тебя в подземелье? 5",
+     "orig": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka V: Houjou no Megami-hen",
+     "year": 2024,
+     "tag": "ТВ, 15 эп.",
+     "episodes": 15
+    },
+    {
+     "id": 31637,
+     "ru": "Врата: Там бьются наши воины — Огнедышащие драконы",
+     "orig": "Gate: Jieitai Kanochi nite, Kaku Tatakaeri Part 2",
+     "year": 2016,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 32380,
+     "ru": "Этот замечательный мир! Этот замечательный ошейник!",
+     "orig": "Kono Subarashii Sekai ni Shukufuku wo!: Kono Subarashii Choker ni Shukufuku wo!",
+     "year": 2016,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 32937,
+     "ru": "Этот замечательный мир! 2",
+     "orig": "Kono Subarashii Sekai ni Shukufuku wo! 2",
+     "year": 2017,
+     "tag": "ТВ, 10 эп.",
+     "episodes": 10
+    },
+    {
+     "id": 34626,
+     "ru": "Этот замечательный мир! 2: Благословение этому замечательному искусству!",
+     "orig": "Kono Subarashii Sekai ni Shukufuku wo! 2: Kono Subarashii Geijutsu ni Shukufuku wo!",
+     "year": 2017,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 38040,
+     "ru": "Этот замечательный мир! Багровая легенда",
+     "orig": "Kono Subarashii Sekai ni Shukufuku wo! Movie: Kurenai Densetsu",
+     "year": 2019,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 51958,
+     "ru": "Одаривая этот замечательный мир взрывами!",
+     "orig": "Kono Subarashii Sekai ni Bakuen wo!",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 49458,
+     "ru": "Этот замечательный мир! 3",
+     "orig": "Kono Subarashii Sekai ni Shukufuku wo! 3",
+     "year": 2024,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 39921,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире: Снежные воспоминания — Обучающий фильм",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu - Memory Snow - Manner Movie",
+     "year": 2018,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 36286,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире: Снежные воспоминания",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu - Memory Snow",
+     "year": 2018,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 41590,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире: Замороженные узы — Урок хороших манер",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu - Hyouketsu no Kizuna - Manner Movie",
+     "year": 2019,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 38414,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире: Замороженные узы",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu - Hyouketsu no Kizuna",
+     "year": 2019,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 39587,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире 2",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season",
+     "year": 2020,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 42203,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире 2. Часть 2",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season Part 2",
+     "year": 2021,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 54857,
+     "ru": "Re:Zero. Жизнь с нуля в альтернативном мире 3",
+     "orig": "Re:Zero kara Hajimeru Isekai Seikatsu 3rd Season",
+     "year": 2024,
+     "tag": "ТВ, 16 эп.",
+     "episodes": 16
+    },
+    {
+     "id": 45576,
+     "ru": "Реинкарнация безработного: История о приключениях в другом мире. Часть 2",
+     "orig": "Mushoku Tensei: Isekai Ittara Honki Dasu Part 2",
+     "year": 2021,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 50360,
+     "ru": "Реинкарнация безработного: История о приключениях в другом мире. Эрис — убийца гоблинов",
+     "orig": "Mushoku Tensei: Isekai Ittara Honki Dasu - Eris no Goblin Toubatsu",
+     "year": 2022,
+     "tag": "спецвыпуск",
+     "episodes": 1
+    },
+    {
+     "id": 51179,
+     "ru": "Реинкарнация безработного: История о приключениях в другом мире 2",
+     "orig": "Mushoku Tensei II: Isekai Ittara Honki Dasu",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 55888,
+     "ru": "Реинкарнация безработного: История о приключениях в другом мире 2. Часть 2",
+     "orig": "Mushoku Tensei II: Isekai Ittara Honki Dasu Part 2",
+     "year": 2024,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    }
+   ]
+  },
+  {
+   "id": "w7-isekai-2",
+   "t": "Исэкай и фэнтези: Мастера Меча Онлайн, Повелитель тьмы, Нет игры и ещё",
+   "sub": "Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Мастера Меча Онлайн; Повелитель тьмы; Нет игры; Вайолет Эвергарден; Безумный азарт; В другом мире со смартфоном; Герой щита; Слизь; Не люблю боль; Меня выгнали из гильдии героев; Восхождение в тени; Кафе из другого мира; Провожающая в последний путь Ф.",
+   "items": [
+    {
+     "id": 21881,
+     "ru": "Мастера Меча Онлайн II",
+     "orig": "Sword Art Online II",
+     "year": 2014,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 31765,
+     "ru": "Мастера Меча Онлайн: Порядковый ранг",
+     "orig": "Sword Art Online Movie: Ordinal Scale",
+     "year": 2017,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 36475,
+     "ru": "Мастера Меча Онлайн: Альтернативная «Призрачная пуля»",
+     "orig": "Sword Art Online Alternative: Gun Gale Online",
+     "year": 2018,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 36474,
+     "ru": "Мастера Меча Онлайн: Алисизация",
+     "orig": "Sword Art Online: Alicization",
+     "year": 2018,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 39597,
+     "ru": "Мастера Меча Онлайн: Алисизация — Война в Подмирье",
+     "orig": "Sword Art Online: Alicization - War of Underworld",
+     "year": 2019,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 40540,
+     "ru": "Мастера Меча Онлайн: Алисизация — Война в Подмирье 2",
+     "orig": "Sword Art Online: Alicization - War of Underworld 2nd Season",
+     "year": 2020,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 42916,
+     "ru": "Мастера Меча Онлайн: Прогрессив — Ария в беззвёздной ночи",
+     "orig": "Sword Art Online: Progressive Movie - Hoshi Naki Yoru no Aria",
+     "year": 2021,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 50275,
+     "ru": "Мастера Меча Онлайн: Прогрессив — Скерцо глубокой ночи",
+     "orig": "Sword Art Online: Progressive Movie - Kuraki Yuuyami no Scherzo",
+     "year": 2022,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 53588,
+     "ru": "Мастера Меча Онлайн: Полное погружение",
+     "orig": "Sword Art Online: Full Dive - Opening Eizou",
+     "year": 2022,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 55994,
+     "ru": "Мастера Меча Онлайн: Альтернативная «Призрачная пуля» 2",
+     "orig": "Sword Art Online Alternative: Gun Gale Online II",
+     "year": 2024,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 48413,
+     "ru": "Повелитель тьмы на подработке!!",
+     "orig": "Hataraku Maou-sama!!",
+     "year": 2022,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 53200,
+     "ru": "Повелитель тьмы на подработке!! 2",
+     "orig": "Hataraku Maou-sama!! 2nd Season",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 37402,
+     "ru": "Нет игры — нет жизни: Начало — Урок хороших манер",
+     "orig": "No Game No Life: Zero - Manner Movie",
+     "year": 2017,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 33674,
+     "ru": "Нет игры — нет жизни: Начало",
+     "orig": "No Game No Life: Zero",
+     "year": 2017,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 37095,
+     "ru": "Вайолет Эвергарден: День, когда ты поймёшь, что я люблю тебя, обязательно наступит",
+     "orig": "Violet Evergarden: Kitto \"Ai\" wo Shiru Hi ga Kuru no Darou",
+     "year": 2018,
+     "tag": "спецвыпуск",
+     "episodes": 1
+    },
+    {
+     "id": 39741,
+     "ru": "Вайолет Эвергарден: Вечность и призрак пера",
+     "orig": "Violet Evergarden Gaiden: Eien to Jidou Shuki Ningyou",
+     "year": 2019,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 53672,
+     "ru": "Вайолет Эвергарден: Воспоминания",
+     "orig": "Violet Evergarden: Recollections",
+     "year": 2021,
+     "tag": "ТВ-спешл",
+     "episodes": 1
+    },
+    {
+     "id": 50339,
+     "ru": "Безумный азарт: Близнецы",
+     "orig": "Kakegurui Twin",
+     "year": 2022,
+     "tag": "ONA, 6 эп.",
+     "episodes": 6
+    },
+    {
+     "id": 51632,
+     "ru": "В другом мире со смартфоном 2",
+     "orig": "Isekai wa Smartphone to Tomo ni. 2",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 40356,
+     "ru": "Восхождение героя щита 2",
+     "orig": "Tate no Yuusha no Nariagari Season 2",
+     "year": 2022,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 40357,
+     "ru": "Восхождение героя щита 3",
+     "orig": "Tate no Yuusha no Nariagari Season 3",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 38793,
+     "ru": "О моём перерождении в слизь OVA",
+     "orig": "Tensei shitara Slime Datta Ken OVA",
+     "year": 2019,
+     "tag": "ОВА, 5 эп.",
+     "episodes": 5
+    },
+    {
+     "id": 39551,
+     "ru": "О моём перерождении в слизь 2",
+     "orig": "Tensei shitara Slime Datta Ken 2nd Season",
+     "year": 2021,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 41488,
+     "ru": "О моём перерождении в слизь: Дневник слизи-попаданца",
+     "orig": "Tensura Nikki: Tensei shitara Slime Datta Ken",
+     "year": 2021,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 41487,
+     "ru": "О моём перерождении в слизь 2. Часть 2",
+     "orig": "Tensei shitara Slime Datta Ken 2nd Season Part 2",
+     "year": 2021,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 49877,
+     "ru": "О моём перерождении в слизь: Алые узы",
+     "orig": "Tensei shitara Slime Datta Ken Movie: Guren no Kizuna-hen",
+     "year": 2022,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 54565,
+     "ru": "О моём перерождении в слизь: Мечта Колеуса",
+     "orig": "Tensei shitara Slime Datta Ken: Coleus no Yume",
+     "year": 2023,
+     "tag": "ONA, 3 эп.",
+     "episodes": 3
+    },
+    {
+     "id": 53580,
+     "ru": "О моём перерождении в слизь 3",
+     "orig": "Tensei shitara Slime Datta Ken 3rd Season",
+     "year": 2024,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 41514,
+     "ru": "Не люблю боль, поэтому собираюсь вложить всё в защиту 2",
+     "orig": "Itai no wa Iya nanode Bougyoryoku ni Kyokufuri Shitai to Omoimasu. 2",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 53488,
+     "ru": "Меня выгнали из гильдии героев, потому что я был плохим компаньоном, поэтому я решил неспешно жить в глуши 2",
+     "orig": "Shin no Nakama ja Nai to Yuusha no Party wo Oidasareta node, Henkyou de Slow Life suru Koto ni Shimashita 2nd",
+     "year": 2024,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 54595,
+     "ru": "Восхождение в тени! 2",
+     "orig": "Kage no Jitsuryokusha ni Naritakute! 2nd Season",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 48804,
+     "ru": "Кафе из другого мира 2",
+     "orig": "Isekai Shokudou 2",
+     "year": 2021,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 56885,
+     "ru": "Провожающая в последний путь Фрирен: Магия ●●",
+     "orig": "Sousou no Frieren: ●● no Mahou",
+     "year": 2023,
+     "tag": "ONA, 24 эп.",
+     "episodes": 24
+    }
+   ]
+  },
+  {
+   "id": "w7-romcom-1",
+   "t": "Романтика и комедия: Как воспитать героиню, Класс превосходства, Пять невест и ещё",
+   "sub": "Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Как воспитать героиню; Класс превосходства; Пять невест; Влюблённые учёные и научное до; Удзаки хочет тусоваться; Дневник будущего; Чудовище за соседней партой; Чудачества любви; Не моя вина; Помолвлена с незнакомцем; Школа-тюрьма; Повседневная жизнь с девушкой-; Месть Масамунэ; Так сложно любить отаку; Не издевайся; Хоримия; Случайное такси; У Коми проблемы с общением; Ну не может моя сестрёнка быть; Полюбишь ли ты извращенку; Ми-ми-ми-мишка; Мои девушки.",
+   "items": [
+    {
+     "id": 30727,
+     "ru": "Как воспитать героиню из обычной девушки 2",
+     "orig": "Saenai Heroine no Sodatekata ♭",
+     "year": 2017,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 36885,
+     "ru": "Как воспитать героиню из обычной девушки: Финал",
+     "orig": "Saenai Heroine no Sodatekata Fine",
+     "year": 2019,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 51096,
+     "ru": "Добро пожаловать в класс превосходства 2",
+     "orig": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 2nd Season",
+     "year": 2022,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 51180,
+     "ru": "Добро пожаловать в класс превосходства 3",
+     "orig": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 3rd Season",
+     "year": 2024,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 39783,
+     "ru": "Пять невест 2",
+     "orig": "5-toubun no Hanayome ∬",
+     "year": 2021,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 48548,
+     "ru": "Пять невест. Фильм",
+     "orig": "5-toubun no Hanayome Movie",
+     "year": 2022,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 43470,
+     "ru": "Влюблённые учёные и научное доказательство любви 2",
+     "orig": "Rikei ga Koi ni Ochita no de Shoumei shitemita. Heart",
+     "year": 2022,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 41226,
+     "ru": "Удзаки хочет тусоваться!",
+     "orig": "Uzaki-chan wa Asobitai!",
+     "year": 2020,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 8460,
+     "ru": "Дневник будущего OVA",
+     "orig": "Mirai Nikki",
+     "year": 2010,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 16762,
+     "ru": "Дневник будущего: Повторный набор",
+     "orig": "Mirai Nikki: Redial",
+     "year": 2013,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 16866,
+     "ru": "Чудовище за соседней партой OVA",
+     "orig": "Tonari no Kaibutsu-kun: Tonari no Gokudou-kun",
+     "year": 2013,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 15687,
+     "ru": "Чудачества любви не помеха! Lite",
+     "orig": "Chuunibyou demo Koi ga Shitai! Lite",
+     "year": 2012,
+     "tag": "ONA, 6 эп.",
+     "episodes": 6
+    },
+    {
+     "id": 19021,
+     "ru": "Чудачества любви не помеха! Реинкарнация Рикки Таканаси",
+     "orig": "Takanashi Rikka Kai: Chuunibyou demo Koi ga Shitai! Movie",
+     "year": 2013,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 21797,
+     "ru": "Чудачества любви не помеха! 2 Lite",
+     "orig": "Chuunibyou demo Koi ga Shitai! Ren Lite",
+     "year": 2013,
+     "tag": "ONA, 6 эп.",
+     "episodes": 6
+    },
+    {
+     "id": 18671,
+     "ru": "Чудачества любви не помеха! 2",
+     "orig": "Chuunibyou demo Koi ga Shitai! Ren",
+     "year": 2014,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 37967,
+     "ru": "Чудачества любви не помеха! Положись на меня — «Фотосессия Котацу»",
+     "orig": "Chuunibyou demo Koi ga Shitai! Movie: Take On Me - Weekly Short Movie \"Kotatsu DE Photo Session\"",
+     "year": 2018,
+     "tag": "фильм",
+     "episodes": 3
+    },
+    {
+     "id": 35608,
+     "ru": "Чудачества любви не помеха! Положись на меня",
+     "orig": "Chuunibyou demo Koi ga Shitai! Movie: Take On Me",
+     "year": 2018,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 20449,
+     "ru": "Не моя вина, что я не популярна! Эпизод 13",
+     "orig": "Watashi ga Motenai no wa Dou Kangaetemo Omaera ga Warui!: Motenaishi, Nazomeite Miru",
+     "year": 2014,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 23227,
+     "ru": "Помолвлена с незнакомцем OVA",
+     "orig": "Mikakunin de Shinkoukei: Kamoniku tte Midori-ppoi Aji ga Suru no ne.",
+     "year": 2014,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 32485,
+     "ru": "Школа-тюрьма: Мастерское скольжение",
+     "orig": "Prison School: Mad Wax",
+     "year": 2016,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 32698,
+     "ru": "Повседневная жизнь с девушкой-монстром OVA",
+     "orig": "Monster Musume no Iru Nichijou OVA",
+     "year": 2016,
+     "tag": "ОВА, 2 эп.",
+     "episodes": 2
+    },
+    {
+     "id": 51498,
+     "ru": "Месть Масамунэ! R",
+     "orig": "Masamune-kun no Revenge R",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 38349,
+     "ru": "Так сложно любить отаку OVA",
+     "orig": "Wotaku ni Koi wa Muzukashii OVA",
+     "year": 2019,
+     "tag": "ОВА, 3 эп.",
+     "episodes": 3
+    },
+    {
+     "id": 50197,
+     "ru": "Не издевайся, Нагаторо: Вторая атака",
+     "orig": "Ijiranaide, Nagatoro-san 2nd Attack",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 14753,
+     "ru": "Хори-сан и Миямура-кун",
+     "orig": "Hori-san to Miyamura-kun",
+     "year": 2012,
+     "tag": "ОВА, 6 эп.",
+     "episodes": 6
+    },
+    {
+     "id": 54856,
+     "ru": "Хоримия: Кусочек",
+     "orig": "Horimiya: Piece",
+     "year": 2023,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 50653,
+     "ru": "Случайное такси: В лесу",
+     "orig": "Odd Taxi Movie: In the Woods",
+     "year": 2022,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 50631,
+     "ru": "У Коми проблемы с общением 2",
+     "orig": "Komi-san wa, Comyushou desu. 2nd Season",
+     "year": 2022,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 8769,
+     "ru": "Ну не может моя сестрёнка быть такой милой",
+     "orig": "Ore no Imouto ga Konnani Kawaii Wake ga Nai",
+     "year": 2010,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 49871,
+     "ru": "Полюбил извращенку",
+     "orig": "Hensuki▽",
+     "year": 2019,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 45486,
+     "ru": "Ми-ми-ми-мишка 2",
+     "orig": "Kuma Kuma Kuma Bear Punch!",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 53040,
+     "ru": "Мои девушки 2",
+     "orig": "Kanojo mo Kanojo Season 2",
+     "year": 2023,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    }
+   ]
+  },
+  {
+   "id": "w7-action-1",
+   "t": "Сёнэн и экшен: Наруто, Созданный в Бездне, Клинок и ещё",
+   "sub": "Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Наруто; Созданный в Бездне; Клинок; Магическая битва; Ребёнок идола; Поднятие уровня в одиночку; Тетрадь смерти.",
+   "items": [
+    {
+     "id": 442,
+     "ru": "Наруто 1: Книга искусств ниндзя Снежной принцессы",
+     "orig": "Naruto Movie 1: Dai Katsugeki!! Yuki Hime Ninpouchou Dattebayo!",
+     "year": 2004,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 936,
+     "ru": "Наруто 2: Большое столкновение! Призрачные руины в глубине земли",
+     "orig": "Naruto Movie 2: Dai Gekitotsu! Maboroshi no Chiteiiseki Dattebayo!",
+     "year": 2005,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 2144,
+     "ru": "Наруто 3: Грандиозный переполох! Бунт зверей на острове Миказуки!",
+     "orig": "Naruto Movie 3: Dai Koufun! Mikazuki-jima no Animal Panic Dattebayo!",
+     "year": 2006,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 2472,
+     "ru": "Наруто: Ураганные хроники 1 — Адепты Тёмного царства",
+     "orig": "Naruto: Shippuuden Movie 1",
+     "year": 2007,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 4437,
+     "ru": "Наруто: Ураганные хроники 2 — Связи",
+     "orig": "Naruto: Shippuuden Movie 2 - Kizuna",
+     "year": 2008,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 6325,
+     "ru": "Наруто: Ураганные хроники 3 — Наследники воли огня",
+     "orig": "Naruto: Shippuuden Movie 3 - Hi no Ishi wo Tsugu Mono",
+     "year": 2009,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 10659,
+     "ru": "Наруто: Джин и три желания!",
+     "orig": "Naruto Soyokazeden Movie: Naruto to Mashin to Mitsu no Onegai Dattebayo!!",
+     "year": 2010,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 8246,
+     "ru": "Наруто: Ураганные хроники 4 — Затерянная башня",
+     "orig": "Naruto: Shippuuden Movie 4 - The Lost Tower",
+     "year": 2010,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 10686,
+     "ru": "Наруто: Пылающий экзамен на тюнина! Наруто против Конохамару!",
+     "orig": "Naruto: Honoo no Chuunin Shiken! Naruto vs. Konohamaru!!",
+     "year": 2011,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 10589,
+     "ru": "Наруто: Ураганные хроники 5 — Кровавая тюрьма",
+     "orig": "Naruto: Shippuuden Movie 5 - Blood Prison",
+     "year": 2011,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 12979,
+     "ru": "Наруто: Весна юности Рока Ли",
+     "orig": "Naruto SD: Rock Lee no Seishun Full-Power Ninden",
+     "year": 2012,
+     "tag": "ТВ, 51 эп.",
+     "episodes": 51
+    },
+    {
+     "id": 13667,
+     "ru": "Наруто: Ураганные хроники 6 — Путь ниндзя",
+     "orig": "Naruto: Shippuuden Movie 6 - Road to Ninja",
+     "year": 2012,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 16870,
+     "ru": "Наруто: Последний фильм",
+     "orig": "The Last: Naruto the Movie",
+     "year": 2014,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 28755,
+     "ru": "Боруто",
+     "orig": "Boruto: Naruto the Movie",
+     "year": 2015,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 34566,
+     "ru": "Боруто: Новое поколение Наруто",
+     "orig": "Boruto: Naruto Next Generations",
+     "year": 2017,
+     "tag": "ТВ, 293 эп.",
+     "episodes": 293
+    },
+    {
+     "id": 37514,
+     "ru": "Созданный в Бездне: Начало путешествия",
+     "orig": "Made in Abyss Movie 1: Tabidachi no Yoake",
+     "year": 2019,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 37515,
+     "ru": "Созданный в Бездне: Блуждающие сумерки",
+     "orig": "Made in Abyss Movie 2: Hourou Suru Tasogare",
+     "year": 2019,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 40897,
+     "ru": "Повседневная жизнь Марулк",
+     "orig": "Marulk-chan no Nichijou",
+     "year": 2020,
+     "tag": "фильм",
+     "episodes": 4
+    },
+    {
+     "id": 41084,
+     "ru": "Созданный в Бездне: Солнце, вспыхнувшее в Золотом городе",
+     "orig": "Made in Abyss: Retsujitsu no Ougonkyou",
+     "year": 2022,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 49926,
+     "ru": "Клинок, рассекающий демонов: Бесконечный поезд",
+     "orig": "Kimetsu no Yaiba: Mugen Ressha-hen",
+     "year": 2021,
+     "tag": "ТВ, 7 эп.",
+     "episodes": 7
+    },
+    {
+     "id": 47778,
+     "ru": "Клинок, рассекающий демонов: Квартал красных фонарей",
+     "orig": "Kimetsu no Yaiba: Yuukaku-hen",
+     "year": 2021,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 51019,
+     "ru": "Клинок, рассекающий демонов: Деревня кузнецов",
+     "orig": "Kimetsu no Yaiba: Katanakaji no Sato-hen",
+     "year": 2023,
+     "tag": "ТВ, 11 эп.",
+     "episodes": 11
+    },
+    {
+     "id": 55701,
+     "ru": "Клинок, рассекающий демонов: Тренировка столпов",
+     "orig": "Kimetsu no Yaiba: Hashira Geiko-hen",
+     "year": 2024,
+     "tag": "ТВ, 8 эп.",
+     "episodes": 8
+    },
+    {
+     "id": 51009,
+     "ru": "Магическая битва 2",
+     "orig": "Jujutsu Kaisen 2nd Season",
+     "year": 2023,
+     "tag": "ТВ, 23 эп.",
+     "episodes": 23
+    },
+    {
+     "id": 55791,
+     "ru": "Ребёнок идола 2",
+     "orig": "[Oshi no Ko] 2nd Season",
+     "year": 2024,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 59841,
+     "ru": "Поднятие уровня в одиночку: Повторное пробуждение",
+     "orig": "Ore dake Level Up na Ken: ReAwakening",
+     "year": 2024,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 2994,
+     "ru": "Тетрадь смерти: Перезапись",
+     "orig": "Death Note: Rewrite",
+     "year": 2007,
+     "tag": "ТВ-спешл",
+     "episodes": 2
+    }
+   ]
+  },
+  {
+   "id": "w7-action-2",
+   "t": "Сёнэн и экшен: Токийский гуль, Семь смертных грехов, Повар-боец Сома и ещё",
+   "sub": "Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Токийский гуль; Семь смертных грехов; Повар-боец Сома; Ванпанчмен; Чёрный клевер.",
+   "items": [
+    {
+     "id": 27899,
+     "ru": "Токийский гуль √A",
+     "orig": "Tokyo Ghoul √A",
+     "year": 2015,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 30458,
+     "ru": "Токийский гуль: «Джек»",
+     "orig": "Tokyo Ghoul: \"Jack\"",
+     "year": 2015,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 31297,
+     "ru": "Токийский гуль: «Пинто»",
+     "orig": "Tokyo Ghoul: \"Pinto\"",
+     "year": 2015,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 36511,
+     "ru": "Токийский гуль: Перерождение",
+     "orig": "Tokyo Ghoul:re",
+     "year": 2018,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 37799,
+     "ru": "Токийский гуль: Перерождение 2",
+     "orig": "Tokyo Ghoul:re 2nd Season",
+     "year": 2018,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 30347,
+     "ru": "Семь смертных грехов OVA",
+     "orig": "Nanatsu no Taizai OVA",
+     "year": 2015,
+     "tag": "ОВА, 2 эп.",
+     "episodes": 2
+    },
+    {
+     "id": 31722,
+     "ru": "Семь смертных грехов: Знамение священной войны",
+     "orig": "Nanatsu no Taizai: Seisen no Shirushi",
+     "year": 2016,
+     "tag": "ТВ, 4 эп.",
+     "episodes": 4
+    },
+    {
+     "id": 34577,
+     "ru": "Семь смертных грехов: Возрождение заповедей",
+     "orig": "Nanatsu no Taizai: Imashime no Fukkatsu",
+     "year": 2018,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 35946,
+     "ru": "Семь смертных грехов: Узники небес",
+     "orig": "Nanatsu no Taizai Movie 1: Tenkuu no Torawarebito",
+     "year": 2018,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 38198,
+     "ru": "Семь смертных грехов: Забавы героев",
+     "orig": "Nanatsu no Taizai: Eiyuu-tachi wa Hashagu",
+     "year": 2018,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 39701,
+     "ru": "Семь смертных грехов: Гнев богов",
+     "orig": "Nanatsu no Taizai: Kamigami no Gekirin",
+     "year": 2019,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 41491,
+     "ru": "Семь смертных грехов: Яростное правосудие",
+     "orig": "Nanatsu no Taizai: Funnu no Shinpan",
+     "year": 2021,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 46420,
+     "ru": "Семь смертных грехов: Проклятые светом",
+     "orig": "Nanatsu no Taizai Movie 2: Hikari ni Norowareshi Mono-tachi",
+     "year": 2021,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 51794,
+     "ru": "Семь смертных грехов: Четыре всадника Апокалипсиса",
+     "orig": "Nanatsu no Taizai: Mokushiroku no Yonkishi",
+     "year": 2023,
+     "tag": "ТВ, 24 эп.",
+     "episodes": 24
+    },
+    {
+     "id": 58511,
+     "ru": "Семь смертных грехов: Четыре всадника Апокалипсиса 2",
+     "orig": "Nanatsu no Taizai: Mokushiroku no Yonkishi 2nd Season",
+     "year": 2024,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 31327,
+     "ru": "Повар-боец Сома OVA",
+     "orig": "Shokugeki no Souma OVA",
+     "year": 2016,
+     "tag": "ОВА, 2 эп.",
+     "episodes": 2
+    },
+    {
+     "id": 32282,
+     "ru": "Повар-боец Сома: Второе блюдо",
+     "orig": "Shokugeki no Souma: Ni no Sara",
+     "year": 2016,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 34480,
+     "ru": "Повар-боец Сома: Второе блюдо OVA",
+     "orig": "Shokugeki no Souma: Ni no Sara OVA",
+     "year": 2017,
+     "tag": "ОВА, 2 эп.",
+     "episodes": 2
+    },
+    {
+     "id": 35788,
+     "ru": "Повар-боец Сома: Третье блюдо",
+     "orig": "Shokugeki no Souma: San no Sara",
+     "year": 2017,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 36949,
+     "ru": "Повар-боец Сома: Третье блюдо — Часть II",
+     "orig": "Shokugeki no Souma: San no Sara - Tootsuki Ressha-hen",
+     "year": 2018,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 36962,
+     "ru": "Повар-боец Сома: Третье блюдо — Часть II OVA",
+     "orig": "Shokugeki no Souma: San no Sara - Kyokuseiryou no Erina",
+     "year": 2018,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 39940,
+     "ru": "Повар-боец Сома: Четвёртое блюдо",
+     "orig": "Shokugeki no Souma: Shin no Sara",
+     "year": 2019,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 40902,
+     "ru": "Повар-боец Сома: Пятое блюдо",
+     "orig": "Shokugeki no Souma: Gou no Sara",
+     "year": 2020,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 31704,
+     "ru": "Ванпанчмен: Путь к становлению героем",
+     "orig": "One Punch Man: Road to Hero",
+     "year": 2015,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 34134,
+     "ru": "Ванпанчмен 2",
+     "orig": "One Punch Man 2nd Season",
+     "year": 2019,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 48585,
+     "ru": "Чёрный клевер: Меч короля магов",
+     "orig": "Black Clover: Mahou Tei no Ken",
+     "year": 2023,
+     "tag": "фильм",
+     "episodes": 1
+    }
+   ]
+  },
+  {
+   "id": "w7-sport-1",
+   "t": "Спорт: Волейбол, Блю Лок, Куроко и ещё",
+   "sub": "Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Волейбол; Блю Лок; Куроко; Юри на льду.",
+   "items": [
+    {
+     "id": 25303,
+     "ru": "Волейбол!! Прибытие Льва Хайбы",
+     "orig": "Haikyuu!! Lev Genzan!",
+     "year": 2015,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 29755,
+     "ru": "Волейбол!! Начало и конец",
+     "orig": "Haikyuu!! Movie 1: Owari to Hajimari",
+     "year": 2015,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 30364,
+     "ru": "Волейбол!! Победители и проигравшие",
+     "orig": "Haikyuu!! Movie 2: Shousha to Haisha",
+     "year": 2015,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 28891,
+     "ru": "Волейбол!! 2",
+     "orig": "Haikyuu!! Second Season",
+     "year": 2015,
+     "tag": "ТВ, 25 эп.",
+     "episodes": 25
+    },
+    {
+     "id": 35806,
+     "ru": "Волейбол против «Неудачников»!!",
+     "orig": "Haikyuu!! vs. \"Akaten\"",
+     "year": 2016,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 32935,
+     "ru": "Волейбол!! 3",
+     "orig": "Haikyuu!! Karasuno Koukou vs. Shiratorizawa Gakuen Koukou",
+     "year": 2016,
+     "tag": "ТВ, 10 эп.",
+     "episodes": 10
+    },
+    {
+     "id": 35321,
+     "ru": "Волейбол!! 3 OVA",
+     "orig": "Haikyuu!! Tokushuu! Haru-kou Volley ni Kaketa Seishun",
+     "year": 2017,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 35110,
+     "ru": "Волейбол!! Гений и чувство",
+     "orig": "Haikyuu!! Movie 3: Sainou to Sense",
+     "year": 2017,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 35111,
+     "ru": "Волейбол!! Битва концепций",
+     "orig": "Haikyuu!! Movie 4: Concept no Tatakai",
+     "year": 2017,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 38883,
+     "ru": "Волейбол!! К вершине",
+     "orig": "Haikyuu!! To the Top",
+     "year": 2020,
+     "tag": "ТВ, 13 эп.",
+     "episodes": 13
+    },
+    {
+     "id": 40262,
+     "ru": "Волейбол!! Земля против воздуха",
+     "orig": "Haikyuu!! Riku vs. Kuu",
+     "year": 2020,
+     "tag": "ОВА, 2 эп.",
+     "episodes": 2
+    },
+    {
+     "id": 40372,
+     "ru": "Волейбол!! Кукольный театр",
+     "orig": "Haikyuu!! (OVA)",
+     "year": 2020,
+     "tag": "ОВА, 10 эп.",
+     "episodes": 10
+    },
+    {
+     "id": 40776,
+     "ru": "Волейбол!! К вершине 2",
+     "orig": "Haikyuu!! To the Top Part 2",
+     "year": 2020,
+     "tag": "ТВ, 12 эп.",
+     "episodes": 12
+    },
+    {
+     "id": 52742,
+     "ru": "Волейбол!! Решающая игра на свалке",
+     "orig": "Haikyuu!! Movie: Gomisuteba no Kessen",
+     "year": 2024,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 60076,
+     "ru": "Синяя тюрьма: Блю Лок — Эпизод с Наги. Дополнительное время!",
+     "orig": "Blue Lock: Episode Nagi - Additional Time!",
+     "year": 2024,
+     "tag": "фильм",
+     "episodes": 4
+    },
+    {
+     "id": 54866,
+     "ru": "Синяя тюрьма: Блю Лок — Эпизод с Наги",
+     "orig": "Blue Lock: Episode Nagi",
+     "year": 2024,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 54865,
+     "ru": "Синяя тюрьма: Блю Лок против юношеской сборной Японии",
+     "orig": "Blue Lock vs. U-20 Japan",
+     "year": 2024,
+     "tag": "ТВ, 14 эп.",
+     "episodes": 14
+    },
+    {
+     "id": 16916,
+     "ru": "Баскетбол Куроко: Вбрасывание",
+     "orig": "Kuroko no Basket: Tip Off",
+     "year": 2013,
+     "tag": "спецвыпуск",
+     "episodes": 1
+    },
+    {
+     "id": 16894,
+     "ru": "Баскетбол Куроко 2",
+     "orig": "Kuroko no Basket 2nd Season",
+     "year": 2013,
+     "tag": "ТВ, 25 эп.",
+     "episodes": 25
+    },
+    {
+     "id": 19669,
+     "ru": "Баскетбол Куроко: Дураки не могут выиграть!",
+     "orig": "Kuroko no Basket: Baka ja Katenai no yo!",
+     "year": 2013,
+     "tag": "ОВА",
+     "episodes": 1
+    },
+    {
+     "id": 24415,
+     "ru": "Баскетбол Куроко 3",
+     "orig": "Kuroko no Basket 3rd Season",
+     "year": 2015,
+     "tag": "ТВ, 25 эп.",
+     "episodes": 25
+    },
+    {
+     "id": 31051,
+     "ru": "Баскетбол Куроко: Это лучший подарок!",
+     "orig": "Kuroko no Basket: Saikou no Present desu",
+     "year": 2015,
+     "tag": "спецвыпуск",
+     "episodes": 1
+    },
+    {
+     "id": 32869,
+     "ru": "Баскетбол Куроко: Тень и свет",
+     "orig": "Kuroko no Basket Movie 1: Winter Cup - Kage to Hikari",
+     "year": 2016,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 32870,
+     "ru": "Баскетбол Куроко: Вперёд сквозь слёзы",
+     "orig": "Kuroko no Basket Movie 2: Winter Cup - Namida no Saki e",
+     "year": 2016,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 32871,
+     "ru": "Баскетбол Куроко: Открывая двери",
+     "orig": "Kuroko no Basket Movie 3: Winter Cup - Tobira no Mukou",
+     "year": 2016,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 31658,
+     "ru": "Баскетбол Куроко: Последняя игра",
+     "orig": "Kuroko no Basket Movie 4: Last Game",
+     "year": 2017,
+     "tag": "фильм",
+     "episodes": 1
+    },
+    {
+     "id": 35658,
+     "ru": "Баскетбол Куроко: Последняя игра — Спецвыпуск",
+     "orig": "Kuroko no Basket: Last Game NG-shuu",
+     "year": 2017,
+     "tag": "спецвыпуск",
+     "episodes": 1
+    },
+    {
+     "id": 35382,
+     "ru": "Юри на льду: Спецвыпуск",
+     "orig": "Yuri!!! on Ice: Yuri Plisetsky GPF in Barcelona EX - Welcome to The Madness",
+     "year": 2017,
+     "tag": "спецвыпуск",
+     "episodes": 1
+    }
+   ]
+  }
+ ]
+}

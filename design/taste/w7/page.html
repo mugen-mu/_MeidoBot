@@ -1,0 +1,417 @@
+<title>Продолжения и фильмы ваших франшиз</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+/* Макет: узкая колонка анкеты (как тетрадь с карточками) под липкой шапкой с прогрессом и вкладками разделов.
+   Цвет: холодная бумага и чернильный индиго; красный/розовый, зелёный, синий — только значения отметок «обожаю / понравилось / в планах». */
+:root {
+  --bg: #f3f2f8; --surface: #ffffff; --surface2: #ebeaf4; --ink: #1d1f3a; --muted: #62668a; --line: #d6d5e7;
+  --accent: #4a4fc4; --accent-ink: #ffffff;
+  --c-love: #c4416b; --c-like: #2c855f; --c-meh: #636a8c; --c-drop: #a8620f; --c-plan: #3d68c9; --c-none: #6b7190;
+  --c-ok: #636a8c; --c-dislike: #a8620f; --c-never: #b3303f; --on-c: #ffffff;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --gutter: 16px; --col: 760px; --r: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14152a; --surface: #1d1f3c; --surface2: #272a52; --ink: #ebeaf8; --muted: #a0a3c6; --line: #353870;
+    --accent: #9a9eff; --accent-ink: #14152a;
+    --c-love: #ff8fb0; --c-like: #6fd1a2; --c-meh: #a9aec8; --c-drop: #f0b062; --c-plan: #8fb0ff; --c-none: #a9aec8;
+    --c-ok: #a9aec8; --c-dislike: #f0b062; --c-never: #ff8d9a; --on-c: #14152a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14152a; --surface: #1d1f3c; --surface2: #272a52; --ink: #ebeaf8; --muted: #a0a3c6; --line: #353870;
+  --accent: #9a9eff; --accent-ink: #14152a;
+  --c-love: #ff8fb0; --c-like: #6fd1a2; --c-meh: #a9aec8; --c-drop: #f0b062; --c-plan: #8fb0ff; --c-none: #a9aec8;
+  --c-ok: #a9aec8; --c-dislike: #f0b062; --c-never: #ff8d9a; --on-c: #14152a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--font-body);
+  padding-block: 0 72px; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 20; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: var(--col); margin: 0 auto; }
+
+/* шапка */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 10px 8px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); border-bottom: 1px solid var(--line); }
+.top .inner { max-width: var(--col); margin: 0 auto; }
+.toprow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font: 600 15px/1.2 var(--font-display); letter-spacing: .01em; }
+.stat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 4px; border-radius: 4px; background: var(--surface2); margin-block: 8px 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.nav { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nav[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tools { margin-block: 6px; }
+.link { background: none; border: 0; padding: 6px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.link[aria-pressed="true"] { font-weight: 600; }
+#sync::before { content: "· "; }
+#sync:empty::before { content: ""; }
+
+/* введение */
+.intro { margin-block: 22px 8px; }
+.intro h1 { font: 600 26px/1.15 var(--font-display); margin: 0 0 10px; text-wrap: balance; }
+.intro p { margin: 0 0 8px; color: var(--muted); max-width: 62ch; }
+.intro p b { color: var(--ink); font-weight: 600; }
+.notice { background: var(--surface2); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-block: 10px; }
+
+/* разделы */
+.group { margin-top: 34px; scroll-margin-top: 110px; }
+.group h2 { font: 600 19px/1.25 var(--font-display); margin: 0 0 4px; text-wrap: balance; }
+.group .gsub { margin: 0 0 14px; color: var(--muted); font-size: 14px; max-width: 62ch; }
+
+/* вопрос */
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 14px 12px; margin-bottom: 10px; }
+.q.done { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.qhead { display: flex; gap: 10px; align-items: flex-start; }
+.qid { flex: none; font-size: 12px; color: var(--muted); padding-top: 3px; min-width: 2.2em; font-variant-numeric: tabular-nums; }
+.q h3 { margin: 0; font: 500 16px/1.4 var(--font-body); flex: 1; min-width: 0; text-wrap: pretty; }
+.qs { flex: none; font-size: 12px; color: var(--muted); padding-top: 3px; }
+.ctx { margin: 4px 0 0 calc(2.2em + 10px); font-size: 14px; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.opt { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; font-size: 15px; line-height: 1.3; text-align: left; min-height: 40px; }
+.opt[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.qtools { display: flex; gap: 16px; margin-top: 8px; }
+textarea { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--font-body); resize: vertical; min-height: 84px; }
+.q.skip { opacity: .62; }
+
+/* списки */
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 14px; overflow: clip; }
+.lh { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+.lh h3 { margin: 0; font: 600 16px/1.3 var(--font-body); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.lc { font-weight: 400; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.lh p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.lh .link { margin-top: 6px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.line { display: flex; align-items: center; }
+.head { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; background: none; border: 0; padding: 10px 14px; text-align: left; min-height: 52px; }
+.quick { flex: none; margin-right: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--muted); min-height: 36px; }
+.row[data-s] .quick, .row.open .quick { display: none; }
+.row.hasq:not([data-s]):not(.open) .rs { display: none; } /* у строки с быстрой кнопкой пустая метка «Отметить» не нужна: название получает всю ширину */
+.rt { min-width: 0; display: flex; flex-direction: column; }
+.rt b { font-weight: 500; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.rt i { font-style: normal; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.rs { flex: none; font-size: 13px; border: 1px dashed var(--line); border-radius: 999px; padding: 4px 11px; color: var(--muted); }
+.row[data-s] .rs { border-style: solid; border-color: transparent; color: var(--on-c); font-weight: 500; }
+.row[data-s="love"] .rs { background: var(--c-love); } .row[data-s="like"] .rs { background: var(--c-like); }
+.row[data-s="meh"] .rs { background: var(--c-meh); } .row[data-s="drop"] .rs { background: var(--c-drop); }
+.row[data-s="plan"] .rs { background: var(--c-plan); } .row[data-s="none"] .rs { background: var(--c-none); }
+.row[data-s="ok"] .rs { background: var(--c-ok); } .row[data-s="dislike"] .rs { background: var(--c-dislike); }
+.row[data-s="never"] .rs { background: var(--c-never); }
+.row[data-s="now"] .rs { background: var(--accent); color: var(--accent-ink); }
+.row[data-s="seen"] .rs { background: var(--c-meh); } .row[data-s="must"] .rs { background: var(--c-like); }
+.row[data-s="nice"] .rs { background: var(--c-plan); } .row[data-s="no"] .rs { background: var(--c-none); }
+/* строка с несколькими отметками: у каждой своя цветная плашка, они переносятся на следующую строку */
+.row .rs.multi, .row[data-s] .rs.multi { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 55%; padding: 0; border: 0; background: none; color: inherit; }
+.rs.multi .c { border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--on-c); background: var(--c-none); }
+.rs.multi .c[data-c="love"] { background: var(--c-love); } .rs.multi .c[data-c="like"] { background: var(--c-like); }
+.rs.multi .c[data-c="seen"] { background: var(--c-meh); } .rs.multi .c[data-c="dislike"] { background: var(--c-dislike); }
+.rs.multi .c[data-c="drop"] { background: var(--c-drop); } .rs.multi .c[data-c="plan"] { background: var(--c-plan); }
+.rs.multi .c[data-c="now"] { background: var(--accent); color: var(--accent-ink); }
+.row.open { background: var(--surface2); }
+.pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 2px 14px 14px; }
+.pick button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 6px; font-size: 14px; min-height: 44px; }
+.pick button[data-st="love"] { color: var(--c-love); } .pick button[data-st="like"] { color: var(--c-like); }
+.pick button[data-st="drop"], .pick button[data-st="dislike"] { color: var(--c-drop); } .pick button[data-st="plan"] { color: var(--c-plan); }
+.pick button[data-st="never"] { color: var(--c-never); } .pick button[data-st="now"] { color: var(--accent); }
+.pick button[data-st="must"] { color: var(--c-like); } .pick button[data-st="nice"] { color: var(--c-plan); }
+.pick button[aria-pressed="true"] { border-color: currentColor; font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; }
+.pick.multi button[data-st][aria-pressed="true"]::before { content: "✓ "; }
+.pick .next { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+@media (min-width: 620px) { .pick { grid-template-columns: repeat(6, 1fr); } .pick.five { grid-template-columns: repeat(5, 1fr); } .pick.seven, .pick.eight { grid-template-columns: repeat(4, 1fr); } .pick.three { grid-template-columns: repeat(3, 1fr); } .pick .next { grid-column: 1 / -1; } }
+
+.end { margin-top: 36px; padding: 16px; border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted); font-size: 14px; }
+.end b { color: var(--ink); }
+#toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<div class="top"><div class="inner">
+  <div class="toprow"><span class="brand" id="brand">Анкета вкусов</span><span class="stat"><span id="nums"></span> <span id="sync" aria-live="polite"></span></span></div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="chips" id="chips"></div>
+</div></div>
+
+<main class="wrap">
+  <section class="intro">
+    <h1 id="h1"></h1>
+    <p id="lead"></p>
+    <p>Ответы <b>сохраняются сами</b>, как только вы нажали. Можно закрыть страницу и вернуться: всё на месте. Любой вопрос можно пропустить.</p>
+    <div class="tools"><button class="link" id="onlyOpen" type="button" aria-pressed="false">Показывать только без ответа</button></div>
+    <div class="notice" id="nodb" hidden>Сейчас ответы сохраняются только в этом браузере, не на сервере. Откройте страницу по ссылке из чата с Claude, и они будут сохраняться так, чтобы он их прочитал.</div>
+  </section>
+  <div id="groups"></div>
+  <div class="end" id="end"></div>
+</main>
+<div id="toast" hidden></div>
+
+<script>
+const DATA = {"wave":{"n":7,"pageTitle":"Продолжения и фильмы ваших франшиз","brand":"Продолжения и фильмы","title":"Продолжения, фильмы и ОВА ваших франшиз","lead":"В прошлых списках мы спрашивали про первые сезоны. Здесь только то, что идёт <b>дальше<\/b> в тех франшизах, где у вас уже что-то отмечено: следующие сезоны, фильмы, ОВА и спин-оффы. Длинных списков нет: восемь коротких, у каждого в подписи видно, какие франшизы внутри.<br><br>Сначала самое вероятное: <b>«Новые сезоны и фильмы 2025–2026»<\/b> (уже вышло или идёт) и <b>«Анонсировано»<\/b> (ещё не вышло: отметьте «Отложил на потом»: в таблице бота это «в планах», и дальше бот сможет следить за выходом). Потом по темам: исэкай и фэнтези, романтика и комедия, сёнэн и экшен, спорт. Каждая строка — отдельный сезон или фильм.<br><br><b>Не смотрели: нажмите «Не смотрел» на строке<\/b>, а если весь список мимо — кнопка «Остальное — не смотрел» внизу списка. Смотрели: нажмите на строку, выберите отметки (можно несколько сразу) и «Дальше». Строка без отметки для бота значит «не знаю».","end":"<b>Закончили или остановились?<\/b> Напишите Claude в чате «ответил». Он прочитает сохранённое сам. Из отметок получится ваша коллекция для бота и список того, за выходом чего ему следить. Ничего не включается без вашего слова «выкладывай»."},"groups":[{"id":"A","t":"Аниме: продолжения, фильмы и ОВА","short":"Аниме","sub":"Названия по-русски, под ними оригинал, год и вид (ТВ, фильм, ОВА, анонс). Первые сезоны этих франшиз вы уже отмечали. Незнакомое отмечайте «Не смотрел» прямо на строке. Отметок на строке можно выбрать несколько («Бросил» и «Отложил на потом», «Смотрел» и «Понравилось»); «Не смотрел» не сочетается с отметками о просмотре, только с «Отложил на потом»."}],"questions":[],"lists":[{"id":"w7-new","g":"A","kind":"anime2","pos":"last","t":"Новые сезоны и фильмы: вышло в 2025–2026","sub":"Продолжения того, что у вас отмечено: уже вышло или идёт сейчас. Новинки отмечайте первыми, чтобы бот знал, что вы посмотрели, а что ещё ждёте.","items":[{"id":"59833","t":"Этот замечательный мир! 3: Бонусный этап","d":"Kono Subarashii Sekai ni Shukufuku wo! 3: Bonus Stage · 2025 · ОВА, 2 эп."},{"id":"61316","t":"Re:Zero. Жизнь с нуля в альтернативном мире 4","d":"Re:Zero kara Hajimeru Isekai Seikatsu 4th Season · 2026 · ТВ, 19 эп."},{"id":"54250","t":"Созданный в Бездне: Тайна пробуждения","d":"Made in Abyss: Mezameru Shinpi · 2026 · фильм"},{"id":"59708","t":"Добро пожаловать в класс превосходства 4: Второй год — Первый семестр","d":"Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 4th Season: 2-nensei-hen 1 Gakki · 2026 · ТВ, 16 эп."},{"id":"59986","t":"Необъятный океан 2","d":"Grand Blue Season 2 · 2025 · ТВ, 12 эп."},{"id":"62542","t":"Необъятный океан 3","d":"Grand Blue Season 3 · 2026 · ТВ, 12 эп."},{"id":"59192","t":"Клинок, рассекающий демонов: Бесконечный замок — Возвращение Акадзы","d":"Kimetsu no Yaiba Movie 1: Mugenjou-hen - Akaza Sairai · 2025 · фильм"},{"id":"62184","t":"Клинок, рассекающий демонов: Бесконечный замок — Урок хороших манер","d":"Kimetsu no Yaiba Movie: Mugenjou-hen Manner Eizou · 2025 · фильм"},{"id":"59193","t":"Реинкарнация безработного: История о приключениях в другом мире 3","d":"Mushoku Tensei III: Isekai Ittara Honki Dasu · 2026 · ТВ, 14 эп."},{"id":"59654","t":"Магическая битва: Пагубный талант/Таланты умирают молодыми","d":"Jujutsu Kaisen Movie: Kaigyoku/Gyokusetsu · 2025 · фильм"},{"id":"57658","t":"Магическая битва: Смертельная миграция","d":"Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen · 2026 · ТВ, 12 эп."},{"id":"61990","t":"Киберпанк: Бегущие по краю 2","d":"Cyberpunk: Edgerunners 2 · 2026 · ONA, 10 эп."},{"id":"55825","t":"Адский рай 2","d":"Jigokuraku 2nd Season · 2026 · ТВ, 12 эп."},{"id":"53065","t":"Эта фарфоровая кукла влюбилась 2","d":"Sono Bisque Doll wa Koi wo Suru Season 2 · 2025 · ТВ, 12 эп."},{"id":"58390","t":"Песнь ночных сов 2","d":"Yofukashi no Uta Season 2 · 2025 · ТВ, 12 эп."},{"id":"60058","t":"Ребёнок идола 3","d":"[Oshi no Ko] 3rd Season · 2026 · ТВ, 11 эп."},{"id":"58567","t":"Поднятие уровня в одиночку 2: Восстаньте из тени","d":"Ore dake Level Up na Ken Season 2: Arise from the Shadow · 2025 · ТВ, 13 эп."},{"id":"61897","t":"Старик из деревни становится Святым мечом 2","d":"Katainaka no Ossan, Kensei ni Naru II · 2026 · ТВ, 12 эп."},{"id":"63736","t":"Мастера Меча Онлайн: Безответная бабочка","d":"Sword Art Online: Unanswered//butterfly · 2026 · фильм"},{"id":"52807","t":"Ванпанчмен 3","d":"One Punch Man 3 · 2025 · ТВ, 12 эп."},{"id":"61967","t":"Чёрный клевер 2","d":"Black Clover 2nd Season · 2026 · ТВ, идёт сейчас"},{"id":"57907","t":"Восхождение героя щита 4","d":"Tate no Yuusha no Nariagari Season 4 · 2025 · ТВ, 12 эп."},{"id":"59971","t":"О моём перерождении в слизь: Слёзы синего моря","d":"Tensei shitara Slime Datta Ken Movie: Soukai no Namida-hen · 2026 · фильм"},{"id":"59970","t":"О моём перерождении в слизь 4","d":"Tensei shitara Slime Datta Ken 4th Season · 2026 · ТВ, 24 эп."},{"id":"57555","t":"Человек-бензопила: Резе","d":"Chainsaw Man Movie: Reze-hen · 2025 · фильм"},{"id":"54000","t":"Мир отомэ-игр — это тяжёлый мир для мобов 2","d":"Otome Game Sekai wa Mob ni Kibishii Sekai desu 2 · 2026 · ТВ, 12 эп."},{"id":"58514","t":"Монолог фармацевта 2","d":"Kusuriya no Hitorigoto 2nd Season · 2025 · ТВ, 24 эп."},{"id":"61987","t":"Монолог фармацевта 3","d":"Kusuriya no Hitorigoto 3rd Season · 2026 · ТВ, 12 эп., идёт сейчас"},{"id":"60543","t":"Дандадан 2","d":"Dandadan 2nd Season · 2025 · ТВ, 12 эп."},{"id":"60285","t":"Дни Сакамото. Часть 2","d":"Sakamoto Days Part 2 · 2025 · ТВ, 11 эп."},{"id":"62513","t":"Клеватесс 2: Король демонических зверей и легенда о ложном герое","d":"Clevatess II: Majuu no Ou to Itsuwari no Yuusha Denshou · 2026 · ТВ, 13 эп."},{"id":"52480","t":"Детектив уже мёртв 2","d":"Tantei wa Mou, Shindeiru. Season 2 · 2026 · ТВ, 13 эп., идёт сейчас"},{"id":"59402","t":"Сведённые кукушкой 2","d":"Kakkou no Iinazuke Season 2 · 2025 · ТВ, 12 эп."},{"id":"59978","t":"Провожающая в последний путь Фрирен 2","d":"Sousou no Frieren 2nd Season · 2026 · ТВ, 10 эп."}]},{"id":"w7-anons","g":"A","kind":"anime2","pos":"last","t":"Анонсировано: ждём выхода","sub":"Объявлено, но ещё не вышло: даты бывают плавающими. Если вам это интересно, отметьте «Отложил на потом»: в таблице бота это «в планах», и дальше бот сможет следить за выходом.","items":[{"id":"54687","t":"Боруто: Новое поколение Наруто. Часть 2","d":"Boruto: Naruto Next Generations Part 2 · ТВ, анонс"},{"id":"58967","t":"Волейбол!! Против Маленького Гиганта","d":"Haikyuu!! Movie: vs. Chiisana Kyojin · 2027 · фильм, анонс"},{"id":"63442","t":"Может, я встречу тебя в подземелье? 6","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka 6th Season · ТВ, анонс"},{"id":"61973","t":"Врата 2: Там бьются наши воины в их море","d":"Gate Season 2: Jieitai Kanoumi nite, Kaku Tatakaeri · 2027 · ТВ, анонс"},{"id":"61203","t":"Этот замечательный мир! 4","d":"Kono Subarashii Sekai ni Shukufuku wo! 4 · 2027 · ТВ, анонс"},{"id":"65450","t":"Re:Zero. Жизнь с нуля в альтернативном мире 5","d":"Re:Zero kara Hajimeru Isekai Seikatsu 5th Season · ТВ, анонс"},{"id":"65248","t":"Созданный в бездне: Тайна пробуждения. Часть 2","d":"Made in Abyss: Mezameru Shinpi Part 2 · фильм, анонс"},{"id":"64463","t":"Добро пожаловать в класс превосходства 5: Второй год — Второй семестр","d":"Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 5th Season: 2-nensei-hen 2 Gakki - Zenhan · 2027 · ТВ, анонс"},{"id":"65037","t":"Необъятный океан 4","d":"Grand Blue Season 4 · ТВ, анонс"},{"id":"62547","t":"Клинок, рассекающий демонов: Бесконечный замок 3","d":"Kimetsu no Yaiba Movie 3: Mugenjou-hen · фильм, анонс"},{"id":"62546","t":"Клинок, рассекающий демонов: Бесконечный замок 2","d":"Kimetsu no Yaiba Movie 2: Mugenjou-hen · фильм, анонс"},{"id":"64105","t":"Пять невест OVA","d":"5-toubun no Hanayome OVA · ОВА, анонс"},{"id":"64104","t":"Пять невест: Весна, лето, осень, зима","d":"5-toubun no Hanayome: [Shunkashuutou] · ТВ, анонс"},{"id":"65077","t":"Реинкарнация безработного: История о приключениях в другом мире 3. Часть 2","d":"Mushoku Tensei III: Isekai Ittara Honki Dasu Part 2 · 2027 · ТВ, анонс"},{"id":"63824","t":"Магическая битва: Смертельная миграция. Часть 2","d":"Jujutsu Kaisen: Shimetsu Kaiyuu - Kouhen · ТВ, анонс"},{"id":"62589","t":"Синяя тюрьма: Блю Лок — Лига неоэгоистов","d":"Blue Lock: Neo Egoist League · ТВ, анонс"},{"id":"64516","t":"Ателье колдовских колпаков 2","d":"Tongari Boushi no Atelier 2nd Season · ТВ, анонс"},{"id":"63794","t":"Ребёнок идола 4","d":"[Oshi no Ko] 4th Season · ТВ, анонс"},{"id":"64546","t":"Поднятие уровня в одиночку: За гранью системы","d":"Ore dake Level Up na Ken: Beyond the System · фильм, анонс"},{"id":"63820","t":"Приговорённый быть героем: Тюремные записи девять тысяч четвёртого штрафного отряда…","d":"Yuusha-kei ni Shosu: Choubatsu Yuusha 9004-tai Keimu Kiroku 2nd Season · ТВ, анонс"},{"id":"65047","t":"Старик из деревни становится Святым мечом 3","d":"Katainaka no Ossan, Kensei ni Naru 3rd Season · ТВ, анонс"},{"id":"64441","t":"Канан до чёртиков проста 2","d":"Kanan-sama wa Akumade Choroi: 2 Easy · 2027 · ТВ, анонс"},{"id":"53529","t":"Мастера Меча Онлайн: Область целостности","d":"Sword Art Online Movie: Integral Domain · 2028 · фильм, анонс"},{"id":"63193","t":"Ванпанчмен 3. Часть 2","d":"One Punch Man 3 Part 2 · 2027 · ТВ, 13 эп., анонс"},{"id":"62564","t":"Восхождение героя щита 5","d":"Tate no Yuusha no Nariagari Season 5 · 2027 · ТВ, анонс"},{"id":"65070","t":"О моём перерождении в слизь: Месть Клеймана","d":"Tensei shitara Slime Datta Ken: Clayman Revenge · 2027 · ТВ, анонс"},{"id":"63129","t":"О моём перерождении в слизь 4. Часть 2","d":"Tensei shitara Slime Datta Ken 4th Season Part 2 · 2027 · ТВ, анонс"},{"id":"57584","t":"Восхождение в тени! Реверберация","d":"Kage no Jitsuryokusha ni Naritakute! Movie: Zankyou-hen · 2027 · фильм, анонс"},{"id":"59068","t":"Подземелье вкусностей 2","d":"Dungeon Meshi Season 2 · 2027 · ТВ, анонс"},{"id":"62844","t":"Монолог фармацевта: Сокровище покойной наложницы","d":"Kusuriya no Hitorigoto Movie: Bouhi no Hihou · 2026 · фильм, анонс"},{"id":"62841","t":"Монолог фармацевта 3. Часть 2","d":"Kusuriya no Hitorigoto 3rd Season Part 2 · 2027 · ТВ, 12 эп., анонс"},{"id":"62516","t":"Дандадан 3","d":"Dandadan 3rd Season · 2027 · ТВ, анонс"},{"id":"61398","t":"Слишком много проигравших героинь! 2","d":"Make Heroine ga Oosugiru! 2nd Season · ТВ, анонс"},{"id":"63139","t":"Дни Сакамото 2","d":"Sakamoto Days 2nd Season · 2027 · ТВ, анонс"},{"id":"65508","t":"Какой сейчас Тамон?! 2","d":"Tamon-kun Ima Docchi!? 2nd Season · ТВ, анонс"},{"id":"63822","t":"Я получил читерские способности в другом мире и стал экстраординарным в реальном мире…","d":"Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru: Level Up wa… · 2027 · ТВ, анонс"},{"id":"63816","t":"Провожающая в последний путь Фрирен: Золотая земля","d":"Sousou no Frieren: Ougonkyou-hen · 2027 · ТВ, анонс"},{"id":"63147","t":"Гатиакута 2","d":"Gachiakuta 2nd Season · ТВ, анонс"},{"id":"64266","t":"Первородный грех Такопи: Спасибо, увидимся завтра","d":"Takopii no Genzai Movie: Arigatou, Mata Ashita · 2026 · фильм, анонс"}]},{"id":"w7-isekai-1","g":"A","kind":"anime2","pos":"last","t":"Исэкай и фэнтези: Бездомный бог, Данмачи, Врата и ещё","sub":"Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Бездомный бог; Данмачи; Врата; Коносуба; Re:Zero; Реинкарнация безработного.","items":[{"id":"20767","t":"Бездомный бог OAD","d":"Noragami OVA · 2014 · ОВА, 2 эп."},{"id":"30503","t":"Бездомный бог: Арагото","d":"Noragami Aragoto · 2015 · ТВ, 13 эп."},{"id":"30885","t":"Бездомный бог: Арагото OAD","d":"Noragami Aragoto OVA · 2015 · ОВА, 2 эп."},{"id":"32801","t":"Может, я встречу тебя в подземелье? OVA","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka OVA · 2016 · ОВА"},{"id":"32887","t":"Может, я встречу тебя в подземелье? Меч Оратории","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka Gaiden: Sword Oratoria · 2017 · ТВ, 12 эп."},{"id":"37348","t":"Может, я встречу тебя в подземелье? Стрела Ориона","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka Movie: Orion no Ya · 2019 · фильм"},{"id":"37347","t":"Может, я встречу тебя в подземелье? 2","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka II · 2019 · ТВ, 12 эп."},{"id":"40454","t":"Может, я встречу тебя в подземелье? 3","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III · 2020 · ТВ, 12 эп."},{"id":"44983","t":"Может, я встречу тебя в подземелье? 3 OVA","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III OVA · 2021 · ОВА"},{"id":"47164","t":"Может, я встречу тебя в подземелье? 4","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka IV: Shin Shou - Meikyuu-hen · 2022 · ТВ, 11 эп."},{"id":"53111","t":"Может, я встречу тебя в подземелье? 4. Часть 2","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka IV: Shin Shou - Yakusai-hen · 2023 · ТВ, 11 эп."},{"id":"57066","t":"Может, я встречу тебя в подземелье? 5","d":"Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka V: Houjou no Megami-hen · 2024 · ТВ, 15 эп."},{"id":"31637","t":"Врата: Там бьются наши воины — Огнедышащие драконы","d":"Gate: Jieitai Kanochi nite, Kaku Tatakaeri Part 2 · 2016 · ТВ, 12 эп."},{"id":"32380","t":"Этот замечательный мир! Этот замечательный ошейник!","d":"Kono Subarashii Sekai ni Shukufuku wo!: Kono Subarashii Choker ni Shukufuku wo! · 2016 · ОВА"},{"id":"32937","t":"Этот замечательный мир! 2","d":"Kono Subarashii Sekai ni Shukufuku wo! 2 · 2017 · ТВ, 10 эп."},{"id":"34626","t":"Этот замечательный мир! 2: Благословение этому замечательному искусству!","d":"Kono Subarashii Sekai ni Shukufuku wo! 2: Kono Subarashii Geijutsu ni Shukufuku wo! · 2017 · ОВА"},{"id":"38040","t":"Этот замечательный мир! Багровая легенда","d":"Kono Subarashii Sekai ni Shukufuku wo! Movie: Kurenai Densetsu · 2019 · фильм"},{"id":"51958","t":"Одаривая этот замечательный мир взрывами!","d":"Kono Subarashii Sekai ni Bakuen wo! · 2023 · ТВ, 12 эп."},{"id":"49458","t":"Этот замечательный мир! 3","d":"Kono Subarashii Sekai ni Shukufuku wo! 3 · 2024 · ТВ, 11 эп."},{"id":"39921","t":"Re:Zero. Жизнь с нуля в альтернативном мире: Снежные воспоминания — Обучающий фильм","d":"Re:Zero kara Hajimeru Isekai Seikatsu - Memory Snow - Manner Movie · 2018 · фильм"},{"id":"36286","t":"Re:Zero. Жизнь с нуля в альтернативном мире: Снежные воспоминания","d":"Re:Zero kara Hajimeru Isekai Seikatsu - Memory Snow · 2018 · фильм"},{"id":"41590","t":"Re:Zero. Жизнь с нуля в альтернативном мире: Замороженные узы — Урок хороших манер","d":"Re:Zero kara Hajimeru Isekai Seikatsu - Hyouketsu no Kizuna - Manner Movie · 2019 · фильм"},{"id":"38414","t":"Re:Zero. Жизнь с нуля в альтернативном мире: Замороженные узы","d":"Re:Zero kara Hajimeru Isekai Seikatsu - Hyouketsu no Kizuna · 2019 · фильм"},{"id":"39587","t":"Re:Zero. Жизнь с нуля в альтернативном мире 2","d":"Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season · 2020 · ТВ, 13 эп."},{"id":"42203","t":"Re:Zero. Жизнь с нуля в альтернативном мире 2. Часть 2","d":"Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season Part 2 · 2021 · ТВ, 12 эп."},{"id":"54857","t":"Re:Zero. Жизнь с нуля в альтернативном мире 3","d":"Re:Zero kara Hajimeru Isekai Seikatsu 3rd Season · 2024 · ТВ, 16 эп."},{"id":"45576","t":"Реинкарнация безработного: История о приключениях в другом мире. Часть 2","d":"Mushoku Tensei: Isekai Ittara Honki Dasu Part 2 · 2021 · ТВ, 12 эп."},{"id":"50360","t":"Реинкарнация безработного: История о приключениях в другом мире. Эрис — убийца гоблинов","d":"Mushoku Tensei: Isekai Ittara Honki Dasu - Eris no Goblin Toubatsu · 2022 · спецвыпуск"},{"id":"51179","t":"Реинкарнация безработного: История о приключениях в другом мире 2","d":"Mushoku Tensei II: Isekai Ittara Honki Dasu · 2023 · ТВ, 12 эп."},{"id":"55888","t":"Реинкарнация безработного: История о приключениях в другом мире 2. Часть 2","d":"Mushoku Tensei II: Isekai Ittara Honki Dasu Part 2 · 2024 · ТВ, 12 эп."}]},{"id":"w7-isekai-2","g":"A","kind":"anime2","pos":"last","t":"Исэкай и фэнтези: Мастера Меча Онлайн, Повелитель тьмы, Нет игры и ещё","sub":"Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Мастера Меча Онлайн; Повелитель тьмы; Нет игры; Вайолет Эвергарден; Безумный азарт; В другом мире со смартфоном; Герой щита; Слизь; Не люблю боль; Меня выгнали из гильдии героев; Восхождение в тени; Кафе из другого мира; Провожающая в последний путь Ф.","items":[{"id":"21881","t":"Мастера Меча Онлайн II","d":"Sword Art Online II · 2014 · ТВ, 24 эп."},{"id":"31765","t":"Мастера Меча Онлайн: Порядковый ранг","d":"Sword Art Online Movie: Ordinal Scale · 2017 · фильм"},{"id":"36475","t":"Мастера Меча Онлайн: Альтернативная «Призрачная пуля»","d":"Sword Art Online Alternative: Gun Gale Online · 2018 · ТВ, 12 эп."},{"id":"36474","t":"Мастера Меча Онлайн: Алисизация","d":"Sword Art Online: Alicization · 2018 · ТВ, 24 эп."},{"id":"39597","t":"Мастера Меча Онлайн: Алисизация — Война в Подмирье","d":"Sword Art Online: Alicization - War of Underworld · 2019 · ТВ, 12 эп."},{"id":"40540","t":"Мастера Меча Онлайн: Алисизация — Война в Подмирье 2","d":"Sword Art Online: Alicization - War of Underworld 2nd Season · 2020 · ТВ, 11 эп."},{"id":"42916","t":"Мастера Меча Онлайн: Прогрессив — Ария в беззвёздной ночи","d":"Sword Art Online: Progressive Movie - Hoshi Naki Yoru no Aria · 2021 · фильм"},{"id":"50275","t":"Мастера Меча Онлайн: Прогрессив — Скерцо глубокой ночи","d":"Sword Art Online: Progressive Movie - Kuraki Yuuyami no Scherzo · 2022 · фильм"},{"id":"53588","t":"Мастера Меча Онлайн: Полное погружение","d":"Sword Art Online: Full Dive - Opening Eizou · 2022 · фильм"},{"id":"55994","t":"Мастера Меча Онлайн: Альтернативная «Призрачная пуля» 2","d":"Sword Art Online Alternative: Gun Gale Online II · 2024 · ТВ, 12 эп."},{"id":"48413","t":"Повелитель тьмы на подработке!!","d":"Hataraku Maou-sama!! · 2022 · ТВ, 12 эп."},{"id":"53200","t":"Повелитель тьмы на подработке!! 2","d":"Hataraku Maou-sama!! 2nd Season · 2023 · ТВ, 12 эп."},{"id":"37402","t":"Нет игры — нет жизни: Начало — Урок хороших манер","d":"No Game No Life: Zero - Manner Movie · 2017 · фильм"},{"id":"33674","t":"Нет игры — нет жизни: Начало","d":"No Game No Life: Zero · 2017 · фильм"},{"id":"37095","t":"Вайолет Эвергарден: День, когда ты поймёшь, что я люблю тебя, обязательно наступит","d":"Violet Evergarden: Kitto \"Ai\" wo Shiru Hi ga Kuru no Darou · 2018 · спецвыпуск"},{"id":"39741","t":"Вайолет Эвергарден: Вечность и призрак пера","d":"Violet Evergarden Gaiden: Eien to Jidou Shuki Ningyou · 2019 · фильм"},{"id":"53672","t":"Вайолет Эвергарден: Воспоминания","d":"Violet Evergarden: Recollections · 2021 · ТВ-спешл"},{"id":"50339","t":"Безумный азарт: Близнецы","d":"Kakegurui Twin · 2022 · ONA, 6 эп."},{"id":"51632","t":"В другом мире со смартфоном 2","d":"Isekai wa Smartphone to Tomo ni. 2 · 2023 · ТВ, 12 эп."},{"id":"40356","t":"Восхождение героя щита 2","d":"Tate no Yuusha no Nariagari Season 2 · 2022 · ТВ, 13 эп."},{"id":"40357","t":"Восхождение героя щита 3","d":"Tate no Yuusha no Nariagari Season 3 · 2023 · ТВ, 12 эп."},{"id":"38793","t":"О моём перерождении в слизь OVA","d":"Tensei shitara Slime Datta Ken OVA · 2019 · ОВА, 5 эп."},{"id":"39551","t":"О моём перерождении в слизь 2","d":"Tensei shitara Slime Datta Ken 2nd Season · 2021 · ТВ, 12 эп."},{"id":"41488","t":"О моём перерождении в слизь: Дневник слизи-попаданца","d":"Tensura Nikki: Tensei shitara Slime Datta Ken · 2021 · ТВ, 12 эп."},{"id":"41487","t":"О моём перерождении в слизь 2. Часть 2","d":"Tensei shitara Slime Datta Ken 2nd Season Part 2 · 2021 · ТВ, 12 эп."},{"id":"49877","t":"О моём перерождении в слизь: Алые узы","d":"Tensei shitara Slime Datta Ken Movie: Guren no Kizuna-hen · 2022 · фильм"},{"id":"54565","t":"О моём перерождении в слизь: Мечта Колеуса","d":"Tensei shitara Slime Datta Ken: Coleus no Yume · 2023 · ONA, 3 эп."},{"id":"53580","t":"О моём перерождении в слизь 3","d":"Tensei shitara Slime Datta Ken 3rd Season · 2024 · ТВ, 24 эп."},{"id":"41514","t":"Не люблю боль, поэтому собираюсь вложить всё в защиту 2","d":"Itai no wa Iya nanode Bougyoryoku ni Kyokufuri Shitai to Omoimasu. 2 · 2023 · ТВ, 12 эп."},{"id":"53488","t":"Меня выгнали из гильдии героев, потому что я был плохим компаньоном, поэтому я решил…","d":"Shin no Nakama ja Nai to Yuusha no Party wo Oidasareta node, Henkyou de Slow Life suru… · 2024 · ТВ, 12 эп."},{"id":"54595","t":"Восхождение в тени! 2","d":"Kage no Jitsuryokusha ni Naritakute! 2nd Season · 2023 · ТВ, 12 эп."},{"id":"48804","t":"Кафе из другого мира 2","d":"Isekai Shokudou 2 · 2021 · ТВ, 12 эп."},{"id":"56885","t":"Провожающая в последний путь Фрирен: Магия ●●","d":"Sousou no Frieren: ●● no Mahou · 2023 · ONA, 24 эп."}]},{"id":"w7-romcom-1","g":"A","kind":"anime2","pos":"last","t":"Романтика и комедия: Как воспитать героиню, Класс превосходства, Пять невест и ещё","sub":"Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Как воспитать героиню; Класс превосходства; Пять невест; Влюблённые учёные и научное до; Удзаки хочет тусоваться; Дневник будущего; Чудовище за соседней партой; Чудачества любви; Не моя вина; Помолвлена с незнакомцем; Школа-тюрьма; Повседневная жизнь с девушкой-; Месть Масамунэ; Так сложно любить отаку; Не издевайся; Хоримия; Случайное такси; У Коми проблемы с общением; Ну не может моя сестрёнка быть; Полюбишь ли ты извращенку; Ми-ми-ми-мишка; Мои девушки.","items":[{"id":"30727","t":"Как воспитать героиню из обычной девушки 2","d":"Saenai Heroine no Sodatekata ♭ · 2017 · ТВ, 11 эп."},{"id":"36885","t":"Как воспитать героиню из обычной девушки: Финал","d":"Saenai Heroine no Sodatekata Fine · 2019 · фильм"},{"id":"51096","t":"Добро пожаловать в класс превосходства 2","d":"Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 2nd Season · 2022 · ТВ, 13 эп."},{"id":"51180","t":"Добро пожаловать в класс превосходства 3","d":"Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 3rd Season · 2024 · ТВ, 13 эп."},{"id":"39783","t":"Пять невест 2","d":"5-toubun no Hanayome ∬ · 2021 · ТВ, 12 эп."},{"id":"48548","t":"Пять невест. Фильм","d":"5-toubun no Hanayome Movie · 2022 · фильм"},{"id":"43470","t":"Влюблённые учёные и научное доказательство любви 2","d":"Rikei ga Koi ni Ochita no de Shoumei shitemita. Heart · 2022 · ТВ, 12 эп."},{"id":"41226","t":"Удзаки хочет тусоваться!","d":"Uzaki-chan wa Asobitai! · 2020 · ТВ, 12 эп."},{"id":"8460","t":"Дневник будущего OVA","d":"Mirai Nikki · 2010 · ОВА"},{"id":"16762","t":"Дневник будущего: Повторный набор","d":"Mirai Nikki: Redial · 2013 · ОВА"},{"id":"16866","t":"Чудовище за соседней партой OVA","d":"Tonari no Kaibutsu-kun: Tonari no Gokudou-kun · 2013 · ОВА"},{"id":"15687","t":"Чудачества любви не помеха! Lite","d":"Chuunibyou demo Koi ga Shitai! Lite · 2012 · ONA, 6 эп."},{"id":"19021","t":"Чудачества любви не помеха! Реинкарнация Рикки Таканаси","d":"Takanashi Rikka Kai: Chuunibyou demo Koi ga Shitai! Movie · 2013 · фильм"},{"id":"21797","t":"Чудачества любви не помеха! 2 Lite","d":"Chuunibyou demo Koi ga Shitai! Ren Lite · 2013 · ONA, 6 эп."},{"id":"18671","t":"Чудачества любви не помеха! 2","d":"Chuunibyou demo Koi ga Shitai! Ren · 2014 · ТВ, 12 эп."},{"id":"37967","t":"Чудачества любви не помеха! Положись на меня — «Фотосессия Котацу»","d":"Chuunibyou demo Koi ga Shitai! Movie: Take On Me - Weekly Short Movie \"Kotatsu DE Photo… · 2018 · фильм"},{"id":"35608","t":"Чудачества любви не помеха! Положись на меня","d":"Chuunibyou demo Koi ga Shitai! Movie: Take On Me · 2018 · фильм"},{"id":"20449","t":"Не моя вина, что я не популярна! Эпизод 13","d":"Watashi ga Motenai no wa Dou Kangaetemo Omaera ga Warui!: Motenaishi, Nazomeite Miru · 2014 · ОВА"},{"id":"23227","t":"Помолвлена с незнакомцем OVA","d":"Mikakunin de Shinkoukei: Kamoniku tte Midori-ppoi Aji ga Suru no ne. · 2014 · ОВА"},{"id":"32485","t":"Школа-тюрьма: Мастерское скольжение","d":"Prison School: Mad Wax · 2016 · ОВА"},{"id":"32698","t":"Повседневная жизнь с девушкой-монстром OVA","d":"Monster Musume no Iru Nichijou OVA · 2016 · ОВА, 2 эп."},{"id":"51498","t":"Месть Масамунэ! R","d":"Masamune-kun no Revenge R · 2023 · ТВ, 12 эп."},{"id":"38349","t":"Так сложно любить отаку OVA","d":"Wotaku ni Koi wa Muzukashii OVA · 2019 · ОВА, 3 эп."},{"id":"50197","t":"Не издевайся, Нагаторо: Вторая атака","d":"Ijiranaide, Nagatoro-san 2nd Attack · 2023 · ТВ, 12 эп."},{"id":"14753","t":"Хори-сан и Миямура-кун","d":"Hori-san to Miyamura-kun · 2012 · ОВА, 6 эп."},{"id":"54856","t":"Хоримия: Кусочек","d":"Horimiya: Piece · 2023 · ТВ, 13 эп."},{"id":"50653","t":"Случайное такси: В лесу","d":"Odd Taxi Movie: In the Woods · 2022 · фильм"},{"id":"50631","t":"У Коми проблемы с общением 2","d":"Komi-san wa, Comyushou desu. 2nd Season · 2022 · ТВ, 12 эп."},{"id":"8769","t":"Ну не может моя сестрёнка быть такой милой","d":"Ore no Imouto ga Konnani Kawaii Wake ga Nai · 2010 · ТВ, 12 эп."},{"id":"49871","t":"Полюбил извращенку","d":"Hensuki▽ · 2019 · ТВ, 12 эп."},{"id":"45486","t":"Ми-ми-ми-мишка 2","d":"Kuma Kuma Kuma Bear Punch! · 2023 · ТВ, 12 эп."},{"id":"53040","t":"Мои девушки 2","d":"Kanojo mo Kanojo Season 2 · 2023 · ТВ, 12 эп."}]},{"id":"w7-action-1","g":"A","kind":"anime2","pos":"last","t":"Сёнэн и экшен: Наруто, Созданный в Бездне, Клинок и ещё","sub":"Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Наруто; Созданный в Бездне; Клинок; Магическая битва; Ребёнок идола; Поднятие уровня в одиночку; Тетрадь смерти.","items":[{"id":"442","t":"Наруто 1: Книга искусств ниндзя Снежной принцессы","d":"Naruto Movie 1: Dai Katsugeki!! Yuki Hime Ninpouchou Dattebayo! · 2004 · фильм"},{"id":"936","t":"Наруто 2: Большое столкновение! Призрачные руины в глубине земли","d":"Naruto Movie 2: Dai Gekitotsu! Maboroshi no Chiteiiseki Dattebayo! · 2005 · фильм"},{"id":"2144","t":"Наруто 3: Грандиозный переполох! Бунт зверей на острове Миказуки!","d":"Naruto Movie 3: Dai Koufun! Mikazuki-jima no Animal Panic Dattebayo! · 2006 · фильм"},{"id":"2472","t":"Наруто: Ураганные хроники 1 — Адепты Тёмного царства","d":"Naruto: Shippuuden Movie 1 · 2007 · фильм"},{"id":"4437","t":"Наруто: Ураганные хроники 2 — Связи","d":"Naruto: Shippuuden Movie 2 - Kizuna · 2008 · фильм"},{"id":"6325","t":"Наруто: Ураганные хроники 3 — Наследники воли огня","d":"Naruto: Shippuuden Movie 3 - Hi no Ishi wo Tsugu Mono · 2009 · фильм"},{"id":"10659","t":"Наруто: Джин и три желания!","d":"Naruto Soyokazeden Movie: Naruto to Mashin to Mitsu no Onegai Dattebayo!! · 2010 · фильм"},{"id":"8246","t":"Наруто: Ураганные хроники 4 — Затерянная башня","d":"Naruto: Shippuuden Movie 4 - The Lost Tower · 2010 · фильм"},{"id":"10686","t":"Наруто: Пылающий экзамен на тюнина! Наруто против Конохамару!","d":"Naruto: Honoo no Chuunin Shiken! Naruto vs. Konohamaru!! · 2011 · фильм"},{"id":"10589","t":"Наруто: Ураганные хроники 5 — Кровавая тюрьма","d":"Naruto: Shippuuden Movie 5 - Blood Prison · 2011 · фильм"},{"id":"12979","t":"Наруто: Весна юности Рока Ли","d":"Naruto SD: Rock Lee no Seishun Full-Power Ninden · 2012 · ТВ, 51 эп."},{"id":"13667","t":"Наруто: Ураганные хроники 6 — Путь ниндзя","d":"Naruto: Shippuuden Movie 6 - Road to Ninja · 2012 · фильм"},{"id":"16870","t":"Наруто: Последний фильм","d":"The Last: Naruto the Movie · 2014 · фильм"},{"id":"28755","t":"Боруто","d":"Boruto: Naruto the Movie · 2015 · фильм"},{"id":"34566","t":"Боруто: Новое поколение Наруто","d":"Boruto: Naruto Next Generations · 2017 · ТВ, 293 эп."},{"id":"37514","t":"Созданный в Бездне: Начало путешествия","d":"Made in Abyss Movie 1: Tabidachi no Yoake · 2019 · фильм"},{"id":"37515","t":"Созданный в Бездне: Блуждающие сумерки","d":"Made in Abyss Movie 2: Hourou Suru Tasogare · 2019 · фильм"},{"id":"40897","t":"Повседневная жизнь Марулк","d":"Marulk-chan no Nichijou · 2020 · фильм"},{"id":"41084","t":"Созданный в Бездне: Солнце, вспыхнувшее в Золотом городе","d":"Made in Abyss: Retsujitsu no Ougonkyou · 2022 · ТВ, 12 эп."},{"id":"49926","t":"Клинок, рассекающий демонов: Бесконечный поезд","d":"Kimetsu no Yaiba: Mugen Ressha-hen · 2021 · ТВ, 7 эп."},{"id":"47778","t":"Клинок, рассекающий демонов: Квартал красных фонарей","d":"Kimetsu no Yaiba: Yuukaku-hen · 2021 · ТВ, 11 эп."},{"id":"51019","t":"Клинок, рассекающий демонов: Деревня кузнецов","d":"Kimetsu no Yaiba: Katanakaji no Sato-hen · 2023 · ТВ, 11 эп."},{"id":"55701","t":"Клинок, рассекающий демонов: Тренировка столпов","d":"Kimetsu no Yaiba: Hashira Geiko-hen · 2024 · ТВ, 8 эп."},{"id":"51009","t":"Магическая битва 2","d":"Jujutsu Kaisen 2nd Season · 2023 · ТВ, 23 эп."},{"id":"55791","t":"Ребёнок идола 2","d":"[Oshi no Ko] 2nd Season · 2024 · ТВ, 13 эп."},{"id":"59841","t":"Поднятие уровня в одиночку: Повторное пробуждение","d":"Ore dake Level Up na Ken: ReAwakening · 2024 · фильм"},{"id":"2994","t":"Тетрадь смерти: Перезапись","d":"Death Note: Rewrite · 2007 · ТВ-спешл"}]},{"id":"w7-action-2","g":"A","kind":"anime2","pos":"last","t":"Сёнэн и экшен: Токийский гуль, Семь смертных грехов, Повар-боец Сома и ещё","sub":"Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Токийский гуль; Семь смертных грехов; Повар-боец Сома; Ванпанчмен; Чёрный клевер.","items":[{"id":"27899","t":"Токийский гуль √A","d":"Tokyo Ghoul √A · 2015 · ТВ, 12 эп."},{"id":"30458","t":"Токийский гуль: «Джек»","d":"Tokyo Ghoul: \"Jack\" · 2015 · ОВА"},{"id":"31297","t":"Токийский гуль: «Пинто»","d":"Tokyo Ghoul: \"Pinto\" · 2015 · ОВА"},{"id":"36511","t":"Токийский гуль: Перерождение","d":"Tokyo Ghoul:re · 2018 · ТВ, 12 эп."},{"id":"37799","t":"Токийский гуль: Перерождение 2","d":"Tokyo Ghoul:re 2nd Season · 2018 · ТВ, 12 эп."},{"id":"30347","t":"Семь смертных грехов OVA","d":"Nanatsu no Taizai OVA · 2015 · ОВА, 2 эп."},{"id":"31722","t":"Семь смертных грехов: Знамение священной войны","d":"Nanatsu no Taizai: Seisen no Shirushi · 2016 · ТВ, 4 эп."},{"id":"34577","t":"Семь смертных грехов: Возрождение заповедей","d":"Nanatsu no Taizai: Imashime no Fukkatsu · 2018 · ТВ, 24 эп."},{"id":"35946","t":"Семь смертных грехов: Узники небес","d":"Nanatsu no Taizai Movie 1: Tenkuu no Torawarebito · 2018 · фильм"},{"id":"38198","t":"Семь смертных грехов: Забавы героев","d":"Nanatsu no Taizai: Eiyuu-tachi wa Hashagu · 2018 · ОВА"},{"id":"39701","t":"Семь смертных грехов: Гнев богов","d":"Nanatsu no Taizai: Kamigami no Gekirin · 2019 · ТВ, 24 эп."},{"id":"41491","t":"Семь смертных грехов: Яростное правосудие","d":"Nanatsu no Taizai: Funnu no Shinpan · 2021 · ТВ, 24 эп."},{"id":"46420","t":"Семь смертных грехов: Проклятые светом","d":"Nanatsu no Taizai Movie 2: Hikari ni Norowareshi Mono-tachi · 2021 · фильм"},{"id":"51794","t":"Семь смертных грехов: Четыре всадника Апокалипсиса","d":"Nanatsu no Taizai: Mokushiroku no Yonkishi · 2023 · ТВ, 24 эп."},{"id":"58511","t":"Семь смертных грехов: Четыре всадника Апокалипсиса 2","d":"Nanatsu no Taizai: Mokushiroku no Yonkishi 2nd Season · 2024 · ТВ, 12 эп."},{"id":"31327","t":"Повар-боец Сома OVA","d":"Shokugeki no Souma OVA · 2016 · ОВА, 2 эп."},{"id":"32282","t":"Повар-боец Сома: Второе блюдо","d":"Shokugeki no Souma: Ni no Sara · 2016 · ТВ, 13 эп."},{"id":"34480","t":"Повар-боец Сома: Второе блюдо OVA","d":"Shokugeki no Souma: Ni no Sara OVA · 2017 · ОВА, 2 эп."},{"id":"35788","t":"Повар-боец Сома: Третье блюдо","d":"Shokugeki no Souma: San no Sara · 2017 · ТВ, 12 эп."},{"id":"36949","t":"Повар-боец Сома: Третье блюдо — Часть II","d":"Shokugeki no Souma: San no Sara - Tootsuki Ressha-hen · 2018 · ТВ, 12 эп."},{"id":"36962","t":"Повар-боец Сома: Третье блюдо — Часть II OVA","d":"Shokugeki no Souma: San no Sara - Kyokuseiryou no Erina · 2018 · ОВА"},{"id":"39940","t":"Повар-боец Сома: Четвёртое блюдо","d":"Shokugeki no Souma: Shin no Sara · 2019 · ТВ, 12 эп."},{"id":"40902","t":"Повар-боец Сома: Пятое блюдо","d":"Shokugeki no Souma: Gou no Sara · 2020 · ТВ, 13 эп."},{"id":"31704","t":"Ванпанчмен: Путь к становлению героем","d":"One Punch Man: Road to Hero · 2015 · ОВА"},{"id":"34134","t":"Ванпанчмен 2","d":"One Punch Man 2nd Season · 2019 · ТВ, 12 эп."},{"id":"48585","t":"Чёрный клевер: Меч короля магов","d":"Black Clover: Mahou Tei no Ken · 2023 · фильм"}]},{"id":"w7-sport-1","g":"A","kind":"anime2","pos":"last","t":"Спорт: Волейбол, Блю Лок, Куроко и ещё","sub":"Остальные сезоны, фильмы и ОВА франшиз, где у вас уже что-то отмечено. Во франшизе по порядку выхода: Волейбол; Блю Лок; Куроко; Юри на льду.","items":[{"id":"25303","t":"Волейбол!! Прибытие Льва Хайбы","d":"Haikyuu!! Lev Genzan! · 2015 · ОВА"},{"id":"29755","t":"Волейбол!! Начало и конец","d":"Haikyuu!! Movie 1: Owari to Hajimari · 2015 · фильм"},{"id":"30364","t":"Волейбол!! Победители и проигравшие","d":"Haikyuu!! Movie 2: Shousha to Haisha · 2015 · фильм"},{"id":"28891","t":"Волейбол!! 2","d":"Haikyuu!! Second Season · 2015 · ТВ, 25 эп."},{"id":"35806","t":"Волейбол против «Неудачников»!!","d":"Haikyuu!! vs. \"Akaten\" · 2016 · ОВА"},{"id":"32935","t":"Волейбол!! 3","d":"Haikyuu!! Karasuno Koukou vs. Shiratorizawa Gakuen Koukou · 2016 · ТВ, 10 эп."},{"id":"35321","t":"Волейбол!! 3 OVA","d":"Haikyuu!! Tokushuu! Haru-kou Volley ni Kaketa Seishun · 2017 · ОВА"},{"id":"35110","t":"Волейбол!! Гений и чувство","d":"Haikyuu!! Movie 3: Sainou to Sense · 2017 · фильм"},{"id":"35111","t":"Волейбол!! Битва концепций","d":"Haikyuu!! Movie 4: Concept no Tatakai · 2017 · фильм"},{"id":"38883","t":"Волейбол!! К вершине","d":"Haikyuu!! To the Top · 2020 · ТВ, 13 эп."},{"id":"40262","t":"Волейбол!! Земля против воздуха","d":"Haikyuu!! Riku vs. Kuu · 2020 · ОВА, 2 эп."},{"id":"40372","t":"Волейбол!! Кукольный театр","d":"Haikyuu!! (OVA) · 2020 · ОВА, 10 эп."},{"id":"40776","t":"Волейбол!! К вершине 2","d":"Haikyuu!! To the Top Part 2 · 2020 · ТВ, 12 эп."},{"id":"52742","t":"Волейбол!! Решающая игра на свалке","d":"Haikyuu!! Movie: Gomisuteba no Kessen · 2024 · фильм"},{"id":"60076","t":"Синяя тюрьма: Блю Лок — Эпизод с Наги. Дополнительное время!","d":"Blue Lock: Episode Nagi - Additional Time! · 2024 · фильм"},{"id":"54866","t":"Синяя тюрьма: Блю Лок — Эпизод с Наги","d":"Blue Lock: Episode Nagi · 2024 · фильм"},{"id":"54865","t":"Синяя тюрьма: Блю Лок против юношеской сборной Японии","d":"Blue Lock vs. U-20 Japan · 2024 · ТВ, 14 эп."},{"id":"16916","t":"Баскетбол Куроко: Вбрасывание","d":"Kuroko no Basket: Tip Off · 2013 · спецвыпуск"},{"id":"16894","t":"Баскетбол Куроко 2","d":"Kuroko no Basket 2nd Season · 2013 · ТВ, 25 эп."},{"id":"19669","t":"Баскетбол Куроко: Дураки не могут выиграть!","d":"Kuroko no Basket: Baka ja Katenai no yo! · 2013 · ОВА"},{"id":"24415","t":"Баскетбол Куроко 3","d":"Kuroko no Basket 3rd Season · 2015 · ТВ, 25 эп."},{"id":"31051","t":"Баскетбол Куроко: Это лучший подарок!","d":"Kuroko no Basket: Saikou no Present desu · 2015 · спецвыпуск"},{"id":"32869","t":"Баскетбол Куроко: Тень и свет","d":"Kuroko no Basket Movie 1: Winter Cup - Kage to Hikari · 2016 · фильм"},{"id":"32870","t":"Баскетбол Куроко: Вперёд сквозь слёзы","d":"Kuroko no Basket Movie 2: Winter Cup - Namida no Saki e · 2016 · фильм"},{"id":"32871","t":"Баскетбол Куроко: Открывая двери","d":"Kuroko no Basket Movie 3: Winter Cup - Tobira no Mukou · 2016 · фильм"},{"id":"31658","t":"Баскетбол Куроко: Последняя игра","d":"Kuroko no Basket Movie 4: Last Game · 2017 · фильм"},{"id":"35658","t":"Баскетбол Куроко: Последняя игра — Спецвыпуск","d":"Kuroko no Basket: Last Game NG-shuu · 2017 · спецвыпуск"},{"id":"35382","t":"Юри на льду: Спецвыпуск","d":"Yuri!!! on Ice: Yuri Plisetsky GPF in Barcelona EX - Welcome to The Madness · 2017 · спецвыпуск"}]}]};
+</script>
+<script>
+const GROUPS = DATA.groups, Q = DATA.questions, LISTS = DATA.lists;
+const STATES = {
+  title: [["love", "Обожаю"], ["like", "Понравилось"], ["meh", "Так себе"], ["drop", "Бросил"], ["plan", "В планах"], ["none", "Не смотрел"]],
+  taste: [["love", "Обожаю"], ["like", "Нравится"], ["ok", "Нейтрально"], ["dislike", "Не люблю"], ["never", "Не смотрю совсем"]],
+  read: [["now", "Читаю сейчас"], ["love", "Обожаю"], ["like", "Понравилось"], ["meh", "Так себе"], ["drop", "Бросил"], ["plan", "В планах"], ["none", "Не читал"]],
+  anime2: [["now", "Смотрю сейчас"], ["love", "В восторге"], ["like", "Понравилось"], ["seen", "Смотрел"], ["dislike", "Не понравилось"], ["drop", "Бросил"], ["plan", "Отложил на потом"], ["none", "Не смотрел"]],
+  need: [["must", "Нужно обязательно"], ["nice", "Пригодится"], ["no", "Не нужно"]]
+};
+const BULK = { title: ["none", "Остальное — не смотрел"], taste: ["ok", "Остальное — нейтрально"], read: ["none", "Остальное — не читал"], anime2: ["none", "Остальное — не смотрел"], need: ["nice", "Остальное — пригодится"] };
+const QUICK = { title: "none", read: "none", anime2: "none" }; // быстрая кнопка на строке: одно нажатие вместо двух
+/* Волна 3: на строке можно выбрать несколько отметок («смотрел» + «понравилось», «не смотрел» + «отложил на потом»).
+   В базе у такой строки массив кодов (в порядке STATES), у остальных видов списков по-прежнему одна строка-код.
+   «Не смотрел» исключает отметки о просмотре (смотрю/смотрел/бросил/оценки): они друг другу противоречат; с «отложил на потом» сочетается. */
+const MULTI = { anime2: true };
+const SEEN_SET = ["now", "love", "like", "seen", "dislike", "drop"];
+const codesOf = v => Array.isArray(v) ? v : v ? [v] : [];
+function normMarks(l, st) {
+  const o = {};
+  Object.keys(st || {}).forEach(i => { const cs = codesOf(st[i]); if (!cs.length) return; o[i] = MULTI[l.kind] ? cs : cs[0]; });
+  return o;
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const byQ = new Map(Q.map(q => [q.id, q])), byL = new Map(LISTS.map(l => [l.id, l]));
+const S = { ans: {}, marks: {}, db: null, timers: {}, writing: {}, dirty: {}, filterG: "all", onlyOpen: false, open: null };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---- состояние ---- */
+const A = id => S.ans[id] || (S.ans[id] = { labels: [], text: "", note: "", skip: false, showNote: false });
+const M = id => S.marks[id] || (S.marks[id] = {});
+function qStatus(q) {
+  const a = S.ans[q.id]; if (!a) return "";
+  if (a.skip) return "skip";
+  if (q.type === "text" ? a.text.trim() : a.labels.length) return "done";
+  return a.note.trim() ? "done" : "";
+}
+const listDone = l => Object.keys(S.marks[l.id] || {}).length;
+const totals = () => {
+  const qn = Q.length, qd = Q.filter(q => qStatus(q)).length;
+  const ln = LISTS.reduce((s, l) => s + l.items.length, 0), ld = LISTS.reduce((s, l) => s + listDone(l), 0);
+  return { qn, qd, ln, ld };
+};
+const gTotals = g => {
+  const qs = Q.filter(q => q.g === g.id), ls = LISTS.filter(l => l.g === g.id);
+  return { n: qs.length + ls.reduce((s, l) => s + l.items.length, 0), d: qs.filter(q => qStatus(q)).length + ls.reduce((s, l) => s + listDone(l), 0) };
+};
+
+/* ---- разметка ---- */
+function qHtml(q) {
+  const tag = q.type === "many" ? "можно несколько" : q.type === "one" ? "один вариант" : "";
+  const opts = q.type === "text" ? "" :
+    `<div class="opts" role="group" aria-label="${esc(q.t)}">` + q.opts.map((o, k) => `<button type="button" class="opt" data-k="${k}" aria-pressed="false">${esc(o)}</button>`).join("") + `</div>`;
+  const tools = q.type === "text" ? `<div class="qtools"><button type="button" class="link" data-act="skip">Пропустить</button></div>` :
+    `<div class="qtools"><button type="button" class="link" data-act="note">Добавить слова</button><button type="button" class="link" data-act="skip">Пропустить</button></div>`;
+  const ta = `<textarea id="ta-${q.id}" rows="3" hidden placeholder="${esc(q.type === "text" ? (q.g === "E" || q.id === "G11" || q.id === "G12" ? "Можно по одной строке на название" : "Пишите как удобно") : "Что хотите добавить")}" aria-label="${esc(q.t)}"></textarea>`;
+  return `<article class="q" id="q-${q.id}" data-id="${q.id}"><div class="qhead"><span class="qid">${q.id}</span><h3>${esc(q.t)}</h3><span class="qs"></span></div>` +
+    (q.ctx || tag ? `<p class="ctx">${esc(q.ctx || "")}${q.ctx && tag ? " " : ""}${tag ? `<span>(${tag})</span>` : ""}</p>` : "") + opts + tools + ta + `</article>`;
+}
+function lHtml(l) {
+  const st = STATES[l.kind], bulk = BULK[l.kind];
+  const qk = QUICK[l.kind], qlab = qk ? st.find(x => x[0] === qk)[1] : "";
+  const cols = st.length === 5 ? " five" : st.length === 7 ? " seven" : st.length === 8 ? " eight" : st.length === 3 ? " three" : "";
+  const multiCls = MULTI[l.kind] ? " multi" : "";
+  const rows = l.items.map(it => `<li class="row${qk ? " hasq" : ""}" id="r-${l.id}-${it.id}" data-l="${l.id}" data-i="${it.id}"><div class="line"><button type="button" class="head" aria-expanded="false"><span class="rt"><b>${esc(it.t)}</b>${it.d ? `<i>${esc(it.d)}</i>` : ""}</span><span class="rs">Отметить</span></button>` +
+    (qk ? `<button type="button" class="quick" data-st="${qk}">${qlab}</button>` : "") + `</div>` +
+    `<div class="pick${cols}${multiCls}" hidden>${st.map(([k, t]) => `<button type="button" data-st="${k}" aria-pressed="false">${t}</button>`).join("")}${MULTI[l.kind] ? `<button type="button" class="next" data-next="1">Дальше ›</button>` : ""}</div></li>`).join("");
+  return `<section class="list" id="l-${l.id}" data-l="${l.id}"><div class="lh"><h3><span>${esc(l.t)}</span><span class="lc" data-lc="${l.id}"></span></h3>${l.sub ? `<p>${esc(l.sub)}</p>` : ""}` +
+    `<button type="button" class="link" data-bulk="${l.id}">${bulk[1]}</button></div><ul class="rows">${rows}</ul></section>`;
+}
+function build() {
+  $("h1").textContent = DATA.wave.title;
+  if (DATA.wave.brand) $("brand").textContent = DATA.wave.brand;
+  $("lead").innerHTML = DATA.wave.lead;
+  $("end").innerHTML = DATA.wave.end;
+  $("groups").innerHTML = GROUPS.map(g => {
+    const first = LISTS.filter(l => l.g === g.id && l.pos === "first"), last = LISTS.filter(l => l.g === g.id && l.pos !== "first");
+    return `<section class="group" id="g-${g.id}"><h2>${esc(g.t)}</h2><p class="gsub">${esc(g.sub || "")}</p>` + first.map(lHtml).join("") +
+      Q.filter(q => q.g === g.id).map(qHtml).join("") + last.map(lHtml).join("") + `</section>`;
+  }).join("");
+}
+
+/* ---- отрисовка состояния ---- */
+function syncQ(q) {
+  const el = $("q-" + q.id), a = S.ans[q.id] || { labels: [], text: "", note: "", skip: false }, st = qStatus(q);
+  el.className = "q" + (st ? " " + st : "");
+  el.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", String(a.labels.includes(q.opts[+b.dataset.k]))));
+  const ta = el.querySelector("textarea"), show = q.type === "text" || a.showNote || !!a.note;
+  ta.hidden = !show;
+  const want = q.type === "text" ? a.text : a.note;
+  if (document.activeElement !== ta && ta.value !== want) ta.value = want;
+  el.querySelector(".qs").textContent = st === "skip" ? "пропущено" : st === "done" ? "✓" : "";
+  const sk = el.querySelector('[data-act="skip"]'); sk.textContent = a.skip ? "Вернуть вопрос" : "Пропустить";
+}
+function syncRow(lid, iid) {
+  const el = $(`r-${lid}-${iid}`), l = byL.get(lid), cs = codesOf((S.marks[lid] || {})[iid]), s = cs.join(" "), rs = el.querySelector(".rs");
+  if (s) el.dataset.s = s; else delete el.dataset.s;
+  if (MULTI[l.kind]) {
+    rs.classList.toggle("multi", cs.length > 0);
+    rs.innerHTML = cs.length ? cs.map(c => `<span class="c" data-c="${c}">${esc(STATES[l.kind].find(x => x[0] === c)[1])}</span>`).join("") : "Отметить";
+  } else rs.textContent = s ? STATES[l.kind].find(x => x[0] === s)[1] : "Отметить";
+  el.querySelectorAll(".pick button[data-st]").forEach(b => b.setAttribute("aria-pressed", String(cs.includes(b.dataset.st))));
+  const open = S.open === el.id;
+  el.classList.toggle("open", open); el.querySelector(".pick").hidden = !open; el.querySelector(".head").setAttribute("aria-expanded", String(open));
+  el.hidden = S.onlyOpen && !!s && !open;
+}
+function renderStats() {
+  const t = totals(), all = t.qn + t.ln, done = t.qd + t.ld;
+  $("nums").textContent = `вопросов ${t.qd}/${t.qn}${t.ln ? ` · отметок ${t.ld}/${t.ln}` : ""}`;
+  $("barfill").style.width = (all ? 100 * done / all : 0).toFixed(1) + "%";
+  LISTS.forEach(l => { const e = document.querySelector(`[data-lc="${l.id}"]`); if (e) e.textContent = `${listDone(l)} из ${l.items.length}`; });
+  const chip = (id, t2, d, n) => `<button type="button" class="nav" data-nav="${id}" aria-pressed="${S.filterG === id}">${esc(t2)} ${d}/${n}</button>`;
+  $("chips").innerHTML = chip("all", "Всё", done, all) + GROUPS.map(g => { const x = gTotals(g); return chip(g.id, g.short || g.t, x.d, x.n); }).join("");
+}
+function applyFilter() {
+  GROUPS.forEach(g => { $("g-" + g.id).hidden = S.filterG !== "all" && S.filterG !== g.id; });
+  Q.forEach(q => { $("q-" + q.id).hidden = S.onlyOpen && !!qStatus(q); });
+  LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id)));
+}
+function refresh() { Q.forEach(syncQ); LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id))); renderStats(); applyFilter(); }
+function touchQ(id) { syncQ(byQ.get(id)); renderStats(); if (S.onlyOpen) $("q-" + id).hidden = false; persist("a:" + id, id === S.typing ? 700 : 0, () => writeQ(id)); }
+function touchL(lid) { renderStats(); persist("l:" + lid, 250, () => writeL(lid)); }
+
+/* ---- сохранение: коллекция answers (по документу на вопрос) и lists (по документу на список) ---- */
+function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 4000); }
+function persist(key, delay, fn) { clearTimeout(S.timers[key]); S.timers[key] = setTimeout(() => { delete S.timers[key]; flush(key, fn); }, delay); }
+async function flush(key, fn) {
+  if (!S.db) { saveLocal(); return; }
+  if (S.writing[key]) { S.dirty[key] = fn; return; }
+  S.writing[key] = true; $("sync").textContent = "сохраняю…";
+  try { let f = fn; do { S.dirty[key] = null; await f(); f = S.dirty[key]; } while (f); $("sync").textContent = "сохранено"; }
+  catch (e) { $("sync").textContent = "не сохранилось"; toast("Не сохранилось: " + (e && (e.message || e.code) || "ошибка") + ". Нажмите ещё раз."); }
+  finally { delete S.writing[key]; }
+}
+async function writeQ(id) {
+  const q = byQ.get(id), a = S.ans[id], ref = S.db.collection("answers").doc(id);
+  if (!a || (!a.skip && !a.labels.length && !a.text.trim() && !a.note.trim())) { await ref.delete(); return; }
+  await ref.set({ qid: id, group: q.g, title: q.t, type: q.type, labels: a.labels, text: a.text, note: a.note, skip: !!a.skip, at: new Date().toISOString() });
+}
+async function writeL(lid) {
+  const l = byL.get(lid), m = S.marks[lid] || {}, ref = S.db.collection("lists").doc(lid), n = Object.keys(m).length;
+  if (!n) { await ref.delete(); return; }
+  const names = {}; Object.keys(m).forEach(i => { const it = l.items.find(x => String(x.id) === i); if (it) names[i] = it.t; });
+  await ref.set({ list: lid, title: l.t, kind: l.kind, marked: n, of: l.items.length, multi: !!MULTI[l.kind], states: m, names, at: new Date().toISOString() });
+}
+const LS = "taste-w" + DATA.wave.n;
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ ans: S.ans, marks: S.marks })); } catch (e) { /* браузер не даёт хранить */ } }
+function loadLocal() { try { const v = JSON.parse(localStorage.getItem(LS) || "null"); if (v) { S.ans = v.ans || {}; S.marks = {}; Object.keys(v.marks || {}).forEach(id => { if (byL.has(id)) S.marks[id] = normMarks(byL.get(id), v.marks[id]); }); } } catch (e) { /* пусто */ } }
+
+/* ---- события ---- */
+document.addEventListener("click", e => {
+  const t = e.target;
+  const nav = t.closest("[data-nav]");
+  if (nav) { S.filterG = nav.dataset.nav; renderStats(); applyFilter(); if (S.filterG !== "all") scrollTo({ top: 0 }); return; }
+  const opt = t.closest(".opt");
+  if (opt) {
+    const q = byQ.get(opt.closest(".q").dataset.id), a = A(q.id), lab = q.opts[+opt.dataset.k], has = a.labels.includes(lab);
+    a.skip = false;
+    if (q.type === "many") a.labels = has ? a.labels.filter(x => x !== lab) : q.opts.filter(o => o === lab || a.labels.includes(o));
+    else a.labels = has ? [] : [lab];
+    touchQ(q.id); return;
+  }
+  const act = t.closest("[data-act]");
+  if (act) {
+    const q = byQ.get(act.closest(".q").dataset.id), a = A(q.id);
+    if (act.dataset.act === "note") { a.showNote = !a.showNote; syncQ(q); if (a.showNote) $("ta-" + q.id).focus(); return; }
+    a.skip = !a.skip; if (a.skip) { a.labels = []; a.text = ""; a.note = ""; a.showNote = false; }
+    touchQ(q.id); return;
+  }
+  const quick = t.closest(".quick");
+  if (quick) {
+    // быстрая отметка без раскрытия строки: список можно пройти одним нажатием на строку
+    const row = quick.closest(".row"), lid = row.dataset.l, iid = row.dataset.i, prev = S.open;
+    M(lid)[iid] = MULTI[byL.get(lid).kind] ? [quick.dataset.st] : quick.dataset.st; S.open = null;
+    if (prev) syncRow(...rowKey(prev));
+    syncRow(lid, iid); touchL(lid); return;
+  }
+  const head = t.closest(".head");
+  if (head) { const row = head.closest(".row"), prev = S.open; S.open = prev === row.id ? null : row.id; if (prev) syncRow(...rowKey(prev)); syncRow(row.dataset.l, row.dataset.i); return; }
+  const st = t.closest(".pick button");
+  if (st) {
+    const row = st.closest(".row"), lid = row.dataset.l, iid = row.dataset.i, m = M(lid), l = byL.get(lid);
+    if (st.dataset.next) { advance(row, lid); return; } // «Дальше»: строка остаётся с теми отметками, что выбраны
+    if (MULTI[l.kind]) {
+      // несколько отметок: нажатие включает или выключает отметку, строка остаётся открытой до «Дальше»
+      const code = st.dataset.st; let cs = codesOf(m[iid]);
+      if (cs.includes(code)) cs = cs.filter(c => c !== code);
+      else {
+        cs = cs.concat(code);
+        if (code === "none") cs = cs.filter(c => !SEEN_SET.includes(c)); else if (SEEN_SET.includes(code)) cs = cs.filter(c => c !== "none");
+      }
+      cs = STATES[l.kind].map(x => x[0]).filter(c => cs.includes(c));
+      if (cs.length) m[iid] = cs; else delete m[iid];
+      syncRow(lid, iid); touchL(lid); return;
+    }
+    if (m[iid] === st.dataset.st) delete m[iid]; else m[iid] = st.dataset.st;
+    advance(row, lid); touchL(lid); return;
+  }
+  const bulk = t.closest("[data-bulk]");
+  if (bulk) {
+    const l = byL.get(bulk.dataset.bulk), m = M(l.id); let n = 0;
+    l.items.forEach(it => { if (!m[it.id]) { m[it.id] = MULTI[l.kind] ? [BULK[l.kind][0]] : BULK[l.kind][0]; n++; } });
+    S.open = null; l.items.forEach(it => syncRow(l.id, it.id)); touchL(l.id); toast(n ? `Отмечено: ${n}` : "Всё уже отмечено"); return;
+  }
+});
+function rowKey(id) { const el = $(id); return [el.dataset.l, el.dataset.i]; }
+function advance(row, lid) {
+  // после выбора переходим к следующей строке без отметки: так можно быстро пройти список одним нажатием на строку
+  const m = M(lid), l = byL.get(lid), i = l.items.findIndex(x => String(x.id) === row.dataset.i);
+  S.open = null;
+  const nxt = l.items.slice(i + 1).find(x => !m[x.id]);
+  if (nxt) S.open = `r-${lid}-${nxt.id}`;
+  syncRow(...rowKey(row.id)); if (S.open) { syncRow(lid, nxt.id); $(S.open).scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); }
+}
+document.addEventListener("input", e => {
+  const ta = e.target; if (!ta.matches || !ta.matches(".q textarea")) return;
+  const q = byQ.get(ta.closest(".q").dataset.id), a = A(q.id);
+  a.skip = false; if (q.type === "text") a.text = ta.value; else a.note = ta.value;
+  S.typing = q.id; touchQ(q.id);
+});
+document.addEventListener("focusout", e => { if (e.target.matches && e.target.matches(".q textarea")) S.typing = null; });
+$("onlyOpen").addEventListener("click", e => { S.onlyOpen = !S.onlyOpen; e.currentTarget.setAttribute("aria-pressed", String(S.onlyOpen)); S.open = null; applyFilter(); renderStats(); });
+
+/* ---- запуск ---- */
+build(); refresh();
+(async () => {
+  let db = null;
+  try { db = await (window.claude && window.claude.use ? window.claude.use("db") : null); } catch (e) { db = null; }
+  if (!db) { $("nodb").hidden = false; loadLocal(); refresh(); return; }
+  S.db = db;
+  const slow = setTimeout(() => { $("sync").textContent = "сервер пока не отвечает, ответы могут быть неактуальны"; }, 10000);
+  const ok = () => { clearTimeout(slow); if ($("sync").textContent.startsWith("сервер")) $("sync").textContent = ""; };
+  db.collection("answers").limit(1000).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) ok();
+    const seen = new Set();
+    snap.docs.forEach(d => {
+      const v = d.data(); if (!v || !byQ.has(v.qid)) return; seen.add(v.qid);
+      if (S.writing["a:" + v.qid] || S.timers["a:" + v.qid]) return;
+      const prev = S.ans[v.qid] || {};
+      S.ans[v.qid] = { labels: v.labels || [], text: v.text || "", note: v.note || "", skip: !!v.skip, showNote: !!prev.showNote };
+    });
+    Object.keys(S.ans).forEach(id => { if (!seen.has(id) && !S.writing["a:" + id] && !S.timers["a:" + id]) delete S.ans[id]; });
+    Q.forEach(syncQ); renderStats(); applyFilter();
+  }, err => { $("sync").textContent = "хранилище недоступно"; toast("Хранилище недоступно: " + (err && (err.message || err.code))); });
+  db.collection("lists").limit(200).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) ok();
+    const seen = new Set();
+    snap.docs.forEach(d => {
+      const v = d.data(); if (!v || !byL.has(v.list)) return; seen.add(v.list);
+      if (S.writing["l:" + v.list] || S.timers["l:" + v.list]) return;
+      S.marks[v.list] = normMarks(byL.get(v.list), v.states);
+    });
+    Object.keys(S.marks).forEach(id => { if (!seen.has(id) && !S.writing["l:" + id] && !S.timers["l:" + id]) delete S.marks[id]; });
+    LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id))); renderStats(); applyFilter();
+  }, err => { $("sync").textContent = "хранилище недоступно"; });
+})();
+</script>
