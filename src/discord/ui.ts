@@ -342,7 +342,7 @@ export function summaryParts(kind: "morning" | "evening" | "return", a: SummaryA
   const at = (o: OccView) => (o.state === "snoozed" && o.next_fire_at ? o.next_fire_at : o.due_at);
   const dueIn = (from: number, to: number) =>
     items.filter((o) => !isBurning(o) && o.state !== "draft" && at(o) !== null && (at(o) as number) >= from && (at(o) as number) < to);
-  const drafts = items.filter((o) => o.state === "draft").length;
+  // дела без срока в сводках не упоминаем (решение Ihor 2026-11-26: «о бессрочных напоминать не надо»); они видны в /list и в меню по его просьбе
   const time = (o: OccView) => fmtHHMM(wallOf(at(o) as number, tz).h * 60 + wallOf(at(o) as number, tz).mi);
   const lines: string[] = [];
   const head =
@@ -368,7 +368,6 @@ export function summaryParts(kind: "morning" | "evening" | "return", a: SummaryA
     lines.push(`… и ещё ${rest}`);
     truncated = true;
   }
-  if (drafts) lines.push(`Без срока: ${drafts}. Список — /list.`);
   if (a.extra?.length) lines.push(...a.extra);
   if (kind === "morning") lines.push(tired(ch, "morningSign", day) ?? "Бот на месте.");
   if (kind === "evening") {
@@ -405,12 +404,12 @@ export const summaryMoreRow = (kind: "morning" | "evening" | "return"): ActionRo
 
 export function weeklyText(a: { doneCount: number; items: OccView[]; now: number; tz: string; ownerId: string; character?: Character; limitsLine?: string | null; sources?: string[]; sourcesLine?: string | null }): string {
   const hot = a.items.filter(isBurning);
-  const drafts = a.items.filter((o) => o.state === "draft");
+  // дела без срока в итоге недели не считаем и не перечисляем (решение Ihor 2026-11-26)
+  const dated = a.items.filter((o) => o.state !== "draft");
   const lines = [
-    `Закрыто за неделю: ${a.doneCount}. Открыто: ${a.items.length}, из них не закрыто: ${hot.length}, без срока: ${drafts.length}.`,
+    `Закрыто за неделю: ${a.doneCount}. Открыто: ${dated.length}, из них не закрыто: ${hot.length}.`,
   ];
   if (hot.length) lines.push("**Не закрыто:**", ...hot.map((o) => itemLine(o, a.now, a.tz)));
-  if (drafts.length) lines.push("**Без срока (назначьте время или удалите):**", ...drafts.map((o) => itemLine(o, a.now, a.tz)));
   // запас бесплатных лимитов Cloudflare за неделю (usage.ts): одна строка, чтобы тесноту было видно заранее
   if (a.limitsLine) lines.push(a.limitsLine);
   // источники, которые не отвечают (этап 4): раз в неделю в итоге, голосом Хару

@@ -11,9 +11,12 @@ const VERBS: [RegExp, NumberAction][] = [
   [/^(?:готово|сделано|выполнено|закрой(?:те)?|закрыть)$/u, "done"],
 ];
 
+/** «отмени дела #43, #34»: после глагола может стоять слово «дела / задачи / напоминания / номера» или «№» (живая проверка 2026-11-26). */
+const NOUN = "(?:(?:дела|дело|задачи|задачу|напоминания|напоминание|номера|номер)\\s+|№\\s*)?";
+
 export function parseNumberCommand(text: string): { action: NumberAction; ids: number[] } | null {
-  const t = text.trim().toLowerCase().replace(/^(?:бот|хару)[,:]?\s+/u, "");
-  const m = /^(\S+)\s+((?:#\d{1,6}(?:\s*(?:,|и)?\s*)?)+)$/u.exec(t);
+  const t = text.trim().toLowerCase().replace(/^(?:бот|хару)[,:]?\s+/u, "").replace(/[.!…]+$/u, "");
+  const m = new RegExp(`^(\\S+)\\s+${NOUN}((?:#\\d{1,6}(?:\\s*(?:,|и)?\\s*)?)+)$`, "u").exec(t);
   if (!m) return null;
   const verb = VERBS.find(([rx]) => rx.test(m[1]));
   if (!verb) return null;

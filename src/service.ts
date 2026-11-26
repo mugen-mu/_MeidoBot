@@ -163,6 +163,18 @@ export function snoozeOps(occ: OccView, target: number, now: number): Op[] {
   ];
 }
 
+/**
+ * Отложить так, чтобы не оборвать повторяющееся дело: ещё не начавшаяся запись ряда («planned») уходит из «запланировано»,
+ * а следующее повторение создаётся только при её первом срабатывании. Поэтому при переносе создаём его сразу
+ * (повтор записи безвреден: `insertOccurrenceOnce`). У обычного дела и у «заранее» добавка пустая.
+ * Все пути «отложить» (фраза, кнопки, окно, `/snooze`) идут через эту функцию.
+ */
+export function snoozeKeepSeriesOps(occ: OccView, target: number, now: number): Op[] {
+  const ops = snoozeOps(occ, target, now);
+  if (occ.state === "planned" && occ.kind === "main") ops.push(...nextSeriesOps(occ, now));
+  return ops;
+}
+
 /** Задать (или поменять) срок: черновик становится запланированным, лестница начинается с нуля. */
 export function rescheduleOps(occ: OccView, due: number, now: number): Op[] {
   return [

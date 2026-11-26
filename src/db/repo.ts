@@ -124,6 +124,23 @@ export class Repo {
     );
   }
 
+  /** Открытое главное дело по названию (самое свежее), созданное не раньше `since`: для ответа «Отмени» на своё сообщение, из которого бот сделал дело. */
+  openMainByTitle(title: string, since: number): Promise<OccView | null> {
+    return this.first<OccView>(
+      `${OCC_VIEW_SELECT} WHERE o.kind = 'main' AND o.state IN (${OPEN}) AND i.archived_at IS NULL AND i.created_at >= ? AND i.title = ?
+       ORDER BY i.id DESC, o.due_at LIMIT 1`,
+      since, title,
+    );
+  }
+
+  /** Сообщения бота, привязанные к делу (копии напоминаний, «когда напомнить?», «Записано»): свежие первыми, не больше трёх. */
+  messagesOfOcc(occId: number): Promise<{ message_id: string; channel_id: string }[]> {
+    return this.all<{ message_id: string; channel_id: string }>(
+      "SELECT message_id, channel_id FROM occ_messages WHERE occ_id = ? ORDER BY sent_at DESC, rowid DESC LIMIT 3",
+      occId,
+    );
+  }
+
   getItem(id: number): Promise<Item | null> {
     return this.first<Item>("SELECT * FROM items WHERE id = ?", id);
   }

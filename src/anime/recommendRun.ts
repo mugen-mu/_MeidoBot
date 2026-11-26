@@ -283,6 +283,18 @@ async function anyReply(c: RecCtx, net: Net, rows: Anime[], known: Set<number>, 
  * В память «что предлагали» (общая с субботней подборкой, `anime_pick_seen`) записывает показанное: через неделю то же не вернётся.
  */
 export async function runRecommend(c: RecCtx, r: Recommend): Promise<MessageBody | null> {
+  // «что почитать»: подборок по манге и ранобэ у бота нет — честно говорим об этом, а не заводим дело; сети и запаса не тратим
+  if (r.kind === "any" && r.read === "only") return text(READ_NO_SOURCE);
+  const body = await runRecommendAnime(c, r);
+  if (body && r.kind === "any" && r.read === "also") return { ...body, content: `${body.content ?? ""}\n${READ_ALSO_NOTE}`.trim() };
+  return body;
+}
+
+/** Ответ на «что почитать»: подборок по чтению нет (нет источника), про аниме подобрать можно. */
+export const READ_NO_SOURCE = "Что почитать, подсказать пока не могу: подборок по манге и ранобэ у меня нет. А вот аниме подберу, напишите «посоветуй аниме».";
+const READ_ALSO_NOTE = "_Что почитать, подсказать пока не могу: подборок по манге и ранобэ у меня нет._";
+
+async function runRecommendAnime(c: RecCtx, r: Recommend): Promise<MessageBody | null> {
   if (!c.repo.counter.can(REC_NEED)) return text(REC_NO_ROOM);
   const rows = await listAnime(c.repo);
   const rand = c.rand ?? Math.random;

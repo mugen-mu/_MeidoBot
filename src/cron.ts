@@ -38,7 +38,7 @@ import { listAnime } from "./anime/store.ts";
 import { eveningLines } from "./anime/ui.ts";
 import { runReading } from "./reading/cron.ts";
 import { handleReading, parseReading } from "./reading/handlers.ts";
-import { handleReply, looksLikeMove } from "./reply.ts";
+import { CANCEL_NO_TARGET, handleReply, isBareCancel, looksLikeMove } from "./reply.ts";
 import { YASNO_ATTEMPTS, fetchYasno, groupsFor, lightFullText, lightLines, publishedFor, tomorrowDigest, type LightData } from "./light.ts";
 import { isLightQuestion, lightAskMessage } from "./lightAsk.ts";
 import { isWeatherQuestion, weatherAskMessage } from "./weatherAsk.ts";
@@ -411,6 +411,17 @@ ${n.text}` } : n;
               report.intake++;
               continue;
             }
+          }
+          // голое «отмени» без номера и без дела, на которое ответили: «Отмени» делом не записываем, говорим, как указать (живая проверка 2026-11-26)
+          if (isBareCancel(m.content) && !detectSecret(m.content).secret && room2(2)) {
+            report.intake++;
+            try {
+              await api.postMessage(ch, { content: CANCEL_NO_TARGET, allowed_mentions: { parse: [], replied_user: false }, message_reference: { message_id: m.id, fail_if_not_exists: false } });
+            } catch (e) {
+              if (e instanceof BudgetExceeded) break;
+              report.notes.push("отмена: не удалось ответить в канале");
+            }
+            continue;
           }
           // «отмени #15, #17» / «готово #3» / «удали #7»: действие по номерам, а не новое дело (живая проверка 2026-11-10)
           const numCmd = parseNumberCommand(m.content);
@@ -947,7 +958,7 @@ ${n.text}` } : n;
           await mood.load();
           const line = await summaryLine(mood, {
             kind,
-            open: list.length,
+            open: list.filter((o) => o.state !== "draft").length, // дела без срока не делают день «тяжёлым»
             done: kind === "weekly" ? weeklyDone : undefined,
             wall: wallOf(now, s.tz),
             birthday: s.birthday,

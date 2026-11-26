@@ -10,7 +10,7 @@ import { SNOOZE_TEASE_AT } from "./ladder.ts";
 import { type MoodSession, reactionLine, recordDone } from "./personality/director.ts";
 import type { Situation } from "./personality/phrases.ts";
 import { detectSecret } from "./secrets.ts";
-import { cancelItemOps, doneOps, nextSeriesOps, rescheduleOps, snoozeOps } from "./service.ts";
+import { cancelItemOps, doneOps, rescheduleOps, snoozeKeepSeriesOps } from "./service.ts";
 import { type AppSettings, timeOpts } from "./settings.ts";
 import { formatMoveTarget, formatWhen } from "./time/format.ts";
 import { parseInput, parseWhen } from "./time/parse.ts";
@@ -105,6 +105,13 @@ export function parseMovePhrase(text: string, ctx: TimeCtx): MoveAction | null {
 
 /** В какое окно «последнее напоминание» ещё считается тем, о котором речь (решение: сутки). */
 export const MOVE_TARGET_AGE = DAY;
+/** Ответ «Отмени» на своё сообщение действует на дело, созданное из него не раньше, чем неделю назад. */
+export const OWN_REPLY_AGE = 7 * DAY;
+
+/** Голое «отмени» / «удали» без номера и без ответа: делом не записываем, а объясняем, как указать, что отменить. */
+const BARE_CANCEL_RX = /^(?:бот[,:]?\s+|хару[,:]?\s+)?(?:отмени(?:ть|те)?|отмена|удали(?:ть|те)?)$/u;
+export const isBareCancel = (text: string): boolean => BARE_CANCEL_RX.test(text.trim().toLowerCase().replace(/[.!…]+$/u, ""));
+export const CANCEL_NO_TARGET = "Не поняла, что отменить. Ответьте «отмени» на сообщение с делом или напишите «отмени #номер» (номера — в /list).";
 export const MOVE_NO_TARGET = "Не вижу, какое перенести: ответьте на нужное напоминание.";
 export const MOVE_ASK = "На когда перенести? Например: «на завтра», «на час», «на пятницу в 18:00».";
 export const MOVE_PAST = "Это время уже прошло. Скажите, например, «на час» или «на завтра».";
@@ -138,9 +145,7 @@ export function applyReply(occ: OccView, action: ReplyAction, s: AppSettings, no
     case "snooze": {
       const whenText = formatWhen(action.due, now, s.tz);
       const draft = occ.state === "draft";
-      const ops = draft ? rescheduleOps(occ, action.due, now) : snoozeOps(occ, action.due, now);
-      // не начавшееся дело ряда уходит из «запланировано»: следующее повторение создаём сразу (при первом срабатывании его бы уже не создали); повтор записи безвреден
-      if (occ.state === "planned" && occ.kind === "main") ops.push(...nextSeriesOps(occ, now));
+      const ops = draft ? rescheduleOps(occ, action.due, now) : snoozeKeepSeriesOps(occ, action.due, now);
       const on = formatMoveTarget(action.due, now, s.tz);
       return {
         ops,
@@ -172,6 +177,8 @@ export async function handleReply(
   channelId: string,
 ): Promise<"handled" | "ignored"> {
   const refId = m.message_reference?.message_id;
+  /** ответ на сообщение самого хозяина (не бота): правка этого сообщения невозможна, дело ищем по его тексту */
+  const refIsOwn = !!m.referenced_message && !m.referenced_message.author?.bot;
   if (!m.content.trim()) return "ignored";
   const ctx = { at: messageTime(m, d.now), ...timeOpts(d.s) };
   // просьба перенести; на пароль и ключ не реагируем (их разбирает обычный приём), текст сообщения нигде не сохраняется
@@ -198,6 +205,12 @@ export async function handleReply(
       const itemId = nums.length ? Number(nums[nums.length - 1][1]) : null;
       if (itemId !== null) occ = await d.repo.openMainOfItem(itemId);
     }
+    // ответ на СВОЁ сообщение, из которого бот сделал дело («Отмени» под «что рекомендуешь…»): дело ищем по тому же названию,
+    // что получилось бы из этого текста, среди недавно созданных; больше одного не бывает — берём самое свежее
+    if (!occ && refIsOwn && m.referenced_message?.content && !detectSecret(m.referenced_message.content).secret) {
+      const title = parseInput(m.referenced_message.content, { now: ctx.at, tz: ctx.tz, defaultTime: ctx.defaultTime, morningTime: ctx.morningTime, eveningTime: ctx.eveningTime }).title;
+      if (title) occ = await d.repo.openMainByTitle(title, d.now - OWN_REPLY_AGE);
+    }
   } else {
     occ = await d.repo.lastReminded(d.now - MOVE_TARGET_AGE);
   }
@@ -208,6 +221,8 @@ export async function handleReply(
   }
   if (!occ) return "ignored";
   const action: ReplyAction = move ? (move.kind === "move" ? { kind: "snooze", due: move.due } : move) : parseReply(m.content, ctx);
+  // ответ на своё сообщение обычным текстом («купить хлеб», а не «отмени» или время) — это новое дело, а не «не поняла»
+  if (refIsOwn && action.kind === "unknown") return "ignored";
   // настроение: любой ответ — активность; «готово» — выполнено (вовремя или с опозданием)
   let doneLine: string | null = null;
   if (d.mood && OPEN_STATES.includes(occ.state)) {
@@ -228,7 +243,13 @@ export async function handleReply(
   if (res.edit) {
     const targets: { ch: string; id: string }[] = [];
     if (occ.last_message_id && occ.last_channel_id) targets.push({ ch: occ.last_channel_id, id: occ.last_message_id });
-    if (refId && !targets.some((t) => t.id === refId)) targets.push({ ch: channelId, id: refId });
+    if (refId && !refIsOwn && !targets.some((t) => t.id === refId)) targets.push({ ch: channelId, id: refId });
+    // ответили на своё сообщение: кнопки под ответом бота («когда напомнить?», «Записано») тоже убираем
+    if (refIsOwn && d.repo.counter.can(4)) {
+      for (const bm of await d.repo.messagesOfOcc(occ.id)) {
+        if (!targets.some((t) => t.id === bm.message_id)) targets.push({ ch: bm.channel_id, id: bm.message_id });
+      }
+    }
     for (const t of targets) {
       try {
         await d.api.editMessage(t.ch, t.id, res.edit);

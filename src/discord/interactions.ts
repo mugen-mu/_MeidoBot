@@ -39,7 +39,7 @@ import {
   setPlainOps,
   setWeightOps,
   setTitleOps,
-  snoozeOps,
+  snoozeKeepSeriesOps,
   stopSeriesOps,
   touchOps,
   unfreezeOps,
@@ -398,7 +398,7 @@ async function slashSnooze(c: C): Promise<Reply> {
   const when = text ? parseWhen(String(text), { now: c.now, ...timeOpts(c.s) }) : { due: c.now + 60 * MINUTE, past: false };
   if (!when) return eph("Не поняла время. Пример: «завтра 10:30» или «через 2 часа».");
   if (when.past) return eph("Это время уже прошло.");
-  await c.repo.exec(occ.state === "draft" ? rescheduleOps(occ, when.due, c.now) : snoozeOps(occ, when.due, c.now));
+  await c.repo.exec(occ.state === "draft" ? rescheduleOps(occ, when.due, c.now) : snoozeKeepSeriesOps(occ, when.due, c.now));
   if (occ.last_message_id && occ.last_channel_id) {
     const body = snoozedMessage({ occId: occ.id, title: occ.title, whenText: formatWhen(when.due, c.now, c.s.tz), itemId: occ.item_id });
     c.defer(c.api.editMessage(occ.last_channel_id, occ.last_message_id, body).catch(() => undefined));
@@ -708,7 +708,7 @@ const isOpen = (o: OccView) => ["draft", "planned", "fired", "snoozed", "overdue
 const isFrozen = (o: OccView) => o.state === "cancelled" && o.closed_reason === "frozen";
 
 async function snoozeTo(c: C, occ: OccView, target: number, resetCount = false): Promise<Reply> {
-  const ops: Op[] = [...snoozeOps(occ, target, c.now)];
+  const ops: Op[] = [...snoozeKeepSeriesOps(occ, target, c.now)];
   if (resetCount) ops.push(updateOcc(occ.id, { snooze_count: 0 }));
   await c.repo.exec(ops);
   return update(snoozedMessage({ occId: occ.id, title: occ.title, whenText: formatWhen(target, c.now, c.s.tz), itemId: occ.item_id, line: await react(c, occ.snooze_count + 1 >= SNOOZE_TEASE_AT ? "snooze_5" : "snoozed", occ) }));
@@ -842,7 +842,7 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
       if (!occ || !isOpen(occ)) return gonePage(f, p);
       const due = quickDue(arg[1] ?? "", c.now, c.s.tz, c.s.wordMorning, c.s.wordEvening);
       if (due === null) return eph("Не поняла вариант времени.");
-      await c.repo.exec(occ.state === "draft" ? rescheduleOps(occ, due, c.now) : snoozeOps(occ, due, c.now));
+      await c.repo.exec(occ.state === "draft" ? rescheduleOps(occ, due, c.now) : snoozeKeepSeriesOps(occ, due, c.now));
       {
       const until = formatWhen(due, c.now, c.s.tz);
       return show(resultMessage(voice(`Отложено: **${occ.title}** — до ${until}`, await react(c, "snoozed", occ), factTail(occ.title, `отложено до ${until}`)), f, p));
