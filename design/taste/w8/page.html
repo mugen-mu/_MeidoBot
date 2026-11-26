@@ -1,0 +1,417 @@
+<title>Свежее аниме и онгоинги</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+/* Макет: узкая колонка анкеты (как тетрадь с карточками) под липкой шапкой с прогрессом и вкладками разделов.
+   Цвет: холодная бумага и чернильный индиго; красный/розовый, зелёный, синий — только значения отметок «обожаю / понравилось / в планах». */
+:root {
+  --bg: #f3f2f8; --surface: #ffffff; --surface2: #ebeaf4; --ink: #1d1f3a; --muted: #62668a; --line: #d6d5e7;
+  --accent: #4a4fc4; --accent-ink: #ffffff;
+  --c-love: #c4416b; --c-like: #2c855f; --c-meh: #636a8c; --c-drop: #a8620f; --c-plan: #3d68c9; --c-none: #6b7190;
+  --c-ok: #636a8c; --c-dislike: #a8620f; --c-never: #b3303f; --on-c: #ffffff;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --gutter: 16px; --col: 760px; --r: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14152a; --surface: #1d1f3c; --surface2: #272a52; --ink: #ebeaf8; --muted: #a0a3c6; --line: #353870;
+    --accent: #9a9eff; --accent-ink: #14152a;
+    --c-love: #ff8fb0; --c-like: #6fd1a2; --c-meh: #a9aec8; --c-drop: #f0b062; --c-plan: #8fb0ff; --c-none: #a9aec8;
+    --c-ok: #a9aec8; --c-dislike: #f0b062; --c-never: #ff8d9a; --on-c: #14152a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14152a; --surface: #1d1f3c; --surface2: #272a52; --ink: #ebeaf8; --muted: #a0a3c6; --line: #353870;
+  --accent: #9a9eff; --accent-ink: #14152a;
+  --c-love: #ff8fb0; --c-like: #6fd1a2; --c-meh: #a9aec8; --c-drop: #f0b062; --c-plan: #8fb0ff; --c-none: #a9aec8;
+  --c-ok: #a9aec8; --c-dislike: #f0b062; --c-never: #ff8d9a; --on-c: #14152a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--font-body);
+  padding-block: 0 72px; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 20; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: var(--col); margin: 0 auto; }
+
+/* шапка */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 10px 8px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); border-bottom: 1px solid var(--line); }
+.top .inner { max-width: var(--col); margin: 0 auto; }
+.toprow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font: 600 15px/1.2 var(--font-display); letter-spacing: .01em; }
+.stat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 4px; border-radius: 4px; background: var(--surface2); margin-block: 8px 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.nav { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nav[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tools { margin-block: 6px; }
+.link { background: none; border: 0; padding: 6px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.link[aria-pressed="true"] { font-weight: 600; }
+#sync::before { content: "· "; }
+#sync:empty::before { content: ""; }
+
+/* введение */
+.intro { margin-block: 22px 8px; }
+.intro h1 { font: 600 26px/1.15 var(--font-display); margin: 0 0 10px; text-wrap: balance; }
+.intro p { margin: 0 0 8px; color: var(--muted); max-width: 62ch; }
+.intro p b { color: var(--ink); font-weight: 600; }
+.notice { background: var(--surface2); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-block: 10px; }
+
+/* разделы */
+.group { margin-top: 34px; scroll-margin-top: 110px; }
+.group h2 { font: 600 19px/1.25 var(--font-display); margin: 0 0 4px; text-wrap: balance; }
+.group .gsub { margin: 0 0 14px; color: var(--muted); font-size: 14px; max-width: 62ch; }
+
+/* вопрос */
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 14px 12px; margin-bottom: 10px; }
+.q.done { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.qhead { display: flex; gap: 10px; align-items: flex-start; }
+.qid { flex: none; font-size: 12px; color: var(--muted); padding-top: 3px; min-width: 2.2em; font-variant-numeric: tabular-nums; }
+.q h3 { margin: 0; font: 500 16px/1.4 var(--font-body); flex: 1; min-width: 0; text-wrap: pretty; }
+.qs { flex: none; font-size: 12px; color: var(--muted); padding-top: 3px; }
+.ctx { margin: 4px 0 0 calc(2.2em + 10px); font-size: 14px; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.opt { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; font-size: 15px; line-height: 1.3; text-align: left; min-height: 40px; }
+.opt[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.qtools { display: flex; gap: 16px; margin-top: 8px; }
+textarea { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--font-body); resize: vertical; min-height: 84px; }
+.q.skip { opacity: .62; }
+
+/* списки */
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 14px; overflow: clip; }
+.lh { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+.lh h3 { margin: 0; font: 600 16px/1.3 var(--font-body); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.lc { font-weight: 400; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.lh p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.lh .link { margin-top: 6px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.line { display: flex; align-items: center; }
+.head { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; background: none; border: 0; padding: 10px 14px; text-align: left; min-height: 52px; }
+.quick { flex: none; margin-right: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--muted); min-height: 36px; }
+.row[data-s] .quick, .row.open .quick { display: none; }
+.row.hasq:not([data-s]):not(.open) .rs { display: none; } /* у строки с быстрой кнопкой пустая метка «Отметить» не нужна: название получает всю ширину */
+.rt { min-width: 0; display: flex; flex-direction: column; }
+.rt b { font-weight: 500; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.rt i { font-style: normal; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.rs { flex: none; font-size: 13px; border: 1px dashed var(--line); border-radius: 999px; padding: 4px 11px; color: var(--muted); }
+.row[data-s] .rs { border-style: solid; border-color: transparent; color: var(--on-c); font-weight: 500; }
+.row[data-s="love"] .rs { background: var(--c-love); } .row[data-s="like"] .rs { background: var(--c-like); }
+.row[data-s="meh"] .rs { background: var(--c-meh); } .row[data-s="drop"] .rs { background: var(--c-drop); }
+.row[data-s="plan"] .rs { background: var(--c-plan); } .row[data-s="none"] .rs { background: var(--c-none); }
+.row[data-s="ok"] .rs { background: var(--c-ok); } .row[data-s="dislike"] .rs { background: var(--c-dislike); }
+.row[data-s="never"] .rs { background: var(--c-never); }
+.row[data-s="now"] .rs { background: var(--accent); color: var(--accent-ink); }
+.row[data-s="seen"] .rs { background: var(--c-meh); } .row[data-s="must"] .rs { background: var(--c-like); }
+.row[data-s="nice"] .rs { background: var(--c-plan); } .row[data-s="no"] .rs { background: var(--c-none); }
+/* строка с несколькими отметками: у каждой своя цветная плашка, они переносятся на следующую строку */
+.row .rs.multi, .row[data-s] .rs.multi { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 55%; padding: 0; border: 0; background: none; color: inherit; }
+.rs.multi .c { border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--on-c); background: var(--c-none); }
+.rs.multi .c[data-c="love"] { background: var(--c-love); } .rs.multi .c[data-c="like"] { background: var(--c-like); }
+.rs.multi .c[data-c="seen"] { background: var(--c-meh); } .rs.multi .c[data-c="dislike"] { background: var(--c-dislike); }
+.rs.multi .c[data-c="drop"] { background: var(--c-drop); } .rs.multi .c[data-c="plan"] { background: var(--c-plan); }
+.rs.multi .c[data-c="now"] { background: var(--accent); color: var(--accent-ink); }
+.row.open { background: var(--surface2); }
+.pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 2px 14px 14px; }
+.pick button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 6px; font-size: 14px; min-height: 44px; }
+.pick button[data-st="love"] { color: var(--c-love); } .pick button[data-st="like"] { color: var(--c-like); }
+.pick button[data-st="drop"], .pick button[data-st="dislike"] { color: var(--c-drop); } .pick button[data-st="plan"] { color: var(--c-plan); }
+.pick button[data-st="never"] { color: var(--c-never); } .pick button[data-st="now"] { color: var(--accent); }
+.pick button[data-st="must"] { color: var(--c-like); } .pick button[data-st="nice"] { color: var(--c-plan); }
+.pick button[aria-pressed="true"] { border-color: currentColor; font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; }
+.pick.multi button[data-st][aria-pressed="true"]::before { content: "✓ "; }
+.pick .next { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+@media (min-width: 620px) { .pick { grid-template-columns: repeat(6, 1fr); } .pick.five { grid-template-columns: repeat(5, 1fr); } .pick.seven, .pick.eight { grid-template-columns: repeat(4, 1fr); } .pick.three { grid-template-columns: repeat(3, 1fr); } .pick .next { grid-column: 1 / -1; } }
+
+.end { margin-top: 36px; padding: 16px; border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted); font-size: 14px; }
+.end b { color: var(--ink); }
+#toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<div class="top"><div class="inner">
+  <div class="toprow"><span class="brand" id="brand">Анкета вкусов</span><span class="stat"><span id="nums"></span> <span id="sync" aria-live="polite"></span></span></div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="chips" id="chips"></div>
+</div></div>
+
+<main class="wrap">
+  <section class="intro">
+    <h1 id="h1"></h1>
+    <p id="lead"></p>
+    <p>Ответы <b>сохраняются сами</b>, как только вы нажали. Можно закрыть страницу и вернуться: всё на месте. Любой вопрос можно пропустить.</p>
+    <div class="tools"><button class="link" id="onlyOpen" type="button" aria-pressed="false">Показывать только без ответа</button></div>
+    <div class="notice" id="nodb" hidden>Сейчас ответы сохраняются только в этом браузере, не на сервере. Откройте страницу по ссылке из чата с Claude, и они будут сохраняться так, чтобы он их прочитал.</div>
+  </section>
+  <div id="groups"></div>
+  <div class="end" id="end"></div>
+</main>
+<div id="toast" hidden></div>
+
+<script>
+const DATA = {"wave":{"n":8,"pageTitle":"Свежее аниме и онгоинги","brand":"Свежее и идущее сейчас","title":"Свежее аниме и то, что идёт сейчас","lead":"Короткая анкета про новое: аниме 2024–2026 годов, которое выходило на русской озвучке, и то, что идёт прямо сейчас. Это не «следующие по популярности», а только жанры, где у вас были попадания: романтика и школа, фэнтези и исэкай, этти и гарем, комедия.<br><br>Первым стоит список <b>«Идёт сейчас»<\/b>: что выходит сегодня (там жанры любые, кроме ужасов и мехи). Если смотрите, отметьте «Смотрю сейчас»: бот будет следить за выходом серий и сообщать, когда новая вышла в озвучке. Дальше сезоны от новых к старым (осень 2026 — зима 2024) и в конце небольшой список громких хитов из остальных жанров.<br><br><b>Не смотрели: нажмите «Не смотрел» на строке<\/b>, а если весь список мимо — кнопка «Остальное — не смотрел» внизу списка. Смотрели: нажмите на строку, выберите отметки (можно несколько сразу) и «Дальше». Строка без отметки для бота значит «не знаю».<br><br>Проходить можно кусками.","end":"<b>Закончили или остановились?<\/b> Напишите Claude в чате «ответил». Он прочитает сохранённое сам. Из отметок получится ваша коллекция для бота и список того, за выходом чего ему следить. Ничего не включается без вашего слова «выкладывай»."},"groups":[{"id":"A","t":"Аниме: свежее и идущее сейчас","short":"Аниме","sub":"Названия по-русски, под ними оригинал и год. Продолжения (2-й сезон и дальше) в сезонных списках не показаны: отметьте тайтл целиком. Незнакомое отмечайте «Не смотрел» прямо на строке. Отметок на строке можно выбрать несколько («Бросил» и «Отложил на потом», «Смотрел» и «Понравилось»); «Не смотрел» не сочетается с отметками о просмотре, только с «Отложил на потом»."}],"questions":[],"lists":[{"id":"now","g":"A","kind":"anime2","pos":"last","t":"Идёт сейчас (осень 2026 и ещё выходящее)","sub":"Что выходит прямо сейчас на русской озвучке, без того, что вы уже отмечали. Смотрите: нажмите «Смотрю сейчас», бот будет следить за выходом серий и сообщит, когда вышла новая в озвучке.","items":[{"id":"64340","t":"Во всеоружии: Сила артефактов","d":"Tempal: Item no Chikara · 2026 · идёт сейчас"},{"id":"63431","t":"Изгнанный читер-чародей наслаждается беззаботной второй жизнью: Я могу накладывать «очки…","d":"Tsuihou sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka suru. Ore wa Buki… · 2026 · идёт сейчас"},{"id":"64534","t":"Ледяная стена 2","d":"Koori no Jouheki 2nd Season · 2026 · идёт сейчас, продолжение"},{"id":"63409","t":"Я ведьма, которую возлюбленный попросил создать любовное зелье","d":"Doumo, Suki na Hito ni Horegusuri wo Irai sareta Majo desu. · 2026 · идёт сейчас"},{"id":"63382","t":"Безжалостная леди Ния Листон: Единственная в своём роде история воительницы-богоубийцы…","d":"Kyouran Reijou Nia Liston: Byoujaku Reijou ni Tensei shita Kamigoroshi no Bujin no Karei… · 2026 · идёт сейчас"},{"id":"62922","t":"Одолженная мной магия будет принудительно изъята посредством возобновляемого кредита","d":"Kashita Maryoku wa \"Revo Barai\" de Kyousei Choushuu · 2026 · идёт сейчас"},{"id":"61603","t":"Ао Аси 2","d":"Ao Ashi Season 2 · 2026 · идёт сейчас, продолжение"},{"id":"63140","t":"Шальной последний босс явился! 2","d":"Yasei no Last Boss ga Arawareta! 2nd Season · 2026 · идёт сейчас, продолжение"},{"id":"63292","t":"Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший…","d":"Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku · 2026 · идёт сейчас"},{"id":"63712","t":"Я перевоплотился в гоблина, вопросы есть?","d":"Tensei Goblin dakedo Shitsumon Aru? · 2026 · идёт сейчас"},{"id":"63098","t":"Псайрен","d":"Psyren · 2026 · идёт сейчас"},{"id":"63754","t":"Не слишком ли ты сладкая, Бог соли Сато?","d":"Shiotaiou no Satou-san ga Ore ni dake Amai · 2026 · идёт сейчас"},{"id":"64254","t":"Волшебник ледяного клинка правит миром 2","d":"Hyouken no Majutsushi ga Sekai wo Suberu II · 2026 · идёт сейчас, продолжение"},{"id":"64084","t":"Сильнейшая ведьма в мире стартовала","d":"Sekai Saikyou no Majo, Hajimemashita · 2026 · идёт сейчас"},{"id":"63181","t":"Тёмный демон: Водопад Кэгон в Никко","d":"Tougen Anki: Nikko Kegon no Taki-hen · 2026 · идёт сейчас"},{"id":"61153","t":"Переродившаяся великая святая скрывает, что она святая","d":"Tensei shita Daiseijo wa, Seijo de Aru Koto wo Hitakakusu · 2026 · идёт сейчас"},{"id":"59787","t":"Военная хроника Ромелии","d":"Romelia Senki · 2026 · идёт сейчас"},{"id":"63337","t":"FX Воин Куруми","d":"FX Senshi Kurumi-chan · 2026 · идёт сейчас"},{"id":"61999","t":"Маска вермильона","d":"Shuiro no Kamen · 2026 · идёт сейчас"},{"id":"62484","t":"Титосэ внутри бутылки рамунэ. Часть 2","d":"Chitose-kun wa Ramune Bin no Naka Part 2 · 2026 · идёт сейчас, продолжение"},{"id":"63061","t":"Пожалуйста, простите моих младших братьев","d":"Uchi no Otouto-domo ga Sumimasen · 2026 · идёт сейчас"},{"id":"62753","t":"Несмотря на то, что я очень робкая благородная девушка, я приняла пари от своего хитрого…","d":"Yowaki Max Reijou nanoni, Ratsuwan Konyakusha-sama no Kake ni Notte Shimatta · 2026 · идёт сейчас"},{"id":"63045","t":"Герб демонов","d":"Demons' Crest · 2026 · ONA, идёт сейчас"},{"id":"63489","t":"Красная река","d":"Sora wa Akai Kawa no Hotori · 2026 · идёт сейчас"},{"id":"63751","t":"Кресло-танк","d":"Tank Chair · 2026 · идёт сейчас"},{"id":"61140","t":"Фантазии Речных заводей","d":"Gensou Suikoden · 2026 · идёт сейчас"},{"id":"64326","t":"Семь рыцарей королевства Марронье","d":"Marronnier Oukoku no Shichinin no Kishi · 2026 · идёт сейчас"},{"id":"63753","t":"Издалека","d":"Kanata kara · 2026 · идёт сейчас"},{"id":"62590","t":"Отель для нелюдей 2","d":"Hotel Inhumans 2nd Season · 2026 · идёт сейчас, продолжение"}]},{"id":"s-2026summer-2026summer","g":"A","kind":"anime2","pos":"last","t":"Лето 2026: любимые жанры","sub":"Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.","items":[{"id":"61126","t":"Хочу любить тебя до самой смерти","d":"Kimi ga Shinu made Koi wo Shitai · 2026"},{"id":"62876","t":"Забота об одарённой девушке: В престижной школе, полной высококлассных учеников, я буду…","d":"Saijo no Osewa: Takane no Hanadarake na Meimonkou de, Gakuin Ichi no Ojousama (Seikatsu… · 2026"},{"id":"63150","t":"Монстрик Карамелька","d":"Otome Kaijuu Carameliser · 2026"},{"id":"62617","t":"Прошло десять лет с момента, как я сказал «Оставьте это на меня и уходите» и стал легендой","d":"Koko wa Ore ni Makasete Saki ni Ike to Itte kara 10-nen ga Tattara Densetsu ni Natteita. · 2026"},{"id":"63316","t":"Расхититель гробниц","d":"Dogulwang · 2026"},{"id":"62322","t":"Крестьянин девятьсот девяносто девятого уровня","d":"Lv999 no Murabito · 2026"},{"id":"58878","t":"Прощай, Лара","d":"Sayonara Lara · 2026"},{"id":"62078","t":"Население приграничного владения начинается с нуля","d":"Ryoumin 0-nin Start no Henkyou Ryoushu-sama · 2026"},{"id":"56736","t":"Тайная битва за престол сильнейшего принца-дуралея","d":"Saikyou Degarashi Ouji no Anyaku Teii Arasoi · 2026"},{"id":"62435","t":"Самый сильный в мире заступник: Страна лабиринта и искатели приключений","d":"Sekai Saikyou no Kouei: Meikyuukoku no Shinjin Tansakusha · 2026"},{"id":"62535","t":"Ханаори хочет драться даже после перерождения","d":"Hanaori-san wa Tensei shitemo Kenka ga Shitai · 2026"},{"id":"62289","t":"Разгневанная леди поклялась отомстить: Я разрушу свою страну с помощью силы гримуара!","d":"Buchigire Reijou wa Houfuku wo Chikaimashita. Madousho no Chikara de Sokoku wo… · 2026"},{"id":"61048","t":"Кот и дракон","d":"Neko to Ryuu · 2026"},{"id":"61814","t":"Невеста демона","d":"Oni no Hanayome · 2026"},{"id":"62080","t":"Забывчивая святая дева неосознанно изливает свою силу","d":"Mujikaku Seijo wa Kyou mo Muishiki ni Chikara wo Tare Nagasu · 2026"},{"id":"62476","t":"Виктория с множеством козырей","d":"Tefuda ga Oome no Victoria · 2026"},{"id":"63752","t":"Отверженная святая и её гастрономическое путешествие в другом мире","d":"Suterare Seijo no Isekai Gohan Tabi: Kakure Skill de Camping Car wo Shoukan shimashita · 2026"},{"id":"63324","t":"Рекомендация старшеклассника Ивамото","d":"Iwamoto-senpai no Suisen · 2026"},{"id":"64012","t":"Принцесса-герой","d":"The Ribbon Hero · 2026 · ONA"}]},{"id":"s-2026spring-2026spring","g":"A","kind":"anime2","pos":"last","t":"Весна 2026: любимые жанры","sub":"Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.","items":[{"id":"62825","t":"Похоже, сильнейшая профессия — это не герой или мудрец, а (временный) инспектор?","d":"Saikyou no Shokugyou wa Yuusha demo Kenja demo Naku Kanteishi (Kari) Rashii desu yo? · 2026"},{"id":"61425","t":"Бесполезный дежурный и школьница со слишком короткой юбкой","d":"Ponkotsu Fuuki Iin to Skirt-take ga Futekisetsu na JK no Hanashi · 2026"},{"id":"61186","t":"Ботан Камиина, пьяная внешность — цветок лилии","d":"Kamiina Botan, Yoeru Sugata wa Yuri no Hana · 2026"},{"id":"61687","t":"Дневник наблюдений за моей невестой, провозгласившей себя злодейкой","d":"Jishou Akuyaku Reijou na Konyakusha no Kansatsu Kiroku. · 2026"},{"id":"62964","t":"Вас снова убили, мистер детектив","d":"Mata Korosarete Shimatta no desu ne, Tantei-sama · 2026"},{"id":"62276","t":"Повелитель тайн: Спецвыпуск","d":"Guimi Zhi Zhu Specials · 2026 · ONA"},{"id":"61943","t":"Вторая юность Хайбары","d":"Haibara-kun no Tsuyokute Seishun New Game · 2026"},{"id":"60444","t":"Учитель Ёваёва","d":"Yowayowa Sensei · 2026"},{"id":"62171","t":"Чёрная кошка и класс ведьм","d":"Kuroneko to Majo no Kyoushitsu · 2026"},{"id":"62893","t":"Рыба, которую я упустила, большая, но я поймала другую, которая ещё больше","d":"Nigashita Sakana wa Ookikatta ga Tsuriageta Sakana ga Ookisugita Ken · 2026"},{"id":"59393","t":"Боевой петух","d":"Niwatori Fighter · 2026"},{"id":"63376","t":"Богиня: «Кем хочешь переродиться в другом мире?» — Я: «Ребром героя!»","d":"Megami \"Isekai Tensei Nani ni Naritai desu ka\" Ore \"Yuusha no Rokkotsu de\" · 2026"},{"id":"62048","t":"Мао","d":"Mao · 2026"},{"id":"62050","t":"Божественный сад у поместья Кусуноки","d":"Kami no Niwatsuki Kusunoki-tei · 2026"},{"id":"61013","t":"Даже копия способна влюбиться","d":"Replica datte, Koi wo Suru. · 2026"}]},{"id":"s-2026winter-2026winter","g":"A","kind":"anime2","pos":"last","t":"Зима 2026: любимые жанры","sub":"Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.","items":[{"id":"62896","t":"Суперпринцесса Кагуя!","d":"Chou Kaguya-hime! · 2026 · ONA"},{"id":"61637","t":"Повседневная жизнь одинокого двадцатидевятилетнего авантюриста","d":"29-sai Dokushin Chuuken Boukensha no Nichijou · 2026"},{"id":"62927","t":"Освободите эту ведьму","d":"Fangkai Nage Nuwu · 2026 · ONA"},{"id":"61359","t":"Это не романтическая комедия с подругой детства","d":"Osananajimi to wa Love Comedy ni Naranai · 2026"},{"id":"61196","t":"Мёртвый аккаунт","d":"Dead Account · 2026"},{"id":"61207","t":"Перерождение в яйцо дракона: Я стану сильнейшим","d":"Tensei shitara Dragon no Tamago datta · 2026"},{"id":"62000","t":"Принц соседней страны обожает злодейку","d":"Akuyaku Reijou wa Ringoku no Outaishi ni Dekiai sareru · 2026"},{"id":"58886","t":"Инцидент Дарвина","d":"Darwin Jihen · 2026"},{"id":"60151","t":"Святой Грааль Эрис","d":"Eris no Seihai · 2026"},{"id":"60587","t":"Повелитель духов","d":"Yu Ling Shi · 2026 · ONA"},{"id":"61782","t":"Можете ли вы постирать это ради меня?","d":"Kirei ni Shitemoraemasu ka. · 2026"},{"id":"62432","t":"Учитель-мизантроп в классе нелюдей","d":"Jingai Kyoushitsu no Ningengirai Kyoushi · 2026"},{"id":"61884","t":"Дочь короля демонов слишком добрая!","d":"Maou no Musume wa Yasashisugiru!! · 2026"},{"id":"59853","t":"Тёмная луна: Кровавый алтарь","d":"Dark Moon: Tsuki no Saidan · 2026"},{"id":"61217","t":"Герой-мерзавец","d":"Yuusha no Kuzu · 2026"},{"id":"58861","t":"Для тебя во всём цвету","d":"Hanazakari no Kimitachi e · 2026"},{"id":"60509","t":"Шампиньонная ведьма","d":"Champignon no Majo · 2026"},{"id":"60255","t":"Дело Арне","d":"Arne no Jikenbo · 2026"}]},{"id":"s-2025autumn-2025autumn","g":"A","kind":"anime2","pos":"last","t":"Осень 2025: любимые жанры","sub":"Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.","items":[{"id":"57353","t":"Однажды я стала принцессой","d":"Mofa Gongzhu de Xiao Fannao · 2025 · ONA"},{"id":"60531","t":"Неумелый сэмпай","d":"Bukiyou na Senpai. · 2025"},{"id":"61209","t":"Безэмоциональная Касивада и эмоциональный Ота","d":"Kao ni Denai Kashiwada-san to Kao ni Deru Oota-kun · 2025"},{"id":"58146","t":"Тёмное прошлое перевоплощённой злодейки","d":"Tensei Akujo no Kuro Rekishi · 2025"},{"id":"60254","t":"Обычные дни Яно","d":"Yano-kun no Futsuu no Hibi · 2025"},{"id":"59484","t":"Механическая Мари","d":"Kikaijikake no Marie · 2025"},{"id":"60162","t":"Леди со странным вкусом и безумный герцог","d":"Akujiki Reijou to Kyouketsu Koushaku · 2025"},{"id":"57888","t":"Мой отец — герой, моя мать — дух, а я перерождённая их дочерью","d":"Chichi wa Eiyuu, Haha wa Seirei, Musume no Watashi wa Tenseisha. · 2025"},{"id":"60933","t":"Вампир не умеет правильно сосать","d":"Chanto Suenai Kyuuketsuki-chan · 2025"},{"id":"61159","t":"Тандзабуро Тодзима хочет стать Наездником в маске","d":"Toujima Tanzaburou wa Kamen Rider ni Naritai · 2025"},{"id":"59623","t":"Один танец","d":"Wandance · 2025"},{"id":"60969","t":"Звезда, что ярче солнца","d":"Taiyou yori mo Mabushii Hoshi · 2025"},{"id":"60765","t":"Пересечение стен любви с тобой","d":"Kimi to Koete Koi ni Naru · 2025"},{"id":"61773","t":"Сыграем: Моя жизнь, полная квестов","d":"Let's Play: Quest-darake no My Life · 2025"},{"id":"60781","t":"Альма хочет стать семьёй","d":"Alma-chan wa Kazoku ni Naritai · 2025"},{"id":"57189","t":"Пышечка, любовь и ошибки!","d":"Debu to Love to Ayamachi to! · 2025"}]},{"id":"s-2025summer-2025summer","g":"A","kind":"anime2","pos":"last","t":"Лето 2025: любимые жанры","sub":"Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.","items":[{"id":"60326","t":"У меня нет любовницы! (А может, и есть?!)","d":"Watashi ga Koibito ni Nareru Wake Nai jan, Muri Muri! (※Muri ja Nakatta!?) · 2025"},{"id":"59421","t":"За небрежной молодой девушкой ухаживает бывший жених её сестры","d":"Zutaboro Reijou wa Ane no Moto Konyakusha ni Dekiai sareru · 2025"},{"id":"60523","t":"Добро пожаловать в дешёвый ресторан изгнанника!","d":"Tsuihousha Shokudou e Youkoso! · 2025"},{"id":"56907","t":"Домашний репетитор герцогини","d":"Koujo Denka no Kateikyoushi · 2025"},{"id":"59619","t":"Дождь и ты","d":"Ame to Kimi to · 2025"},{"id":"60951","t":"Герой, упавший в обморок, и принцессы-убийцы","d":"Kizetsu Yuusha to Ansatsu Hime · 2025"},{"id":"60665","t":"Соло-кемпинг на двоих","d":"Futari Solo Camp · 2025"},{"id":"60316","t":"Всё тот же невзрачный боец","d":"Busamen Gachi Fighter · 2025"},{"id":"59632","t":"С нынешними детективами ничего не поделаешь","d":"Mattaku Saikin no Tantei to Kitara · 2025"},{"id":"59161","t":"Плохая девочка","d":"Bad Girl · 2025"},{"id":"60508","t":"Увидимся завтра в ресторанном дворике","d":"Food Court de, Mata Ashita. · 2025"},{"id":"59689","t":"Межкультурный обмен с девушкой у игровых автоматов","d":"Game Center Shoujo to Ibunka Kouryuu · 2025"},{"id":"61150","t":"Цикл оммёдзи: Перерождение","d":"Onmyou Kaiten Re:Birth · 2025"},{"id":"62286","t":"Повелитель тайн: Мини-театр","d":"Guimi Zhi Zhu: Q Ban Xiao Juchang · 2025 · ONA"}]},{"id":"s-2024autumn-2025spring","g":"A","kind":"anime2","pos":"last","t":"Осень 2024 – весна 2025: любимые жанры","sub":"Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.","items":[{"id":"57533","t":"Я стал учителем в школе монстров!","d":"Youkai Gakkou no Sensei Hajimemashita! · 2024"},{"id":"58216","t":"Клинок зла","d":"Übel Blatt · 2025"},{"id":"59514","t":"Красный рейнджер становится искателем приключений в другом мире","d":"Sentai Red Isekai de Boukensha ni Naru · 2025"},{"id":"57050","t":"Я та, кто пытается избежать обучения для принцесс","d":"Kisaki Kyouiku kara Nigetai Watashi · 2025"},{"id":"59055","t":"Хана расцветает подобно Сюре","d":"Hana wa Saku, Shura no Gotoku · 2025"},{"id":"58259","t":"В любом случае я влюблюсь в тебя","d":"Douse, Koishite Shimaunda. · 2025"},{"id":"57152","t":"Клятва волшебника","d":"Mahoutsukai no Yakusoku · 2025"},{"id":"59113","t":"Фармагия","d":"Farmagia · 2025"},{"id":"59935","t":"Дочь, которую защищал бог горилл, любима королевскими рыцарями","d":"Gorilla no Kami kara Kago sareta Reijou wa Ouritsu Kishidan de Kawaigarareru · 2025"},{"id":"60057","t":"Сверхкуб","d":"Chao Neng Lifang: Chaofan Pian · 2025 · ONA"},{"id":"58614","t":"Божественная книга","d":"Teogonia · 2025"},{"id":"58725","t":"Жизнь ниндзя и убийцы","d":"Ninja to Koroshiya no Futarigurashi · 2025"},{"id":"59169","t":"Пока ведьма не умрёт","d":"Aru Majo ga Shinu Made · 2025"},{"id":"58492","t":"Моно","d":"Mono · 2025"},{"id":"60658","t":"Дни проходят, а еда по-прежнему хороша","d":"Hibi wa Sugiredo Meshi Umashi · 2025"},{"id":"60334","t":"Энн Ширли","d":"Anne Shirley · 2025"},{"id":"58812","t":"Яйба","d":"Shin Samurai-den Yaiba · 2025"},{"id":"60293","t":"Ловец бейсбольного поля!","d":"Ballpark de Tsukamaete! · 2025"},{"id":"60572","t":"Всепожирающий Кунь: Возвращение мастера","d":"Kun Tun Tianxia Zhi Zhang Men Guilai · 2025 · ONA"},{"id":"60377","t":"Разгадывание тайн после ужина","d":"Nazotoki wa Dinner no Ato de · 2025"},{"id":"60401","t":"Пришелец Муму","d":"Uchuujin MuuMuu · 2025"}]},{"id":"s-2024winter-2024summer","g":"A","kind":"anime2","pos":"last","t":"Зима–лето 2024: любимые жанры","sub":"Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.","items":[{"id":"56242","t":"Ёко из Сэнгоку","d":"Sengoku Youko: Yonaoshi Kyoudai-hen · 2024"},{"id":"57663","t":"Проиграйте, чтобы разбогатеть с самого начала игры","d":"Kui Cheng Shoufu Cong Youxi Kaishi · 2024 · ONA"},{"id":"54309","t":"Синий архив","d":"Blue Archive the Animation · 2024"},{"id":"56980","t":"Ворон не выбирает господина","d":"Karasu wa Aruji wo Erabanai · 2024"},{"id":"56165","t":"Забвение бэттери","d":"Boukyaku Battery (TV) · 2024"},{"id":"49210","t":"Гримм","d":"Grimm Kumikyoku · 2024 · ONA"},{"id":"57391","t":"Записи «Астро»","d":"Astro Note · 2024"},{"id":"58883","t":"Мёртвые-мёртвые демоны ONA","d":"Dead Dead Demons Dededede Destruction (ONA) · 2024 · ONA"},{"id":"53626","t":"Пока-пока, Земля","d":"Bye Bye, Earth · 2024"},{"id":"58272","t":"У моей жены нет эмоций","d":"Boku no Tsuma wa Kanjou ga Nai · 2024"},{"id":"54835","t":"Этот мир слишком несовершенен","d":"Kono Sekai wa Fukanzen Sugiru · 2024"},{"id":"56179","t":"Детская Делико","d":"Delico's Nursery · 2024"},{"id":"57192","t":"Истинная красота","d":"Yeosin Gangnim · 2024 · ONA"},{"id":"56348","t":"Люди подземелья","d":"Dungeon no Naka no Hito · 2024"},{"id":"57099","t":"Нарэнарэ: Болеем за вас!","d":"Na Nare Hana Nare · 2024"},{"id":"57325","t":"Рамэнная рыжего кота","d":"Ramen Akaneko · 2024"}]},{"id":"hits","g":"A","kind":"anime2","pos":"last","t":"Громкие хиты 2024–2026 из остальных жанров","sub":"Экшен, драма, детектив и всё, что у зрителей в России набрало больше всего отметок. Незнакомое можно быстро пролистать.","items":[{"id":"62331","t":"Игра лжецов","d":"Liar Game · 2026"},{"id":"62913","t":"Зависимая девушка: Передозировка","d":"Needy Girl Overdose · 2026"},{"id":"62164","t":"Сказание об Аканэ","d":"Akane-banashi · 2026"},{"id":"59443","t":"Лепестки реинкарнации","d":"Reincarnation no Kaben · 2026"},{"id":"59425","t":"Негативный позитивный рыбак","d":"NegaPosi Angler · 2024"},{"id":"54697","t":"Террорист","d":"Terror Man · 2026 · ONA"},{"id":"64459","t":"Ночь дурака","d":"Fool Night · 2026 · ONA"},{"id":"60260","t":"Отель для нелюдей","d":"Hotel Inhumans · 2025"},{"id":"60568","t":"Управление воспоминаниями","d":"Jiyi Guanli Ju (2026) · 2026 · ONA"},{"id":"55397","t":"Путь пона","d":"Pon no Michi · 2024"},{"id":"56647","t":"Синие Мибуро","d":"Ao no Miburo · 2024"},{"id":"61072","t":"Постапокалиптическое путешествие","d":"Shuumatsu Touring · 2025"},{"id":"59136","t":"Отель «Тасокарэ»","d":"Tasokare Hotel · 2025"},{"id":"58739","t":"Мгновение Лили","d":"Momentary Lily · 2025"},{"id":"53732","t":"Левша Эрен","d":"Hidarikiki no Eren · 2026"},{"id":"58066","t":"Небесно-голубой гибрид","d":"Sorairo Utility (TV) · 2025"},{"id":"59070","t":"Гилти Гир Страйв: Двойные правители","d":"Guilty Gear Strive: Dual Rulers · 2025"},{"id":"57945","t":"Тасукэцу","d":"Tasuuketsu · 2024"},{"id":"61084","t":"Огнеглотающая Птица: Отряд пожарных-оборванцев из Усю","d":"Hikuidori: Ushuu Boro Tobi-gumi · 2026"},{"id":"63802","t":"Пыль Мёбиуса","d":"Mebius Dust · 2026"},{"id":"52405","t":"Высокоскоростная этуаль","d":"Highspeed Etoile · 2024"}]}]};
+</script>
+<script>
+const GROUPS = DATA.groups, Q = DATA.questions, LISTS = DATA.lists;
+const STATES = {
+  title: [["love", "Обожаю"], ["like", "Понравилось"], ["meh", "Так себе"], ["drop", "Бросил"], ["plan", "В планах"], ["none", "Не смотрел"]],
+  taste: [["love", "Обожаю"], ["like", "Нравится"], ["ok", "Нейтрально"], ["dislike", "Не люблю"], ["never", "Не смотрю совсем"]],
+  read: [["now", "Читаю сейчас"], ["love", "Обожаю"], ["like", "Понравилось"], ["meh", "Так себе"], ["drop", "Бросил"], ["plan", "В планах"], ["none", "Не читал"]],
+  anime2: [["now", "Смотрю сейчас"], ["love", "В восторге"], ["like", "Понравилось"], ["seen", "Смотрел"], ["dislike", "Не понравилось"], ["drop", "Бросил"], ["plan", "Отложил на потом"], ["none", "Не смотрел"]],
+  need: [["must", "Нужно обязательно"], ["nice", "Пригодится"], ["no", "Не нужно"]]
+};
+const BULK = { title: ["none", "Остальное — не смотрел"], taste: ["ok", "Остальное — нейтрально"], read: ["none", "Остальное — не читал"], anime2: ["none", "Остальное — не смотрел"], need: ["nice", "Остальное — пригодится"] };
+const QUICK = { title: "none", read: "none", anime2: "none" }; // быстрая кнопка на строке: одно нажатие вместо двух
+/* Волна 3: на строке можно выбрать несколько отметок («смотрел» + «понравилось», «не смотрел» + «отложил на потом»).
+   В базе у такой строки массив кодов (в порядке STATES), у остальных видов списков по-прежнему одна строка-код.
+   «Не смотрел» исключает отметки о просмотре (смотрю/смотрел/бросил/оценки): они друг другу противоречат; с «отложил на потом» сочетается. */
+const MULTI = { anime2: true };
+const SEEN_SET = ["now", "love", "like", "seen", "dislike", "drop"];
+const codesOf = v => Array.isArray(v) ? v : v ? [v] : [];
+function normMarks(l, st) {
+  const o = {};
+  Object.keys(st || {}).forEach(i => { const cs = codesOf(st[i]); if (!cs.length) return; o[i] = MULTI[l.kind] ? cs : cs[0]; });
+  return o;
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const byQ = new Map(Q.map(q => [q.id, q])), byL = new Map(LISTS.map(l => [l.id, l]));
+const S = { ans: {}, marks: {}, db: null, timers: {}, writing: {}, dirty: {}, filterG: "all", onlyOpen: false, open: null };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---- состояние ---- */
+const A = id => S.ans[id] || (S.ans[id] = { labels: [], text: "", note: "", skip: false, showNote: false });
+const M = id => S.marks[id] || (S.marks[id] = {});
+function qStatus(q) {
+  const a = S.ans[q.id]; if (!a) return "";
+  if (a.skip) return "skip";
+  if (q.type === "text" ? a.text.trim() : a.labels.length) return "done";
+  return a.note.trim() ? "done" : "";
+}
+const listDone = l => Object.keys(S.marks[l.id] || {}).length;
+const totals = () => {
+  const qn = Q.length, qd = Q.filter(q => qStatus(q)).length;
+  const ln = LISTS.reduce((s, l) => s + l.items.length, 0), ld = LISTS.reduce((s, l) => s + listDone(l), 0);
+  return { qn, qd, ln, ld };
+};
+const gTotals = g => {
+  const qs = Q.filter(q => q.g === g.id), ls = LISTS.filter(l => l.g === g.id);
+  return { n: qs.length + ls.reduce((s, l) => s + l.items.length, 0), d: qs.filter(q => qStatus(q)).length + ls.reduce((s, l) => s + listDone(l), 0) };
+};
+
+/* ---- разметка ---- */
+function qHtml(q) {
+  const tag = q.type === "many" ? "можно несколько" : q.type === "one" ? "один вариант" : "";
+  const opts = q.type === "text" ? "" :
+    `<div class="opts" role="group" aria-label="${esc(q.t)}">` + q.opts.map((o, k) => `<button type="button" class="opt" data-k="${k}" aria-pressed="false">${esc(o)}</button>`).join("") + `</div>`;
+  const tools = q.type === "text" ? `<div class="qtools"><button type="button" class="link" data-act="skip">Пропустить</button></div>` :
+    `<div class="qtools"><button type="button" class="link" data-act="note">Добавить слова</button><button type="button" class="link" data-act="skip">Пропустить</button></div>`;
+  const ta = `<textarea id="ta-${q.id}" rows="3" hidden placeholder="${esc(q.type === "text" ? (q.g === "E" || q.id === "G11" || q.id === "G12" ? "Можно по одной строке на название" : "Пишите как удобно") : "Что хотите добавить")}" aria-label="${esc(q.t)}"></textarea>`;
+  return `<article class="q" id="q-${q.id}" data-id="${q.id}"><div class="qhead"><span class="qid">${q.id}</span><h3>${esc(q.t)}</h3><span class="qs"></span></div>` +
+    (q.ctx || tag ? `<p class="ctx">${esc(q.ctx || "")}${q.ctx && tag ? " " : ""}${tag ? `<span>(${tag})</span>` : ""}</p>` : "") + opts + tools + ta + `</article>`;
+}
+function lHtml(l) {
+  const st = STATES[l.kind], bulk = BULK[l.kind];
+  const qk = QUICK[l.kind], qlab = qk ? st.find(x => x[0] === qk)[1] : "";
+  const cols = st.length === 5 ? " five" : st.length === 7 ? " seven" : st.length === 8 ? " eight" : st.length === 3 ? " three" : "";
+  const multiCls = MULTI[l.kind] ? " multi" : "";
+  const rows = l.items.map(it => `<li class="row${qk ? " hasq" : ""}" id="r-${l.id}-${it.id}" data-l="${l.id}" data-i="${it.id}"><div class="line"><button type="button" class="head" aria-expanded="false"><span class="rt"><b>${esc(it.t)}</b>${it.d ? `<i>${esc(it.d)}</i>` : ""}</span><span class="rs">Отметить</span></button>` +
+    (qk ? `<button type="button" class="quick" data-st="${qk}">${qlab}</button>` : "") + `</div>` +
+    `<div class="pick${cols}${multiCls}" hidden>${st.map(([k, t]) => `<button type="button" data-st="${k}" aria-pressed="false">${t}</button>`).join("")}${MULTI[l.kind] ? `<button type="button" class="next" data-next="1">Дальше ›</button>` : ""}</div></li>`).join("");
+  return `<section class="list" id="l-${l.id}" data-l="${l.id}"><div class="lh"><h3><span>${esc(l.t)}</span><span class="lc" data-lc="${l.id}"></span></h3>${l.sub ? `<p>${esc(l.sub)}</p>` : ""}` +
+    `<button type="button" class="link" data-bulk="${l.id}">${bulk[1]}</button></div><ul class="rows">${rows}</ul></section>`;
+}
+function build() {
+  $("h1").textContent = DATA.wave.title;
+  if (DATA.wave.brand) $("brand").textContent = DATA.wave.brand;
+  $("lead").innerHTML = DATA.wave.lead;
+  $("end").innerHTML = DATA.wave.end;
+  $("groups").innerHTML = GROUPS.map(g => {
+    const first = LISTS.filter(l => l.g === g.id && l.pos === "first"), last = LISTS.filter(l => l.g === g.id && l.pos !== "first");
+    return `<section class="group" id="g-${g.id}"><h2>${esc(g.t)}</h2><p class="gsub">${esc(g.sub || "")}</p>` + first.map(lHtml).join("") +
+      Q.filter(q => q.g === g.id).map(qHtml).join("") + last.map(lHtml).join("") + `</section>`;
+  }).join("");
+}
+
+/* ---- отрисовка состояния ---- */
+function syncQ(q) {
+  const el = $("q-" + q.id), a = S.ans[q.id] || { labels: [], text: "", note: "", skip: false }, st = qStatus(q);
+  el.className = "q" + (st ? " " + st : "");
+  el.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", String(a.labels.includes(q.opts[+b.dataset.k]))));
+  const ta = el.querySelector("textarea"), show = q.type === "text" || a.showNote || !!a.note;
+  ta.hidden = !show;
+  const want = q.type === "text" ? a.text : a.note;
+  if (document.activeElement !== ta && ta.value !== want) ta.value = want;
+  el.querySelector(".qs").textContent = st === "skip" ? "пропущено" : st === "done" ? "✓" : "";
+  const sk = el.querySelector('[data-act="skip"]'); sk.textContent = a.skip ? "Вернуть вопрос" : "Пропустить";
+}
+function syncRow(lid, iid) {
+  const el = $(`r-${lid}-${iid}`), l = byL.get(lid), cs = codesOf((S.marks[lid] || {})[iid]), s = cs.join(" "), rs = el.querySelector(".rs");
+  if (s) el.dataset.s = s; else delete el.dataset.s;
+  if (MULTI[l.kind]) {
+    rs.classList.toggle("multi", cs.length > 0);
+    rs.innerHTML = cs.length ? cs.map(c => `<span class="c" data-c="${c}">${esc(STATES[l.kind].find(x => x[0] === c)[1])}</span>`).join("") : "Отметить";
+  } else rs.textContent = s ? STATES[l.kind].find(x => x[0] === s)[1] : "Отметить";
+  el.querySelectorAll(".pick button[data-st]").forEach(b => b.setAttribute("aria-pressed", String(cs.includes(b.dataset.st))));
+  const open = S.open === el.id;
+  el.classList.toggle("open", open); el.querySelector(".pick").hidden = !open; el.querySelector(".head").setAttribute("aria-expanded", String(open));
+  el.hidden = S.onlyOpen && !!s && !open;
+}
+function renderStats() {
+  const t = totals(), all = t.qn + t.ln, done = t.qd + t.ld;
+  $("nums").textContent = `вопросов ${t.qd}/${t.qn}${t.ln ? ` · отметок ${t.ld}/${t.ln}` : ""}`;
+  $("barfill").style.width = (all ? 100 * done / all : 0).toFixed(1) + "%";
+  LISTS.forEach(l => { const e = document.querySelector(`[data-lc="${l.id}"]`); if (e) e.textContent = `${listDone(l)} из ${l.items.length}`; });
+  const chip = (id, t2, d, n) => `<button type="button" class="nav" data-nav="${id}" aria-pressed="${S.filterG === id}">${esc(t2)} ${d}/${n}</button>`;
+  $("chips").innerHTML = chip("all", "Всё", done, all) + GROUPS.map(g => { const x = gTotals(g); return chip(g.id, g.short || g.t, x.d, x.n); }).join("");
+}
+function applyFilter() {
+  GROUPS.forEach(g => { $("g-" + g.id).hidden = S.filterG !== "all" && S.filterG !== g.id; });
+  Q.forEach(q => { $("q-" + q.id).hidden = S.onlyOpen && !!qStatus(q); });
+  LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id)));
+}
+function refresh() { Q.forEach(syncQ); LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id))); renderStats(); applyFilter(); }
+function touchQ(id) { syncQ(byQ.get(id)); renderStats(); if (S.onlyOpen) $("q-" + id).hidden = false; persist("a:" + id, id === S.typing ? 700 : 0, () => writeQ(id)); }
+function touchL(lid) { renderStats(); persist("l:" + lid, 250, () => writeL(lid)); }
+
+/* ---- сохранение: коллекция answers (по документу на вопрос) и lists (по документу на список) ---- */
+function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 4000); }
+function persist(key, delay, fn) { clearTimeout(S.timers[key]); S.timers[key] = setTimeout(() => { delete S.timers[key]; flush(key, fn); }, delay); }
+async function flush(key, fn) {
+  if (!S.db) { saveLocal(); return; }
+  if (S.writing[key]) { S.dirty[key] = fn; return; }
+  S.writing[key] = true; $("sync").textContent = "сохраняю…";
+  try { let f = fn; do { S.dirty[key] = null; await f(); f = S.dirty[key]; } while (f); $("sync").textContent = "сохранено"; }
+  catch (e) { $("sync").textContent = "не сохранилось"; toast("Не сохранилось: " + (e && (e.message || e.code) || "ошибка") + ". Нажмите ещё раз."); }
+  finally { delete S.writing[key]; }
+}
+async function writeQ(id) {
+  const q = byQ.get(id), a = S.ans[id], ref = S.db.collection("answers").doc(id);
+  if (!a || (!a.skip && !a.labels.length && !a.text.trim() && !a.note.trim())) { await ref.delete(); return; }
+  await ref.set({ qid: id, group: q.g, title: q.t, type: q.type, labels: a.labels, text: a.text, note: a.note, skip: !!a.skip, at: new Date().toISOString() });
+}
+async function writeL(lid) {
+  const l = byL.get(lid), m = S.marks[lid] || {}, ref = S.db.collection("lists").doc(lid), n = Object.keys(m).length;
+  if (!n) { await ref.delete(); return; }
+  const names = {}; Object.keys(m).forEach(i => { const it = l.items.find(x => String(x.id) === i); if (it) names[i] = it.t; });
+  await ref.set({ list: lid, title: l.t, kind: l.kind, marked: n, of: l.items.length, multi: !!MULTI[l.kind], states: m, names, at: new Date().toISOString() });
+}
+const LS = "taste-w" + DATA.wave.n;
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ ans: S.ans, marks: S.marks })); } catch (e) { /* браузер не даёт хранить */ } }
+function loadLocal() { try { const v = JSON.parse(localStorage.getItem(LS) || "null"); if (v) { S.ans = v.ans || {}; S.marks = {}; Object.keys(v.marks || {}).forEach(id => { if (byL.has(id)) S.marks[id] = normMarks(byL.get(id), v.marks[id]); }); } } catch (e) { /* пусто */ } }
+
+/* ---- события ---- */
+document.addEventListener("click", e => {
+  const t = e.target;
+  const nav = t.closest("[data-nav]");
+  if (nav) { S.filterG = nav.dataset.nav; renderStats(); applyFilter(); if (S.filterG !== "all") scrollTo({ top: 0 }); return; }
+  const opt = t.closest(".opt");
+  if (opt) {
+    const q = byQ.get(opt.closest(".q").dataset.id), a = A(q.id), lab = q.opts[+opt.dataset.k], has = a.labels.includes(lab);
+    a.skip = false;
+    if (q.type === "many") a.labels = has ? a.labels.filter(x => x !== lab) : q.opts.filter(o => o === lab || a.labels.includes(o));
+    else a.labels = has ? [] : [lab];
+    touchQ(q.id); return;
+  }
+  const act = t.closest("[data-act]");
+  if (act) {
+    const q = byQ.get(act.closest(".q").dataset.id), a = A(q.id);
+    if (act.dataset.act === "note") { a.showNote = !a.showNote; syncQ(q); if (a.showNote) $("ta-" + q.id).focus(); return; }
+    a.skip = !a.skip; if (a.skip) { a.labels = []; a.text = ""; a.note = ""; a.showNote = false; }
+    touchQ(q.id); return;
+  }
+  const quick = t.closest(".quick");
+  if (quick) {
+    // быстрая отметка без раскрытия строки: список можно пройти одним нажатием на строку
+    const row = quick.closest(".row"), lid = row.dataset.l, iid = row.dataset.i, prev = S.open;
+    M(lid)[iid] = MULTI[byL.get(lid).kind] ? [quick.dataset.st] : quick.dataset.st; S.open = null;
+    if (prev) syncRow(...rowKey(prev));
+    syncRow(lid, iid); touchL(lid); return;
+  }
+  const head = t.closest(".head");
+  if (head) { const row = head.closest(".row"), prev = S.open; S.open = prev === row.id ? null : row.id; if (prev) syncRow(...rowKey(prev)); syncRow(row.dataset.l, row.dataset.i); return; }
+  const st = t.closest(".pick button");
+  if (st) {
+    const row = st.closest(".row"), lid = row.dataset.l, iid = row.dataset.i, m = M(lid), l = byL.get(lid);
+    if (st.dataset.next) { advance(row, lid); return; } // «Дальше»: строка остаётся с теми отметками, что выбраны
+    if (MULTI[l.kind]) {
+      // несколько отметок: нажатие включает или выключает отметку, строка остаётся открытой до «Дальше»
+      const code = st.dataset.st; let cs = codesOf(m[iid]);
+      if (cs.includes(code)) cs = cs.filter(c => c !== code);
+      else {
+        cs = cs.concat(code);
+        if (code === "none") cs = cs.filter(c => !SEEN_SET.includes(c)); else if (SEEN_SET.includes(code)) cs = cs.filter(c => c !== "none");
+      }
+      cs = STATES[l.kind].map(x => x[0]).filter(c => cs.includes(c));
+      if (cs.length) m[iid] = cs; else delete m[iid];
+      syncRow(lid, iid); touchL(lid); return;
+    }
+    if (m[iid] === st.dataset.st) delete m[iid]; else m[iid] = st.dataset.st;
+    advance(row, lid); touchL(lid); return;
+  }
+  const bulk = t.closest("[data-bulk]");
+  if (bulk) {
+    const l = byL.get(bulk.dataset.bulk), m = M(l.id); let n = 0;
+    l.items.forEach(it => { if (!m[it.id]) { m[it.id] = MULTI[l.kind] ? [BULK[l.kind][0]] : BULK[l.kind][0]; n++; } });
+    S.open = null; l.items.forEach(it => syncRow(l.id, it.id)); touchL(l.id); toast(n ? `Отмечено: ${n}` : "Всё уже отмечено"); return;
+  }
+});
+function rowKey(id) { const el = $(id); return [el.dataset.l, el.dataset.i]; }
+function advance(row, lid) {
+  // после выбора переходим к следующей строке без отметки: так можно быстро пройти список одним нажатием на строку
+  const m = M(lid), l = byL.get(lid), i = l.items.findIndex(x => String(x.id) === row.dataset.i);
+  S.open = null;
+  const nxt = l.items.slice(i + 1).find(x => !m[x.id]);
+  if (nxt) S.open = `r-${lid}-${nxt.id}`;
+  syncRow(...rowKey(row.id)); if (S.open) { syncRow(lid, nxt.id); $(S.open).scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); }
+}
+document.addEventListener("input", e => {
+  const ta = e.target; if (!ta.matches || !ta.matches(".q textarea")) return;
+  const q = byQ.get(ta.closest(".q").dataset.id), a = A(q.id);
+  a.skip = false; if (q.type === "text") a.text = ta.value; else a.note = ta.value;
+  S.typing = q.id; touchQ(q.id);
+});
+document.addEventListener("focusout", e => { if (e.target.matches && e.target.matches(".q textarea")) S.typing = null; });
+$("onlyOpen").addEventListener("click", e => { S.onlyOpen = !S.onlyOpen; e.currentTarget.setAttribute("aria-pressed", String(S.onlyOpen)); S.open = null; applyFilter(); renderStats(); });
+
+/* ---- запуск ---- */
+build(); refresh();
+(async () => {
+  let db = null;
+  try { db = await (window.claude && window.claude.use ? window.claude.use("db") : null); } catch (e) { db = null; }
+  if (!db) { $("nodb").hidden = false; loadLocal(); refresh(); return; }
+  S.db = db;
+  const slow = setTimeout(() => { $("sync").textContent = "сервер пока не отвечает, ответы могут быть неактуальны"; }, 10000);
+  const ok = () => { clearTimeout(slow); if ($("sync").textContent.startsWith("сервер")) $("sync").textContent = ""; };
+  db.collection("answers").limit(1000).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) ok();
+    const seen = new Set();
+    snap.docs.forEach(d => {
+      const v = d.data(); if (!v || !byQ.has(v.qid)) return; seen.add(v.qid);
+      if (S.writing["a:" + v.qid] || S.timers["a:" + v.qid]) return;
+      const prev = S.ans[v.qid] || {};
+      S.ans[v.qid] = { labels: v.labels || [], text: v.text || "", note: v.note || "", skip: !!v.skip, showNote: !!prev.showNote };
+    });
+    Object.keys(S.ans).forEach(id => { if (!seen.has(id) && !S.writing["a:" + id] && !S.timers["a:" + id]) delete S.ans[id]; });
+    Q.forEach(syncQ); renderStats(); applyFilter();
+  }, err => { $("sync").textContent = "хранилище недоступно"; toast("Хранилище недоступно: " + (err && (err.message || err.code))); });
+  db.collection("lists").limit(200).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) ok();
+    const seen = new Set();
+    snap.docs.forEach(d => {
+      const v = d.data(); if (!v || !byL.has(v.list)) return; seen.add(v.list);
+      if (S.writing["l:" + v.list] || S.timers["l:" + v.list]) return;
+      S.marks[v.list] = normMarks(byL.get(v.list), v.states);
+    });
+    Object.keys(S.marks).forEach(id => { if (!seen.has(id) && !S.writing["l:" + id] && !S.timers["l:" + id]) delete S.marks[id]; });
+    LISTS.forEach(l => l.items.forEach(it => syncRow(l.id, it.id))); renderStats(); applyFilter();
+  }, err => { $("sync").textContent = "хранилище недоступно"; });
+})();
+</script>

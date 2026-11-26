@@ -1,0 +1,1128 @@
+{
+ "source": "shikimori.io + anilibria.top (озвучка)",
+ "fetched": "2026-11-26",
+ "lists": [
+  {
+   "id": "now",
+   "t": "Идёт сейчас (осень 2026 и ещё выходящее)",
+   "sub": "Что выходит прямо сейчас на русской озвучке, без того, что вы уже отмечали. Смотрите: нажмите «Смотрю сейчас», бот будет следить за выходом серий и сообщит, когда вышла новая в озвучке.",
+   "items": [
+    {
+     "id": 64340,
+     "ru": "Во всеоружии: Сила артефактов",
+     "orig": "Tempal: Item no Chikara",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63431,
+     "ru": "Изгнанный читер-чародей наслаждается беззаботной второй жизнью: Я могу накладывать «очки усиления» не только на оружие, но и на что угодно, в любой момент отменяя эффект по собственной воле, а с теми, кто остался, всё нормально?",
+     "orig": "Tsuihou sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka suru. Ore wa Buki dake ja Naku, Arayuru Mono ni \"Kyouka Point\" wo Fuyo Dekiru shi, Ore no Ishi de Itsudemo Kouka wo Kaijo Dekiru kedo, Nokotta Hitotachi Daijoubu?",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 64534,
+     "ru": "Ледяная стена 2",
+     "orig": "Koori no Jouheki 2nd Season",
+     "year": 2026,
+     "tag": "идёт сейчас, продолжение"
+    },
+    {
+     "id": 63409,
+     "ru": "Я ведьма, которую возлюбленный попросил создать любовное зелье",
+     "orig": "Doumo, Suki na Hito ni Horegusuri wo Irai sareta Majo desu.",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63382,
+     "ru": "Безжалостная леди Ния Листон: Единственная в своём роде история воительницы-богоубийцы, перевоплотившейся в болезненную аристократку",
+     "orig": "Kyouran Reijou Nia Liston: Byoujaku Reijou ni Tensei shita Kamigoroshi no Bujin no Karei Naru Musouroku",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 62922,
+     "ru": "Одолженная мной магия будет принудительно изъята посредством возобновляемого кредита",
+     "orig": "Kashita Maryoku wa \"Revo Barai\" de Kyousei Choushuu",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 61603,
+     "ru": "Ао Аси 2",
+     "orig": "Ao Ashi Season 2",
+     "year": 2026,
+     "tag": "идёт сейчас, продолжение"
+    },
+    {
+     "id": 63140,
+     "ru": "Шальной последний босс явился! 2",
+     "orig": "Yasei no Last Boss ga Arawareta! 2nd Season",
+     "year": 2026,
+     "tag": "идёт сейчас, продолжение"
+    },
+    {
+     "id": 63292,
+     "ru": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников",
+     "orig": "Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63712,
+     "ru": "Я перевоплотился в гоблина, вопросы есть?",
+     "orig": "Tensei Goblin dakedo Shitsumon Aru?",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63098,
+     "ru": "Псайрен",
+     "orig": "Psyren",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63754,
+     "ru": "Не слишком ли ты сладкая, Бог соли Сато?",
+     "orig": "Shiotaiou no Satou-san ga Ore ni dake Amai",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 64254,
+     "ru": "Волшебник ледяного клинка правит миром 2",
+     "orig": "Hyouken no Majutsushi ga Sekai wo Suberu II",
+     "year": 2026,
+     "tag": "идёт сейчас, продолжение"
+    },
+    {
+     "id": 64084,
+     "ru": "Сильнейшая ведьма в мире стартовала",
+     "orig": "Sekai Saikyou no Majo, Hajimemashita",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63181,
+     "ru": "Тёмный демон: Водопад Кэгон в Никко",
+     "orig": "Tougen Anki: Nikko Kegon no Taki-hen",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 61153,
+     "ru": "Переродившаяся великая святая скрывает, что она святая",
+     "orig": "Tensei shita Daiseijo wa, Seijo de Aru Koto wo Hitakakusu",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 59787,
+     "ru": "Военная хроника Ромелии",
+     "orig": "Romelia Senki",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63337,
+     "ru": "FX Воин Куруми",
+     "orig": "FX Senshi Kurumi-chan",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 61999,
+     "ru": "Маска вермильона",
+     "orig": "Shuiro no Kamen",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 62484,
+     "ru": "Титосэ внутри бутылки рамунэ. Часть 2",
+     "orig": "Chitose-kun wa Ramune Bin no Naka Part 2",
+     "year": 2026,
+     "tag": "идёт сейчас, продолжение"
+    },
+    {
+     "id": 63061,
+     "ru": "Пожалуйста, простите моих младших братьев",
+     "orig": "Uchi no Otouto-domo ga Sumimasen",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 62753,
+     "ru": "Несмотря на то, что я очень робкая благородная девушка, я приняла пари от своего хитрого жениха",
+     "orig": "Yowaki Max Reijou nanoni, Ratsuwan Konyakusha-sama no Kake ni Notte Shimatta",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63045,
+     "ru": "Герб демонов",
+     "orig": "Demons' Crest",
+     "year": 2026,
+     "tag": "ONA, идёт сейчас"
+    },
+    {
+     "id": 63489,
+     "ru": "Красная река",
+     "orig": "Sora wa Akai Kawa no Hotori",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63751,
+     "ru": "Кресло-танк",
+     "orig": "Tank Chair",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 61140,
+     "ru": "Фантазии Речных заводей",
+     "orig": "Gensou Suikoden",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 64326,
+     "ru": "Семь рыцарей королевства Марронье",
+     "orig": "Marronnier Oukoku no Shichinin no Kishi",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 63753,
+     "ru": "Издалека",
+     "orig": "Kanata kara",
+     "year": 2026,
+     "tag": "идёт сейчас"
+    },
+    {
+     "id": 62590,
+     "ru": "Отель для нелюдей 2",
+     "orig": "Hotel Inhumans 2nd Season",
+     "year": 2026,
+     "tag": "идёт сейчас, продолжение"
+    }
+   ]
+  },
+  {
+   "id": "s-2026summer-2026summer",
+   "t": "Лето 2026: любимые жанры",
+   "sub": "Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.",
+   "items": [
+    {
+     "id": 61126,
+     "ru": "Хочу любить тебя до самой смерти",
+     "orig": "Kimi ga Shinu made Koi wo Shitai",
+     "year": 2026
+    },
+    {
+     "id": 62876,
+     "ru": "Забота об одарённой девушке: В престижной школе, полной высококлассных учеников, я буду тайно заботиться о самой красивой девушке (не имеющей никаких жизненных навыков)",
+     "orig": "Saijo no Osewa: Takane no Hanadarake na Meimonkou de, Gakuin Ichi no Ojousama (Seikatsu Nouryoku Kaimu) wo Kagenagara Osewa suru Koto ni Narimashita",
+     "year": 2026
+    },
+    {
+     "id": 63150,
+     "ru": "Монстрик Карамелька",
+     "orig": "Otome Kaijuu Carameliser",
+     "year": 2026
+    },
+    {
+     "id": 62617,
+     "ru": "Прошло десять лет с момента, как я сказал «Оставьте это на меня и уходите» и стал легендой",
+     "orig": "Koko wa Ore ni Makasete Saki ni Ike to Itte kara 10-nen ga Tattara Densetsu ni Natteita.",
+     "year": 2026
+    },
+    {
+     "id": 63316,
+     "ru": "Расхититель гробниц",
+     "orig": "Dogulwang",
+     "year": 2026
+    },
+    {
+     "id": 62322,
+     "ru": "Крестьянин девятьсот девяносто девятого уровня",
+     "orig": "Lv999 no Murabito",
+     "year": 2026
+    },
+    {
+     "id": 58878,
+     "ru": "Прощай, Лара",
+     "orig": "Sayonara Lara",
+     "year": 2026
+    },
+    {
+     "id": 62078,
+     "ru": "Население приграничного владения начинается с нуля",
+     "orig": "Ryoumin 0-nin Start no Henkyou Ryoushu-sama",
+     "year": 2026
+    },
+    {
+     "id": 56736,
+     "ru": "Тайная битва за престол сильнейшего принца-дуралея",
+     "orig": "Saikyou Degarashi Ouji no Anyaku Teii Arasoi",
+     "year": 2026
+    },
+    {
+     "id": 62435,
+     "ru": "Самый сильный в мире заступник: Страна лабиринта и искатели приключений",
+     "orig": "Sekai Saikyou no Kouei: Meikyuukoku no Shinjin Tansakusha",
+     "year": 2026
+    },
+    {
+     "id": 62535,
+     "ru": "Ханаори хочет драться даже после перерождения",
+     "orig": "Hanaori-san wa Tensei shitemo Kenka ga Shitai",
+     "year": 2026
+    },
+    {
+     "id": 62289,
+     "ru": "Разгневанная леди поклялась отомстить: Я разрушу свою страну с помощью силы гримуара!",
+     "orig": "Buchigire Reijou wa Houfuku wo Chikaimashita. Madousho no Chikara de Sokoku wo Tatakitsubushimasu",
+     "year": 2026
+    },
+    {
+     "id": 61048,
+     "ru": "Кот и дракон",
+     "orig": "Neko to Ryuu",
+     "year": 2026
+    },
+    {
+     "id": 61814,
+     "ru": "Невеста демона",
+     "orig": "Oni no Hanayome",
+     "year": 2026
+    },
+    {
+     "id": 62080,
+     "ru": "Забывчивая святая дева неосознанно изливает свою силу",
+     "orig": "Mujikaku Seijo wa Kyou mo Muishiki ni Chikara wo Tare Nagasu",
+     "year": 2026
+    },
+    {
+     "id": 62476,
+     "ru": "Виктория с множеством козырей",
+     "orig": "Tefuda ga Oome no Victoria",
+     "year": 2026
+    },
+    {
+     "id": 63752,
+     "ru": "Отверженная святая и её гастрономическое путешествие в другом мире",
+     "orig": "Suterare Seijo no Isekai Gohan Tabi: Kakure Skill de Camping Car wo Shoukan shimashita",
+     "year": 2026
+    },
+    {
+     "id": 63324,
+     "ru": "Рекомендация старшеклассника Ивамото",
+     "orig": "Iwamoto-senpai no Suisen",
+     "year": 2026
+    },
+    {
+     "id": 64012,
+     "ru": "Принцесса-герой",
+     "orig": "The Ribbon Hero",
+     "year": 2026,
+     "tag": "ONA"
+    }
+   ]
+  },
+  {
+   "id": "s-2026spring-2026spring",
+   "t": "Весна 2026: любимые жанры",
+   "sub": "Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.",
+   "items": [
+    {
+     "id": 62825,
+     "ru": "Похоже, сильнейшая профессия — это не герой или мудрец, а (временный) инспектор?",
+     "orig": "Saikyou no Shokugyou wa Yuusha demo Kenja demo Naku Kanteishi (Kari) Rashii desu yo?",
+     "year": 2026
+    },
+    {
+     "id": 61425,
+     "ru": "Бесполезный дежурный и школьница со слишком короткой юбкой",
+     "orig": "Ponkotsu Fuuki Iin to Skirt-take ga Futekisetsu na JK no Hanashi",
+     "year": 2026
+    },
+    {
+     "id": 61186,
+     "ru": "Ботан Камиина, пьяная внешность — цветок лилии",
+     "orig": "Kamiina Botan, Yoeru Sugata wa Yuri no Hana",
+     "year": 2026
+    },
+    {
+     "id": 61687,
+     "ru": "Дневник наблюдений за моей невестой, провозгласившей себя злодейкой",
+     "orig": "Jishou Akuyaku Reijou na Konyakusha no Kansatsu Kiroku.",
+     "year": 2026
+    },
+    {
+     "id": 62964,
+     "ru": "Вас снова убили, мистер детектив",
+     "orig": "Mata Korosarete Shimatta no desu ne, Tantei-sama",
+     "year": 2026
+    },
+    {
+     "id": 62276,
+     "ru": "Повелитель тайн: Спецвыпуск",
+     "orig": "Guimi Zhi Zhu Specials",
+     "year": 2026,
+     "tag": "ONA"
+    },
+    {
+     "id": 61943,
+     "ru": "Вторая юность Хайбары",
+     "orig": "Haibara-kun no Tsuyokute Seishun New Game",
+     "year": 2026
+    },
+    {
+     "id": 60444,
+     "ru": "Учитель Ёваёва",
+     "orig": "Yowayowa Sensei",
+     "year": 2026
+    },
+    {
+     "id": 62171,
+     "ru": "Чёрная кошка и класс ведьм",
+     "orig": "Kuroneko to Majo no Kyoushitsu",
+     "year": 2026
+    },
+    {
+     "id": 62893,
+     "ru": "Рыба, которую я упустила, большая, но я поймала другую, которая ещё больше",
+     "orig": "Nigashita Sakana wa Ookikatta ga Tsuriageta Sakana ga Ookisugita Ken",
+     "year": 2026
+    },
+    {
+     "id": 59393,
+     "ru": "Боевой петух",
+     "orig": "Niwatori Fighter",
+     "year": 2026
+    },
+    {
+     "id": 63376,
+     "ru": "Богиня: «Кем хочешь переродиться в другом мире?» — Я: «Ребром героя!»",
+     "orig": "Megami \"Isekai Tensei Nani ni Naritai desu ka\" Ore \"Yuusha no Rokkotsu de\"",
+     "year": 2026
+    },
+    {
+     "id": 62048,
+     "ru": "Мао",
+     "orig": "Mao",
+     "year": 2026
+    },
+    {
+     "id": 62050,
+     "ru": "Божественный сад у поместья Кусуноки",
+     "orig": "Kami no Niwatsuki Kusunoki-tei",
+     "year": 2026
+    },
+    {
+     "id": 61013,
+     "ru": "Даже копия способна влюбиться",
+     "orig": "Replica datte, Koi wo Suru.",
+     "year": 2026
+    }
+   ]
+  },
+  {
+   "id": "s-2026winter-2026winter",
+   "t": "Зима 2026: любимые жанры",
+   "sub": "Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.",
+   "items": [
+    {
+     "id": 62896,
+     "ru": "Суперпринцесса Кагуя!",
+     "orig": "Chou Kaguya-hime!",
+     "year": 2026,
+     "tag": "ONA"
+    },
+    {
+     "id": 61637,
+     "ru": "Повседневная жизнь одинокого двадцатидевятилетнего авантюриста",
+     "orig": "29-sai Dokushin Chuuken Boukensha no Nichijou",
+     "year": 2026
+    },
+    {
+     "id": 62927,
+     "ru": "Освободите эту ведьму",
+     "orig": "Fangkai Nage Nuwu",
+     "year": 2026,
+     "tag": "ONA"
+    },
+    {
+     "id": 61359,
+     "ru": "Это не романтическая комедия с подругой детства",
+     "orig": "Osananajimi to wa Love Comedy ni Naranai",
+     "year": 2026
+    },
+    {
+     "id": 61196,
+     "ru": "Мёртвый аккаунт",
+     "orig": "Dead Account",
+     "year": 2026
+    },
+    {
+     "id": 61207,
+     "ru": "Перерождение в яйцо дракона: Я стану сильнейшим",
+     "orig": "Tensei shitara Dragon no Tamago datta",
+     "year": 2026
+    },
+    {
+     "id": 62000,
+     "ru": "Принц соседней страны обожает злодейку",
+     "orig": "Akuyaku Reijou wa Ringoku no Outaishi ni Dekiai sareru",
+     "year": 2026
+    },
+    {
+     "id": 58886,
+     "ru": "Инцидент Дарвина",
+     "orig": "Darwin Jihen",
+     "year": 2026
+    },
+    {
+     "id": 60151,
+     "ru": "Святой Грааль Эрис",
+     "orig": "Eris no Seihai",
+     "year": 2026
+    },
+    {
+     "id": 60587,
+     "ru": "Повелитель духов",
+     "orig": "Yu Ling Shi",
+     "year": 2026,
+     "tag": "ONA"
+    },
+    {
+     "id": 61782,
+     "ru": "Можете ли вы постирать это ради меня?",
+     "orig": "Kirei ni Shitemoraemasu ka.",
+     "year": 2026
+    },
+    {
+     "id": 62432,
+     "ru": "Учитель-мизантроп в классе нелюдей",
+     "orig": "Jingai Kyoushitsu no Ningengirai Kyoushi",
+     "year": 2026
+    },
+    {
+     "id": 61884,
+     "ru": "Дочь короля демонов слишком добрая!",
+     "orig": "Maou no Musume wa Yasashisugiru!!",
+     "year": 2026
+    },
+    {
+     "id": 59853,
+     "ru": "Тёмная луна: Кровавый алтарь",
+     "orig": "Dark Moon: Tsuki no Saidan",
+     "year": 2026
+    },
+    {
+     "id": 61217,
+     "ru": "Герой-мерзавец",
+     "orig": "Yuusha no Kuzu",
+     "year": 2026
+    },
+    {
+     "id": 58861,
+     "ru": "Для тебя во всём цвету",
+     "orig": "Hanazakari no Kimitachi e",
+     "year": 2026
+    },
+    {
+     "id": 60509,
+     "ru": "Шампиньонная ведьма",
+     "orig": "Champignon no Majo",
+     "year": 2026
+    },
+    {
+     "id": 60255,
+     "ru": "Дело Арне",
+     "orig": "Arne no Jikenbo",
+     "year": 2026
+    }
+   ]
+  },
+  {
+   "id": "s-2025autumn-2025autumn",
+   "t": "Осень 2025: любимые жанры",
+   "sub": "Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.",
+   "items": [
+    {
+     "id": 57353,
+     "ru": "Однажды я стала принцессой",
+     "orig": "Mofa Gongzhu de Xiao Fannao",
+     "year": 2025,
+     "tag": "ONA"
+    },
+    {
+     "id": 60531,
+     "ru": "Неумелый сэмпай",
+     "orig": "Bukiyou na Senpai.",
+     "year": 2025
+    },
+    {
+     "id": 61209,
+     "ru": "Безэмоциональная Касивада и эмоциональный Ота",
+     "orig": "Kao ni Denai Kashiwada-san to Kao ni Deru Oota-kun",
+     "year": 2025
+    },
+    {
+     "id": 58146,
+     "ru": "Тёмное прошлое перевоплощённой злодейки",
+     "orig": "Tensei Akujo no Kuro Rekishi",
+     "year": 2025
+    },
+    {
+     "id": 60254,
+     "ru": "Обычные дни Яно",
+     "orig": "Yano-kun no Futsuu no Hibi",
+     "year": 2025
+    },
+    {
+     "id": 59484,
+     "ru": "Механическая Мари",
+     "orig": "Kikaijikake no Marie",
+     "year": 2025
+    },
+    {
+     "id": 60162,
+     "ru": "Леди со странным вкусом и безумный герцог",
+     "orig": "Akujiki Reijou to Kyouketsu Koushaku",
+     "year": 2025
+    },
+    {
+     "id": 57888,
+     "ru": "Мой отец — герой, моя мать — дух, а я перерождённая их дочерью",
+     "orig": "Chichi wa Eiyuu, Haha wa Seirei, Musume no Watashi wa Tenseisha.",
+     "year": 2025
+    },
+    {
+     "id": 60933,
+     "ru": "Вампир не умеет правильно сосать",
+     "orig": "Chanto Suenai Kyuuketsuki-chan",
+     "year": 2025
+    },
+    {
+     "id": 61159,
+     "ru": "Тандзабуро Тодзима хочет стать Наездником в маске",
+     "orig": "Toujima Tanzaburou wa Kamen Rider ni Naritai",
+     "year": 2025
+    },
+    {
+     "id": 59623,
+     "ru": "Один танец",
+     "orig": "Wandance",
+     "year": 2025
+    },
+    {
+     "id": 60969,
+     "ru": "Звезда, что ярче солнца",
+     "orig": "Taiyou yori mo Mabushii Hoshi",
+     "year": 2025
+    },
+    {
+     "id": 60765,
+     "ru": "Пересечение стен любви с тобой",
+     "orig": "Kimi to Koete Koi ni Naru",
+     "year": 2025
+    },
+    {
+     "id": 61773,
+     "ru": "Сыграем: Моя жизнь, полная квестов",
+     "orig": "Let's Play: Quest-darake no My Life",
+     "year": 2025
+    },
+    {
+     "id": 60781,
+     "ru": "Альма хочет стать семьёй",
+     "orig": "Alma-chan wa Kazoku ni Naritai",
+     "year": 2025
+    },
+    {
+     "id": 57189,
+     "ru": "Пышечка, любовь и ошибки!",
+     "orig": "Debu to Love to Ayamachi to!",
+     "year": 2025
+    }
+   ]
+  },
+  {
+   "id": "s-2025summer-2025summer",
+   "t": "Лето 2025: любимые жанры",
+   "sub": "Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.",
+   "items": [
+    {
+     "id": 60326,
+     "ru": "У меня нет любовницы! (А может, и есть?!)",
+     "orig": "Watashi ga Koibito ni Nareru Wake Nai jan, Muri Muri! (※Muri ja Nakatta!?)",
+     "year": 2025
+    },
+    {
+     "id": 59421,
+     "ru": "За небрежной молодой девушкой ухаживает бывший жених её сестры",
+     "orig": "Zutaboro Reijou wa Ane no Moto Konyakusha ni Dekiai sareru",
+     "year": 2025
+    },
+    {
+     "id": 60523,
+     "ru": "Добро пожаловать в дешёвый ресторан изгнанника!",
+     "orig": "Tsuihousha Shokudou e Youkoso!",
+     "year": 2025
+    },
+    {
+     "id": 56907,
+     "ru": "Домашний репетитор герцогини",
+     "orig": "Koujo Denka no Kateikyoushi",
+     "year": 2025
+    },
+    {
+     "id": 59619,
+     "ru": "Дождь и ты",
+     "orig": "Ame to Kimi to",
+     "year": 2025
+    },
+    {
+     "id": 60951,
+     "ru": "Герой, упавший в обморок, и принцессы-убийцы",
+     "orig": "Kizetsu Yuusha to Ansatsu Hime",
+     "year": 2025
+    },
+    {
+     "id": 60665,
+     "ru": "Соло-кемпинг на двоих",
+     "orig": "Futari Solo Camp",
+     "year": 2025
+    },
+    {
+     "id": 60316,
+     "ru": "Всё тот же невзрачный боец",
+     "orig": "Busamen Gachi Fighter",
+     "year": 2025
+    },
+    {
+     "id": 59632,
+     "ru": "С нынешними детективами ничего не поделаешь",
+     "orig": "Mattaku Saikin no Tantei to Kitara",
+     "year": 2025
+    },
+    {
+     "id": 59161,
+     "ru": "Плохая девочка",
+     "orig": "Bad Girl",
+     "year": 2025
+    },
+    {
+     "id": 60508,
+     "ru": "Увидимся завтра в ресторанном дворике",
+     "orig": "Food Court de, Mata Ashita.",
+     "year": 2025
+    },
+    {
+     "id": 59689,
+     "ru": "Межкультурный обмен с девушкой у игровых автоматов",
+     "orig": "Game Center Shoujo to Ibunka Kouryuu",
+     "year": 2025
+    },
+    {
+     "id": 61150,
+     "ru": "Цикл оммёдзи: Перерождение",
+     "orig": "Onmyou Kaiten Re:Birth",
+     "year": 2025
+    },
+    {
+     "id": 62286,
+     "ru": "Повелитель тайн: Мини-театр",
+     "orig": "Guimi Zhi Zhu: Q Ban Xiao Juchang",
+     "year": 2025,
+     "tag": "ONA"
+    }
+   ]
+  },
+  {
+   "id": "s-2024autumn-2025spring",
+   "t": "Осень 2024 – весна 2025: любимые жанры",
+   "sub": "Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.",
+   "items": [
+    {
+     "id": 57533,
+     "ru": "Я стал учителем в школе монстров!",
+     "orig": "Youkai Gakkou no Sensei Hajimemashita!",
+     "year": 2024
+    },
+    {
+     "id": 58216,
+     "ru": "Клинок зла",
+     "orig": "Übel Blatt",
+     "year": 2025
+    },
+    {
+     "id": 59514,
+     "ru": "Красный рейнджер становится искателем приключений в другом мире",
+     "orig": "Sentai Red Isekai de Boukensha ni Naru",
+     "year": 2025
+    },
+    {
+     "id": 57050,
+     "ru": "Я та, кто пытается избежать обучения для принцесс",
+     "orig": "Kisaki Kyouiku kara Nigetai Watashi",
+     "year": 2025
+    },
+    {
+     "id": 59055,
+     "ru": "Хана расцветает подобно Сюре",
+     "orig": "Hana wa Saku, Shura no Gotoku",
+     "year": 2025
+    },
+    {
+     "id": 58259,
+     "ru": "В любом случае я влюблюсь в тебя",
+     "orig": "Douse, Koishite Shimaunda.",
+     "year": 2025
+    },
+    {
+     "id": 57152,
+     "ru": "Клятва волшебника",
+     "orig": "Mahoutsukai no Yakusoku",
+     "year": 2025
+    },
+    {
+     "id": 59113,
+     "ru": "Фармагия",
+     "orig": "Farmagia",
+     "year": 2025
+    },
+    {
+     "id": 59935,
+     "ru": "Дочь, которую защищал бог горилл, любима королевскими рыцарями",
+     "orig": "Gorilla no Kami kara Kago sareta Reijou wa Ouritsu Kishidan de Kawaigarareru",
+     "year": 2025
+    },
+    {
+     "id": 60057,
+     "ru": "Сверхкуб",
+     "orig": "Chao Neng Lifang: Chaofan Pian",
+     "year": 2025,
+     "tag": "ONA"
+    },
+    {
+     "id": 58614,
+     "ru": "Божественная книга",
+     "orig": "Teogonia",
+     "year": 2025
+    },
+    {
+     "id": 58725,
+     "ru": "Жизнь ниндзя и убийцы",
+     "orig": "Ninja to Koroshiya no Futarigurashi",
+     "year": 2025
+    },
+    {
+     "id": 59169,
+     "ru": "Пока ведьма не умрёт",
+     "orig": "Aru Majo ga Shinu Made",
+     "year": 2025
+    },
+    {
+     "id": 58492,
+     "ru": "Моно",
+     "orig": "Mono",
+     "year": 2025
+    },
+    {
+     "id": 60658,
+     "ru": "Дни проходят, а еда по-прежнему хороша",
+     "orig": "Hibi wa Sugiredo Meshi Umashi",
+     "year": 2025
+    },
+    {
+     "id": 60334,
+     "ru": "Энн Ширли",
+     "orig": "Anne Shirley",
+     "year": 2025
+    },
+    {
+     "id": 58812,
+     "ru": "Яйба",
+     "orig": "Shin Samurai-den Yaiba",
+     "year": 2025
+    },
+    {
+     "id": 60293,
+     "ru": "Ловец бейсбольного поля!",
+     "orig": "Ballpark de Tsukamaete!",
+     "year": 2025
+    },
+    {
+     "id": 60572,
+     "ru": "Всепожирающий Кунь: Возвращение мастера",
+     "orig": "Kun Tun Tianxia Zhi Zhang Men Guilai",
+     "year": 2025,
+     "tag": "ONA"
+    },
+    {
+     "id": 60377,
+     "ru": "Разгадывание тайн после ужина",
+     "orig": "Nazotoki wa Dinner no Ato de",
+     "year": 2025
+    },
+    {
+     "id": 60401,
+     "ru": "Пришелец Муму",
+     "orig": "Uchuujin MuuMuu",
+     "year": 2025
+    }
+   ]
+  },
+  {
+   "id": "s-2024winter-2024summer",
+   "t": "Зима–лето 2024: любимые жанры",
+   "sub": "Романтика и школа, фэнтези и исэкай, этти и гарем, комедия: только то, что выходило на русской озвучке. Продолжения не показаны.",
+   "items": [
+    {
+     "id": 56242,
+     "ru": "Ёко из Сэнгоку",
+     "orig": "Sengoku Youko: Yonaoshi Kyoudai-hen",
+     "year": 2024
+    },
+    {
+     "id": 57663,
+     "ru": "Проиграйте, чтобы разбогатеть с самого начала игры",
+     "orig": "Kui Cheng Shoufu Cong Youxi Kaishi",
+     "year": 2024,
+     "tag": "ONA"
+    },
+    {
+     "id": 54309,
+     "ru": "Синий архив",
+     "orig": "Blue Archive the Animation",
+     "year": 2024
+    },
+    {
+     "id": 56980,
+     "ru": "Ворон не выбирает господина",
+     "orig": "Karasu wa Aruji wo Erabanai",
+     "year": 2024
+    },
+    {
+     "id": 56165,
+     "ru": "Забвение бэттери",
+     "orig": "Boukyaku Battery (TV)",
+     "year": 2024
+    },
+    {
+     "id": 49210,
+     "ru": "Гримм",
+     "orig": "Grimm Kumikyoku",
+     "year": 2024,
+     "tag": "ONA"
+    },
+    {
+     "id": 57391,
+     "ru": "Записи «Астро»",
+     "orig": "Astro Note",
+     "year": 2024
+    },
+    {
+     "id": 58883,
+     "ru": "Мёртвые-мёртвые демоны ONA",
+     "orig": "Dead Dead Demons Dededede Destruction (ONA)",
+     "year": 2024,
+     "tag": "ONA"
+    },
+    {
+     "id": 53626,
+     "ru": "Пока-пока, Земля",
+     "orig": "Bye Bye, Earth",
+     "year": 2024
+    },
+    {
+     "id": 58272,
+     "ru": "У моей жены нет эмоций",
+     "orig": "Boku no Tsuma wa Kanjou ga Nai",
+     "year": 2024
+    },
+    {
+     "id": 54835,
+     "ru": "Этот мир слишком несовершенен",
+     "orig": "Kono Sekai wa Fukanzen Sugiru",
+     "year": 2024
+    },
+    {
+     "id": 56179,
+     "ru": "Детская Делико",
+     "orig": "Delico's Nursery",
+     "year": 2024
+    },
+    {
+     "id": 57192,
+     "ru": "Истинная красота",
+     "orig": "Yeosin Gangnim",
+     "year": 2024,
+     "tag": "ONA"
+    },
+    {
+     "id": 56348,
+     "ru": "Люди подземелья",
+     "orig": "Dungeon no Naka no Hito",
+     "year": 2024
+    },
+    {
+     "id": 57099,
+     "ru": "Нарэнарэ: Болеем за вас!",
+     "orig": "Na Nare Hana Nare",
+     "year": 2024
+    },
+    {
+     "id": 57325,
+     "ru": "Рамэнная рыжего кота",
+     "orig": "Ramen Akaneko",
+     "year": 2024
+    }
+   ]
+  },
+  {
+   "id": "hits",
+   "t": "Громкие хиты 2024–2026 из остальных жанров",
+   "sub": "Экшен, драма, детектив и всё, что у зрителей в России набрало больше всего отметок. Незнакомое можно быстро пролистать.",
+   "items": [
+    {
+     "id": 62331,
+     "ru": "Игра лжецов",
+     "orig": "Liar Game",
+     "year": 2026
+    },
+    {
+     "id": 62913,
+     "ru": "Зависимая девушка: Передозировка",
+     "orig": "Needy Girl Overdose",
+     "year": 2026
+    },
+    {
+     "id": 62164,
+     "ru": "Сказание об Аканэ",
+     "orig": "Akane-banashi",
+     "year": 2026
+    },
+    {
+     "id": 59443,
+     "ru": "Лепестки реинкарнации",
+     "orig": "Reincarnation no Kaben",
+     "year": 2026
+    },
+    {
+     "id": 59425,
+     "ru": "Негативный позитивный рыбак",
+     "orig": "NegaPosi Angler",
+     "year": 2024
+    },
+    {
+     "id": 54697,
+     "ru": "Террорист",
+     "orig": "Terror Man",
+     "year": 2026,
+     "tag": "ONA"
+    },
+    {
+     "id": 64459,
+     "ru": "Ночь дурака",
+     "orig": "Fool Night",
+     "year": 2026,
+     "tag": "ONA"
+    },
+    {
+     "id": 60260,
+     "ru": "Отель для нелюдей",
+     "orig": "Hotel Inhumans",
+     "year": 2025
+    },
+    {
+     "id": 60568,
+     "ru": "Управление воспоминаниями (2026)",
+     "orig": "Jiyi Guanli Ju (2026)",
+     "year": 2026,
+     "tag": "ONA"
+    },
+    {
+     "id": 55397,
+     "ru": "Путь пона",
+     "orig": "Pon no Michi",
+     "year": 2024
+    },
+    {
+     "id": 56647,
+     "ru": "Синие Мибуро",
+     "orig": "Ao no Miburo",
+     "year": 2024
+    },
+    {
+     "id": 61072,
+     "ru": "Постапокалиптическое путешествие",
+     "orig": "Shuumatsu Touring",
+     "year": 2025
+    },
+    {
+     "id": 59136,
+     "ru": "Отель «Тасокарэ»",
+     "orig": "Tasokare Hotel",
+     "year": 2025
+    },
+    {
+     "id": 58739,
+     "ru": "Мгновение Лили",
+     "orig": "Momentary Lily",
+     "year": 2025
+    },
+    {
+     "id": 53732,
+     "ru": "Левша Эрен",
+     "orig": "Hidarikiki no Eren",
+     "year": 2026
+    },
+    {
+     "id": 58066,
+     "ru": "Небесно-голубой гибрид",
+     "orig": "Sorairo Utility (TV)",
+     "year": 2025
+    },
+    {
+     "id": 59070,
+     "ru": "Гилти Гир Страйв: Двойные правители",
+     "orig": "Guilty Gear Strive: Dual Rulers",
+     "year": 2025
+    },
+    {
+     "id": 57945,
+     "ru": "Тасукэцу",
+     "orig": "Tasuuketsu",
+     "year": 2024
+    },
+    {
+     "id": 61084,
+     "ru": "Огнеглотающая Птица: Отряд пожарных-оборванцев из Усю",
+     "orig": "Hikuidori: Ushuu Boro Tobi-gumi",
+     "year": 2026
+    },
+    {
+     "id": 63802,
+     "ru": "Пыль Мёбиуса",
+     "orig": "Mebius Dust",
+     "year": 2026
+    },
+    {
+     "id": 52405,
+     "ru": "Высокоскоростная этуаль",
+     "orig": "Highspeed Etoile",
+     "year": 2024
+    }
+   ]
+  }
+ ]
+}
