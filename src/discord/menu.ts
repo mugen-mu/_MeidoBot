@@ -395,12 +395,14 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
           styleSummary(s.style),
           "Японские слова, каомодзи и манга-звуки здесь настраиваются; переводов в скобках нет (включаются в «⋯ Ещё» → «Подсказки перевода»).",
           "Стиль работает, пока включено «Настроение».",
+          `Образы дня: ${onOff(s.dayVoiceOn)}. Раз в сутки Хару бывает озорной, чопорной, бодрой, ворчливой или мягкой; цвет карточки следует за образом. Выкл — всегда говорит настроением.`,
         ].join("\n"),
         [
           row(
             btn(`Обращения: ${onOff(s.style.honorifics)}`, "mn:tg:ho:s", s.style.honorifics ? 3 : 2),
             btn(`Манга-звуки: ${SFX_WORD[s.style.sfx]}`, "mn:tg:sx:s"),
             btn(`Каомодзи: ${KAO_WORD[s.style.kaomoji]}`, "mn:tg:km:s"),
+            btn(`Образы дня: ${onOff(s.dayVoiceOn)}`, "mn:tg:dv:s", s.dayVoiceOn ? 3 : 2),
           ),
           row(lvl),
           row(script),

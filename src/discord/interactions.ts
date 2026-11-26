@@ -243,7 +243,7 @@ async function createReply(
       drafted: (title, critical) => react(c, "draft", { title, critical }),
       recorded: async (title, critical) => {
         const line = c.s.moodOn ? await recordedLine(c.mood, title, critical) : null;
-        return line && c.mood.state ? { line, look: { mood: c.mood.state.mood, origin: spriteOrigin(c), sprite: wantSprite(c.mood.rand, c.mood.cinema) } } : null;
+        return line && c.mood.state ? { line, look: { mood: c.mood.state.mood, voice: c.mood.lastVoice, origin: spriteOrigin(c), sprite: wantSprite(c.mood.rand, c.mood.cinema) } } : null;
       },
     },
     text,
@@ -476,7 +476,7 @@ function moodCard(c: C, text: string, header?: string): Reply {
 function moodBody(c: C, text: string, header?: string): MessageBody {
   return {
     ...(header ? { content: header } : {}),
-    embeds: [maidEmbed({ mood: c.mood.state!.mood, text, origin: spriteOrigin(c), sprite: true })],
+    embeds: [maidEmbed({ mood: c.mood.state!.mood, voice: c.mood.lastVoice, text, origin: spriteOrigin(c), sprite: true })],
     components: [],
     allowed_mentions: { parse: [] },
   };
@@ -494,7 +494,7 @@ async function moodCommand(c: C): Promise<Reply> {
     c.mood.force(set as Mood);
     return moodCard(c, moodReport({ state: c.mood.state!, enabled: c.s.moodOn, quietUntil: quietText(c) }), `Настроение задано вручную: ${set}. Оно сменится само, когда числа и время скажут иначе.`);
   }
-  return moodCard(c, moodReport({ state: c.mood.state!, enabled: c.s.moodOn, greeting: c.mood.say("greeting"), quietUntil: quietText(c), dayVoice: dayVoice(c.mood.ctx.dayKey ?? new Date(c.now).toISOString().slice(0, 10)) }));
+  return moodCard(c, moodReport({ state: c.mood.state!, enabled: c.s.moodOn, greeting: c.mood.say("greeting"), quietUntil: quietText(c), dayVoice: c.s.dayVoiceOn ? dayVoice(c.mood.ctx.dayKey ?? new Date(c.now).toISOString().slice(0, 10)) : undefined, dayVoiceOff: !c.s.dayVoiceOn }));
 }
 
 /** /style: показать стиль речи или изменить (уровень, письмо, манга-звуки, обращения, каомодзи); в ответе — живые примеры. */
@@ -604,7 +604,7 @@ async function onComponent(c: C): Promise<Reply> {
       let line: string | null = null;
       if (c.s.moodOn) line = await recordDone(c.mood, occ);
       await c.repo.exec(doneOps(occ, c.now));
-      const look = line && c.mood.state ? { mood: c.mood.state.mood, origin: spriteOrigin(c), sprite: wantSprite(c.mood.rand, c.mood.cinema) } : null;
+      const look = line && c.mood.state ? { mood: c.mood.state.mood, voice: c.mood.lastVoice, origin: spriteOrigin(c), sprite: wantSprite(c.mood.rand, c.mood.cinema) } : null;
       return update(doneMessage(occ.title, c.s.character, occ.id, line, look));
     }
     case "snz": {
@@ -813,7 +813,7 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
       if (!occ || !isOpen(occ)) return gonePage(f, p);
       const line = c.s.moodOn ? await recordDone(c.mood, occ) : null;
       await c.repo.exec(doneOps(occ, c.now));
-      const look = line && c.mood.state ? { mood: c.mood.state.mood, origin: spriteOrigin(c), sprite: wantSprite(c.mood.rand, c.mood.cinema) } : null;
+      const look = line && c.mood.state ? { mood: c.mood.state.mood, voice: c.mood.lastVoice, origin: spriteOrigin(c), sprite: wantSprite(c.mood.rand, c.mood.cinema) } : null;
       const done = doneMessage(occ.title, c.s.character, occ.id, line, look);
       return show({ ...done, components: [resultMessage("", f, p).components![0]] });
     }
@@ -1033,6 +1033,9 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
           break;
         case "snd":
           ops.push(setSetting("sound_all", c.s.soundAll ? "0" : "1"));
+          break;
+        case "dv":
+          ops.push(setSetting("day_voice", c.s.dayVoiceOn ? "0" : "1"));
           break;
         case "rn":
           ops.push(setSetting("rain", nextRainMode(rainModeOf(c.s))));

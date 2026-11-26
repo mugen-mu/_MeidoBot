@@ -82,7 +82,7 @@ export function pickAddress(mood: Mood, style: StyleConfig, base: string, rand: 
 }
 
 /** Время, «ночь ли в этот миг» и пояс пользователя: ночью — по тихим часам из /settings, если они включены, иначе по config. */
-export function makeCtx(now: number, s: Pick<AppSettings, "tz" | "quietEnabled" | "quietFrom" | "quietTo">, cfg: MoodConfig = MOOD_CONFIG): MoodCtx {
+export function makeCtx(now: number, s: Pick<AppSettings, "tz" | "quietEnabled" | "quietFrom" | "quietTo"> & { dayVoiceOn?: boolean }, cfg: MoodConfig = MOOD_CONFIG): MoodCtx {
   const isNight = (ms: number): boolean => {
     const w = wallOf(ms, s.tz);
     const m = w.h * 60 + w.mi;
@@ -90,7 +90,7 @@ export function makeCtx(now: number, s: Pick<AppSettings, "tz" | "quietEnabled" 
     const { from, to } = cfg.night;
     return from < to ? m >= from && m < to : m >= from || m < to;
   };
-  return { now, isNight, dayKey: localDate(now, s.tz) };
+  return { now, isNight, dayKey: localDate(now, s.tz), dayVoiceOn: s.dayVoiceOn !== false };
 }
 
 /** Стиль выключается на критичных делах и серьёзных темах (здоровье, врачи, горе): остаётся обычный нейтральный текст. */
@@ -172,6 +172,8 @@ export class MoodSession {
   styleState: StyleState = emptyStyleState();
   /** последняя реплика say() оказалась «кино-моментом» (тогда показываем спрайт) */
   cinema = false;
+  /** голос последней реплики (образ дня или настроение): по нему красим карточку (слово Ihor 2026-11-26) */
+  lastVoice: Voice | null = null;
   /** «Тихий день» (D3, D5): Хару молчит совсем — ни реплик, ни кино-моментов; счётчики настроения и серий при этом идут */
   silent = false;
   private pending: Op[] = [];
@@ -236,7 +238,7 @@ export class MoodSession {
   private voice(situation: Situation, vars: PhraseVars, mood?: Voice): Voice {
     if (mood) return mood;
     const dayKey = this.ctx.dayKey ?? new Date(this.ctx.now).toISOString().slice(0, 10);
-    return effectiveMood({ mood: this.state!.mood, situation, dayKey, itemId: vars.itemId, has: (m, sit) => poolFor(m, sit).length > 0 });
+    return effectiveMood({ mood: this.state!.mood, situation, dayKey, itemId: vars.itemId, dayTint: this.ctx.dayVoiceOn !== false, has: (m, sit) => poolFor(m, sit).length > 0 });
   }
 
   /** Фраза для ситуации в текущем настроении или null (пула нет, пауза «драмы» или «тихий день»). Запоминает её, чтобы не повторять 14 дней. */
@@ -248,6 +250,7 @@ export class MoodSession {
     const dramatic = situation === "missed" && st.missStreak >= this.cfg.thresholds.yandereMiss + 1;
     if (dramatic && st.lastDramaAt !== null && this.ctx.now - st.lastDramaAt < this.cfg.dramaCooldownMinutes * MINUTE) return null;
     const m = this.voice(situation, vars, mood);
+    this.lastVoice = m;
     const p = pickPhrase({
       mood: m,
       situation,
@@ -311,6 +314,7 @@ export class MoodSession {
     this.styleState = { ...this.styleState, lv: { d: day, n: used + 1 } };
     this.dirty = true;
     const m = this.voice(situation, vars, mood);
+    this.lastVoice = m;
     const w = wallOf(this.ctx.now, lc.tz);
     const req: LineRequest = {
       mood: m,

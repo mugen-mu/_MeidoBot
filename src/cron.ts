@@ -247,7 +247,7 @@ export async function runCron(d: CronDeps): Promise<CronReport> {
             // повторное «просрочено» не должно каждый раз грозить: драма — с паузой, внутри say()
             flavor = await mood.sayLive(situation, { task: occ.title, itemId: occ.item_id });
             // карточка с цветом настроения; спрайт — редко, а в «кино-моменте» и при затяжных пропусках — всегда
-            if (flavor) look = { mood: mood.state!.mood, origin, sprite: wantSprite(mood.rand, mood.cinema || situation === "missed_major" || (situation === "missed" && mood.state!.missStreak >= 3)) };
+            if (flavor) look = { mood: mood.state!.mood, voice: mood.lastVoice, origin, sprite: wantSprite(mood.rand, mood.cinema || situation === "missed_major" || (situation === "missed" && mood.state!.missStreak >= 3)) };
           }
         }
         const body = reminderMessage({ occ, plan, ownerId: owner as string, tz: s.tz, now, flavor, look });
@@ -600,7 +600,7 @@ ${n.text}` } : n;
               if (mood.silent) continue; // тихий день: симпатия засчитана, ответа нет
               try {
                 await api.postMessage(ch, {
-                  embeds: [maidEmbed({ mood: mood.state!.mood, text: line, origin, sprite: wantSprite(mood.rand) })],
+                  embeds: [maidEmbed({ mood: mood.state!.mood, voice: mood.lastVoice, text: line, origin, sprite: wantSprite(mood.rand) })],
                   allowed_mentions: { parse: [] },
                 });
               } catch (e) {
@@ -619,7 +619,7 @@ ${n.text}` } : n;
                 await api.postMessage(
                   ch,
                   line
-                    ? { embeds: [maidEmbed({ mood: mood.state!.mood, text: line, origin, sprite: wantSprite(mood.rand) })], allowed_mentions: { parse: [] } }
+                    ? { embeds: [maidEmbed({ mood: mood.state!.mood, voice: mood.lastVoice, text: line, origin, sprite: wantSprite(mood.rand) })], allowed_mentions: { parse: [] } }
                     : { content: "Пожалуйста.", allowed_mentions: { parse: [] } },
                 );
               } catch (e) {
@@ -705,7 +705,7 @@ ${n.text}` } : n;
           const recordedFor = async (title: string, critical: boolean) => {
             if (!mood?.loaded) return null;
             const line = await recordedLine(mood, title, critical);
-            return line ? { line, look: { mood: mood.state!.mood, origin, sprite: wantSprite(mood.rand) } } : null;
+            return line ? { line, look: { mood: mood.state!.mood, voice: mood.lastVoice, origin, sprite: wantSprite(mood.rand) } } : null;
           };
           const r = await createFromText({ repo, settings: s, now, ai, recorded: (title, critical) => recordedFor(title, critical), drafted: (title, critical) => (mood?.loaded ? reactionLine(mood, "draft", { title, critical }) : null) }, m.content, "channel", { at: messageTime(m, now) });
           report.intake++;

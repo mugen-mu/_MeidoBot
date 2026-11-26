@@ -7,8 +7,17 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseNumberCommand } from "../src/bulk.ts";
 import { type Interaction, handleInteraction } from "../src/discord/interactions.ts";
 import { summaryText, weeklyText } from "../src/discord/ui.ts";
-import { CANCEL_NO_TARGET, isBareCancel } from "../src/reply.ts";
+import { CANCEL_NO_TARGET, isBareCancel, matchByTitle, moveNoItem, parseMoveTargeted } from "../src/reply.ts";
+import { effectiveMood } from "../src/personality/day.ts";
+import { MOOD_COLOR, PERSONA_COLOR, cardColor, maidEmbed, spriteCard } from "../src/personality/look.ts";
+import { poolFor } from "../src/personality/speech.ts";
+import type { Situation } from "../src/personality/phrases.ts";
+import type { Voice } from "../src/personality/persona.ts";
+import { moodReport } from "../src/personality/report.ts";
+import { readSettings } from "../src/settings.ts";
 import { MINUTE } from "../src/time/tz.ts";
+import { MOOD_CONFIG } from "../src/personality/config.ts";
+import { initialState } from "../src/personality/moodEngine.ts";
 import { NOW, TZ, kyiv } from "./helpers.ts";
 import { CH_BOT, OWNER, World } from "./world.ts";
 
@@ -181,5 +190,184 @@ describe("о делах без срока бот сам не напоминае�
     await w.create("почитать про Rust");
     const r = await cmd("list");
     expect(r.data.content).toContain("Почитать про Rust — без срока");
+  });
+});
+
+// NOW — суббота 7 ноября 2026, 12:00 по Киеву
+const ctx = { at: NOW, tz: TZ, defaultTime: 9 * 60, morningTime: 9 * 60, eveningTime: 19 * 60 };
+
+describe("перенос по номеру и названию: разбор фразы", () => {
+  it("«перенеси #12 на завтра», «перенеси дело #12 на пятницу в 18:00», «отложи №7 на вечер»", () => {
+    expect(parseMoveTargeted("перенеси #12 на завтра", ctx)).toEqual({ target: { id: 12 }, action: { kind: "move", due: kyiv(2026, 11, 8, 9, 0) } });
+    expect(parseMoveTargeted("Перенеси дело #12 на пятницу в 18:00", ctx)).toEqual({ target: { id: 12 }, action: { kind: "move", due: kyiv(2026, 11, 13, 18, 0) } });
+    expect(parseMoveTargeted("отложи №7 на вечер", ctx)).toEqual({ target: { id: 7 }, action: { kind: "move", due: kyiv(2026, 11, 7, 19, 0) } });
+    expect(parseMoveTargeted("бот, перенеси напоминание #3 на час", ctx)).toEqual({ target: { id: 3 }, action: { kind: "move", due: NOW + 60 * MINUTE } });
+  });
+
+  it("«перенеси встречу на пятницу», «перенеси встречу с врачом на завтра»: название отделяется от времени", () => {
+    expect(parseMoveTargeted("перенеси встречу на пятницу", ctx)).toEqual({ target: { text: "встречу" }, action: { kind: "move", due: kyiv(2026, 11, 13, 9, 0) } });
+    expect(parseMoveTargeted("перенеси встречу с врачом на завтра", ctx)).toEqual({ target: { text: "встречу с врачом" }, action: { kind: "move", due: kyiv(2026, 11, 8, 9, 0) } });
+    expect(parseMoveTargeted("отложи оплату интернета до вечера", ctx)).toEqual({ target: { text: "оплату интернета" }, action: { kind: "move", due: kyiv(2026, 11, 7, 19, 0) } });
+  });
+
+  it("не она: без названия, без времени, время в прошлом даёт «past», лишние слова после времени", () => {
+    expect(parseMoveTargeted("перенеси на завтра", ctx)).toBeNull(); // это старая фраза «перенеси на завтра»
+    expect(parseMoveTargeted("перенеси это на завтра", ctx)).toBeNull();
+    expect(parseMoveTargeted("перенеси файл на диск D", ctx)).toBeNull();
+    expect(parseMoveTargeted("отложи деньги на отпуск", ctx)).toBeNull();
+    expect(parseMoveTargeted("перенеси встречу", ctx)).toBeNull();
+    expect(parseMoveTargeted("перенеси #12", ctx)).toBeNull();
+    expect(parseMoveTargeted("перенеси #12 на завтра и купить хлеб", ctx)).toBeNull();
+    expect(parseMoveTargeted("перенеси #12 на 8:00", ctx)).toEqual({ target: { id: 12 }, action: { kind: "move", due: kyiv(2026, 11, 8, 8, 0) } }); // 8:00 сегодня уже прошло — берём завтра, как у старой фразы
+  });
+
+  it("matchByTitle: окончания не мешают, лишние слова в названии дела — тоже, повторяющееся дело один раз", () => {
+    const occs = [
+      { item_id: 1, title: "Встреча с врачом" },
+      { item_id: 2, title: "Купить хлеб" },
+      { item_id: 1, title: "Встреча с врачом" },
+      { item_id: 3, title: "Встреча команды" },
+    ];
+    expect(matchByTitle(occs, "встречу с врачом").map((o) => o.item_id)).toEqual([1]);
+    expect(matchByTitle(occs, "встречу").map((o) => o.item_id)).toEqual([1, 3]);
+    expect(matchByTitle(occs, "хлеба").map((o) => o.item_id)).toEqual([2]);
+    expect(matchByTitle(occs, "диск").map((o) => o.item_id)).toEqual([]);
+  });
+});
+
+describe("перенос по номеру и названию: в канале «бот»", () => {
+  const last = () => String(w.discord.live(CH_BOT).at(-1)!.body.content);
+
+  it("«перенеси #N на завтра»: именно это дело, без ответа и без «последнего напоминания»", async () => {
+    const a = await w.create("завтра в 10 купить хлеб");
+    const b = await w.create("завтра в 11 позвонить маме");
+    w.discord.say(CH_BOT, OWNER, `перенеси #${a.itemId} на пятницу в 18:00`, { at: NOW + 5 * MINUTE });
+    await w.run(NOW + 6 * MINUTE);
+    expect(w.occ(a.occId).next_fire_at).toBe(kyiv(2026, 11, 13, 18, 0));
+    expect(w.occ(a.occId).state).toBe("snoozed");
+    expect(w.occ(b.occId).state).toBe("planned");
+    expect(last()).toContain("Перенесла «Купить хлеб»");
+    expect(w.d1.q("SELECT 1 FROM items")).toHaveLength(2); // новое дело не создано
+  });
+
+  it("«перенеси #99 на завтра»: честно «не нашла», дела нет", async () => {
+    w.discord.say(CH_BOT, OWNER, "перенеси #99 на завтра", { at: NOW + 5 * MINUTE });
+    await w.run(NOW + 6 * MINUTE);
+    expect(last()).toBe(moveNoItem(99));
+    expect(w.d1.q("SELECT 1 FROM items")).toHaveLength(0);
+  });
+
+  it("«перенеси встречу на пятницу»: одно подходящее дело переносится", async () => {
+    const a = await w.create("завтра в 10 встреча с врачом");
+    await w.create("завтра в 11 позвонить маме");
+    w.discord.say(CH_BOT, OWNER, "перенеси встречу на пятницу", { at: NOW + 5 * MINUTE });
+    await w.run(NOW + 6 * MINUTE);
+    expect(w.occ(a.occId).next_fire_at).toBe(kyiv(2026, 11, 13, 9, 0));
+    expect(w.d1.q("SELECT 1 FROM items")).toHaveLength(2);
+  });
+
+  it("подходящих несколько: ничего не переносим, просим номер", async () => {
+    const a = await w.create("завтра в 10 встреча с врачом");
+    const b = await w.create("завтра в 11 встреча команды");
+    w.discord.say(CH_BOT, OWNER, "перенеси встречу на пятницу", { at: NOW + 5 * MINUTE });
+    await w.run(NOW + 6 * MINUTE);
+    expect(w.occ(a.occId).state).toBe("planned");
+    expect(w.occ(b.occId).state).toBe("planned");
+    expect(last()).toContain(`#${a.itemId} Встреча с врачом`);
+    expect(last()).toContain(`#${b.itemId} Встреча команды`);
+    expect(last()).toContain("перенеси #номер");
+    expect(w.d1.q("SELECT 1 FROM items")).toHaveLength(2);
+  });
+
+  it("такого дела нет: фраза остаётся обычным делом, как раньше", async () => {
+    await w.create("завтра в 11 позвонить маме");
+    w.discord.say(CH_BOT, OWNER, "перенеси встречу на пятницу", { at: NOW + 5 * MINUTE });
+    await w.run(NOW + 6 * MINUTE);
+    const titles = w.d1.q<{ title: string }>("SELECT title FROM items ORDER BY id").map((x) => x.title);
+    expect(titles).toHaveLength(2);
+    expect(titles[1].toLowerCase()).toContain("перенеси встречу"); // время «на пятницу» ушло в срок, название — как написано
+  });
+
+  it("повторяющееся дело по названию: переносится только эта запись, ряд жив", async () => {
+    const a = await w.create("каждый день в 10:00 выпить воду");
+    w.discord.say(CH_BOT, OWNER, "перенеси воду на завтра в 18:00", { at: NOW + 5 * MINUTE });
+    await w.run(NOW + 6 * MINUTE);
+    expect(mains(a.itemId)).toEqual(["snoozed", "planned"]);
+  });
+});
+
+describe("образы дня: выключатель и цвет карточки", () => {
+  const has = (m: Voice, sit: Situation) => poolFor(m, sit).length > 0;
+  const days = Array.from({ length: 60 }, (_, i) => `2026-11-${String((i % 28) + 1).padStart(2, "0")}-${i}`).map((_, i) => `2026-${i < 30 ? "10" : "11"}-${String((i % 28) + 1).padStart(2, "0")}`);
+
+  it("по умолчанию образы дня включены; настройка day_voice = 0 выключает", () => {
+    expect(readSettings([]).dayVoiceOn).toBe(true);
+    expect(readSettings([{ key: "day_voice", value: "1" }]).dayVoiceOn).toBe(true);
+    expect(readSettings([{ key: "day_voice", value: "0" }]).dayVoiceOn).toBe(false);
+  });
+
+  it("выключено: спокойная Хару всегда говорит настроением, никаких образов; включено: образы бывают", () => {
+    const sits = ["reminder", "done", "greeting", "summary_morning"] as const;
+    let tinted = 0;
+    for (const d of days) {
+      for (const sit of sits) {
+        for (const mood of ["tired", "proud"] as const) {
+          expect(effectiveMood({ mood, situation: sit, dayKey: d, itemId: 3, dayTint: false, has }), `${mood} ${sit} ${d}`).toBe(mood);
+          if (effectiveMood({ mood, situation: sit, dayKey: d, itemId: 3, has }) !== mood) tinted++;
+        }
+      }
+    }
+    expect(tinted).toBeGreaterThan(20); // с включённым выключателем образы работают, как раньше
+  });
+
+  it("выключено: яндере на пропуске остаётся (это не образ дня, а настроение от пропусков)", () => {
+    expect(effectiveMood({ mood: "yandere", situation: "missed", dayKey: days[0], itemId: 1, dayTint: false, has })).toBe("yandere");
+    expect(effectiveMood({ mood: "yandere", situation: "reminder", dayKey: days[0], itemId: 1, dayTint: false, has })).toBe("tsundere");
+  });
+
+  it("цвет карточки: у образа дня свой, у настроения — прежний; голос важнее настроения движка", () => {
+    expect(cardColor("tired")).toBe(MOOD_COLOR.tired);
+    expect(cardColor("tired", "tired")).toBe(MOOD_COLOR.tired);
+    expect(cardColor("tired", "tsundere")).toBe(MOOD_COLOR.tsundere); // ворчливый день: полоска ворчливой, а не усталой
+    expect(cardColor("tired", "playful")).toBe(PERSONA_COLOR.playful);
+    expect(cardColor("proud", "prim")).toBe(PERSONA_COLOR.prim);
+    expect(cardColor("tired", "bright")).toBe(PERSONA_COLOR.bright);
+    expect(new Set(Object.values(PERSONA_COLOR)).size).toBe(3);
+    expect(Object.values(PERSONA_COLOR).some((c) => (Object.values(MOOD_COLOR) as number[]).includes(c))).toBe(false); // цвета образов не путаются с настроениями
+  });
+
+  it("maidEmbed и spriteCard красятся голосом; без голоса — по настроению, как раньше", () => {
+    expect(maidEmbed({ mood: "tired", text: "а" }).color).toBe(MOOD_COLOR.tired);
+    expect(maidEmbed({ mood: "tired", voice: "bright", text: "а" }).color).toBe(PERSONA_COLOR.bright);
+    const origin = "https://meido.example.workers.dev";
+    const card = spriteCard({ mood: "tired", voice: "playful", origin, sprite: true })!;
+    expect(card[0].color).toBe(PERSONA_COLOR.playful);
+    expect(card[0].thumbnail?.url).toBe(`${origin}/sprites/proud.jpg`); // у образов своих спрайтов нет: берём спрайт «гордой»
+    expect(spriteCard({ mood: "tired", origin, sprite: true })![0].color).toBe(MOOD_COLOR.tired);
+    expect(spriteCard({ mood: "tired", voice: "tsundere", origin, sprite: true })![0].thumbnail?.url).toBe(`${origin}/sprites/tsundere.jpg`);
+  });
+
+  it("/mood: при выключенных образах дня вместо «Образ дня» — строка про выключение", () => {
+    const state = initialState(NOW, MOOD_CONFIG);
+    expect(moodReport({ state, enabled: true, dayVoice: "playful" })).toContain("Образ дня:");
+    const off = moodReport({ state, enabled: true, dayVoiceOff: true });
+    expect(off).not.toContain("Образ дня:");
+    expect(off).toContain("Образы дня выключены");
+  });
+
+  it("кнопка «Образы дня» в «Стиль речи» переключает настройку и остаётся на том же экране", async () => {
+    const before = await click("mn:s:s");
+    expect(JSON.stringify(before.data)).toContain("mn:tg:dv:s");
+    expect(JSON.stringify(before.data)).toContain("Образы дня: вкл");
+    const r = await click("mn:tg:dv:s");
+    expect(w.d1.q("SELECT value FROM settings WHERE key = 'day_voice'")).toEqual([{ value: "0" }]);
+    expect(JSON.stringify(r.data)).toContain("Образы дня: выкл");
+    await click("mn:tg:dv:s");
+    expect(w.d1.q("SELECT value FROM settings WHERE key = 'day_voice'")).toEqual([{ value: "1" }]);
+  });
+
+  it("в «Характер» на виду кнопок не прибавилось (правило кнопок): тумблер спрятан в «Стиль речи»", async () => {
+    const r = await click("mn:s:c");
+    expect(JSON.stringify(r.data)).not.toContain("mn:tg:dv");
   });
 });

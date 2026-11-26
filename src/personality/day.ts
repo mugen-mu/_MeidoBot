@@ -108,12 +108,13 @@ function calmVoice(a: { mood: Mood; situation: Situation; dayKey: string; id: nu
  *  3. усталая и гордая окрашиваются образом дня (`calmVoice`).
  * Если у нужного голоса нет фраз для ситуации (`has`), остаётся прежний.
  */
-export function effectiveMood(a: { mood: Mood; situation: Situation; dayKey: string; itemId?: number; has: (m: Voice, s: Situation) => boolean }): Voice {
+export function effectiveMood(a: { mood: Mood; situation: Situation; dayKey: string; itemId?: number; /** образы дня выключены (`false`): спокойная Хару остаётся своим настроением */ dayTint?: boolean; has: (m: Voice, s: Situation) => boolean }): Voice {
   const { mood, situation, dayKey, has } = a;
   const id = a.itemId ?? 0;
   const pick = (...cands: Mood[]): Mood => cands.find((m) => m === mood || has(m, situation)) ?? mood;
   if (mood === "yandere" && !YANDERE_SITUATIONS.has(situation)) return pick("tsundere", "tired");
   if (YANDERE_SITUATIONS.has(situation) && (mood === "tired" || mood === "tsundere" || mood === "sulking") && pinch(dayKey, id, "yd", YANDERE_TEASE_CHANCE) && has("yandere", situation)) return "yandere";
+  if (a.dayTint === false) return mood; // образы дня выключены хозяином
   return calmVoice({ mood, situation, dayKey, id, has });
 }
 

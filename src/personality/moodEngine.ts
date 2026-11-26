@@ -37,6 +37,8 @@ export interface MoodCtx {
   isNight: (ms: number) => boolean;
   /** сегодняшняя дата хозяина «ГГГГ-ММ-ДД» (этап 2: окраска дня, «щепотка», память реплик); без неё — дата по UTC */
   dayKey?: string;
+  /** образы дня включены (настройка `day_voice`); нет значения — включены */
+  dayVoiceOn?: boolean;
 }
 
 export type MoodEvent =

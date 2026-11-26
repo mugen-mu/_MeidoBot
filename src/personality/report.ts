@@ -15,6 +15,8 @@ export function moodReport(a: {
   quietUntil?: string | null;
   /** образ сегодняшнего дня (day.ts): строка «Образ дня» */
   dayVoice?: DayVoice;
+  /** образы дня выключены в настройках: вместо строки «Образ дня» — одна строка про это */
+  dayVoiceOff?: boolean;
 }): string {
   const cfg = a.cfg ?? MOOD_CONFIG;
   const s = a.state;
@@ -25,6 +27,7 @@ export function moodReport(a: {
     `Подряд выполнено: ${s.doneStreak}, пропущено: ${s.missStreak}`,
   ];
   if (a.dayVoice) lines.push(`Образ дня: ${isPersona(a.dayVoice) ? PERSONA_LABELS[a.dayVoice] : DAY_VOICE_LABELS[a.dayVoice]}. В спокойные дни она говорит так; после пропусков, ночью и в обиде — по настроению.`);
+  if (a.dayVoiceOff) lines.push("Образы дня выключены: Хару говорит настроением. Включить: /settings → «Характер» → «Стиль речи».");
   if (a.quietUntil) lines.push(`Тихий день: Хару молчит до ${a.quietUntil}. Снять: «хватит тихого дня» в канале «бот».`);
   if (a.greeting) lines.push(`-# ${a.greeting}`);
   if (!a.enabled) lines.push("Настроение выключено: напоминания идут обычным тоном. Включить: /settings → «Настроение».");

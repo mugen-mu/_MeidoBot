@@ -206,7 +206,8 @@ const card = (b: any): any => b.embeds?.[0];
 beforeEach(async () => {
   w = new World();
   pending = [];
-  await w.seed({ today: true, intake: true, settings: { summary_morning: "off", summary_evening: "off", weekly: "off" } });
+  // образы дня выключены: здесь проверяем цвет и спрайт по настроению; цвет по образу дня — в test/live-fixes-2026-11-26.test.ts
+  await w.seed({ today: true, intake: true, settings: { summary_morning: "off", summary_evening: "off", weekly: "off", day_voice: "0" } });
 });
 
 describe("Х3: напоминание карточкой", () => {

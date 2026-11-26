@@ -7,6 +7,7 @@ import { QUICK_OPTIONS } from "../time/quick.ts";
 import { MINUTE, civilDay, fmtHHMM, startOfDay, wallOf } from "../time/tz.ts";
 import type { OccView } from "../db/types.ts";
 import { type Mood } from "../personality/moodEngine.ts";
+import type { Voice } from "../personality/persona.ts";
 import { embedText, spriteCard } from "../personality/look.ts";
 import { styleSummary } from "../personality/styleReport.ts";
 import { parseRecipe } from "../service.ts";
@@ -27,6 +28,8 @@ const row = (...components: ActionRow["components"]): ActionRow => ({ type: 1, c
 /** Как показать реплику горничной карточкой (этап Х3): цвет по настроению и, редко, спрайт; без этого — мелкий текст под сообщением. */
 export interface Look {
   mood: Mood;
+  /** голос, которым сказана реплика (образ дня или настроение): цвет карточки и спрайт по нему, а не по настроению движка */
+  voice?: Voice | null;
   /** адрес Worker, где лежат спрайты; без него картинки нет, цвет остаётся */
   origin?: string | null;
   sprite?: boolean;

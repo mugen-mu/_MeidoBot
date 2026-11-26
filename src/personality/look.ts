@@ -3,6 +3,7 @@
 import type { Embed } from "../discord/types.ts";
 import { SFX } from "./lexicon.ts";
 import type { Mood } from "./moodEngine.ts";
+import { type Voice, isPersona, styleMood } from "./persona.ts";
 
 /** Цвет полоски карточки (ТЗ, 5Г): tired — серо-синий, tsundere — оранжевый, yandere — тёмно-красный, sulking — серый, proud — розовый, sleepy — фиолетовый. */
 export const MOOD_COLOR: Record<Mood, number> = {
@@ -13,6 +14,12 @@ export const MOOD_COLOR: Record<Mood, number> = {
   proud: 0xf78fb3,
   sleepy: 0x8e6bbf,
 };
+
+/** Цвет полоски у образов дня (озорная — мятная, чопорная — тёмно-синяя, бодрая — солнечно-жёлтая): карточка под образ дня, а не под настроение (слово Ihor 2026-11-26). */
+export const PERSONA_COLOR = { playful: 0x4fc3a1, prim: 0x34495e, bright: 0xffd23f } as const;
+
+/** Цвет полоски: у образа дня — свой, иначе по настроению. `voice` — голос, которым сказана реплика (director.lastVoice). */
+export const cardColor = (mood: Mood, voice?: Voice | null): number => (voice && isPersona(voice) ? PERSONA_COLOR[voice] : MOOD_COLOR[voice ?? mood]);
 
 /** Числа внешнего вида в одном месте (подкручиваются здесь). */
 export const LOOK = {
@@ -58,10 +65,10 @@ export function embedText(text: string): string {
  * Карточка горничной: цветная полоска по настроению, реплика, при желании миниатюра-спрайт.
  * Суть напоминания (время, дело) сюда не кладём: она остаётся обычным текстом сообщения.
  */
-export function maidEmbed(a: { mood: Mood; text: string; origin?: string | null; sprite?: boolean; title?: string }): Embed {
-  const e: Embed = { color: MOOD_COLOR[a.mood], description: embedText(a.text) };
+export function maidEmbed(a: { mood: Mood; /** голос реплики (образ дня или настроение): цвет и спрайт по нему */ voice?: Voice | null; text: string; origin?: string | null; sprite?: boolean; title?: string }): Embed {
+  const e: Embed = { color: cardColor(a.mood, a.voice), description: embedText(a.text) };
   if (a.title) e.title = a.title;
-  const url = a.sprite ? spriteUrl(a.origin, a.mood) : null;
+  const url = a.sprite ? spriteUrl(a.origin, a.voice ? styleMood(a.voice) : a.mood) : null;
   if (url) e.thumbnail = { url };
   return e;
 }
@@ -70,10 +77,10 @@ export function maidEmbed(a: { mood: Mood; text: string; origin?: string | null;
  * Карточка только со спрайтом (одна фраза = одно место, 2026-11-10): сама фраза идёт в тексте сообщения, карточка — цветная полоска с миниатюрой
  * и без текста. Нет спрайта (не выпал шанс или нет адреса картинок) — карточки нет совсем.
  */
-export function spriteCard(look: { mood: Mood; origin?: string | null; sprite?: boolean } | null | undefined): Embed[] | undefined {
+export function spriteCard(look: { mood: Mood; voice?: Voice | null; origin?: string | null; sprite?: boolean } | null | undefined): Embed[] | undefined {
   if (!look?.sprite) return undefined;
-  const url = spriteUrl(look.origin, look.mood);
-  return url ? [{ color: MOOD_COLOR[look.mood], thumbnail: { url } }] : undefined;
+  const url = spriteUrl(look.origin, look.voice ? styleMood(look.voice) : look.mood);
+  return url ? [{ color: cardColor(look.mood, look.voice), thumbnail: { url } }] : undefined;
 }
 
 /** Показывать ли спрайт в этот раз: редко (по шансу) или всегда (`always`). */

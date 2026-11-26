@@ -103,6 +103,65 @@ export function parseMovePhrase(text: string, ctx: TimeCtx): MoveAction | null {
   return thing || MOVE_VAGUE_RX.test(rest) ? { kind: "ask" } : null;
 }
 
+// ---------- перенос по номеру и по названию: «перенеси #12 на завтра», «перенеси встречу на пятницу» (слово Ihor 2026-11-26) ----------
+// Отдельно от `parseMovePhrase`, которая остаётся строгой: тут между глаголом и временем стоит ещё и название или номер дела.
+// Название ищется среди открытых дел: одно совпадение — переносим, нет совпадений — это обычное дело (как раньше), несколько — просим номер.
+
+export type MoveTarget = { id: number } | { text: string };
+export interface TargetedMove {
+  target: MoveTarget;
+  action: { kind: "move"; due: number } | { kind: "past" };
+}
+
+const MOVE_TARGETED_RX = new RegExp(`^(?:(?:бот|хару)[,:]?\\s+)?(?:пожалуйста[,]?\\s+)?${MOVE_VERB}(?:\\s+мне)?\\s+(.+)$`, "u");
+const NUM_TARGET_RX = /^(?:(?:дело|задач[ауи]|напоминани[ея]|напоминалк[ауи])\s+)?(?:#|№\s*)(\d{1,6})$/u;
+/** слова, которые сами дело не называют («это», «моё напоминание»): такие фразы разбирает `parseMovePhrase` */
+const SUBJECT_STOP = new Set(["мою", "моё", "мое", "мой", "моя", "это", "эту", "его", "её", "ее", "дело", "задачу", "задача", "напоминание", "напоминалку", "последнее", "текущее"]);
+/** время должно начинаться с предлога или слова-дня: «на пятницу», «до вечера», «через час», «завтра в 10» */
+const TIME_START_RX = /^(?:на|до|в|во|через|завтра|послезавтра|сегодня|вечером|утром)(?![\p{L}\p{N}])/u;
+
+export function parseMoveTargeted(text: string, ctx: TimeCtx): TargetedMove | null {
+  const m = MOVE_TARGETED_RX.exec(cleanMove(text));
+  if (!m) return null;
+  const words = m[1].split(" ");
+  for (let k = 1; k < words.length && k <= 7; k++) {
+    const subject = words.slice(0, k).join(" ");
+    const rest = words.slice(k).join(" ");
+    if (!TIME_START_RX.test(rest)) continue;
+    const num = NUM_TARGET_RX.exec(subject);
+    const bare = subject.split(/[^\p{L}\p{N}]+/u).filter((w) => w && !SUBJECT_STOP.has(w));
+    if (!num && (bare.length === 0 || !bare.some((w) => w.length >= 3) || /[#№]/u.test(subject))) continue;
+    const p = parseInput(moveTail(rest), { now: ctx.at, tz: ctx.tz, defaultTime: ctx.defaultTime, morningTime: ctx.morningTime, eveningTime: ctx.eveningTime });
+    if (p.recipe || p.due === null || p.title) continue; // после названия — только время, любое лишнее слово сдвигает границу
+    const action = p.past ? ({ kind: "past" } as const) : ({ kind: "move", due: p.due } as const);
+    return { target: num ? { id: Number(num[1]) } : { text: bare.join(" ") }, action };
+  }
+  return null;
+}
+
+const stem = (w: string): string => (w.length <= 4 ? w : w.slice(0, Math.max(4, w.length - 2)));
+
+/** Дела (по одному на item_id), в названии которых есть каждое слово названия из фразы (с учётом окончаний). */
+export function matchByTitle<T extends { item_id: number; title: string }>(occs: T[], text: string): T[] {
+  const ws = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3).map(stem);
+  if (!ws.length) return [];
+  const seen = new Set<number>();
+  const out: T[] = [];
+  for (const o of occs) {
+    if (seen.has(o.item_id)) continue;
+    const tw = o.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (ws.every((s) => tw.some((t) => t.startsWith(s)))) {
+      seen.add(o.item_id);
+      out.push(o);
+    }
+  }
+  return out;
+}
+
+export const moveNoItem = (id: number): string => `Не нашла открытого дела #${id} (номера — в /list).`;
+export const moveSeveral = (hits: { item_id: number; title: string }[]): string =>
+  `Подходит несколько дел: ${hits.slice(0, 5).map((o) => `#${o.item_id} ${o.title}`).join("; ")}${hits.length > 5 ? "…" : ""}. Напишите «перенеси #номер на …».`;
+
 /** В какое окно «последнее напоминание» ещё считается тем, о котором речь (решение: сутки). */
 export const MOVE_TARGET_AGE = DAY;
 /** Ответ «Отмени» на своё сообщение действует на дело, созданное из него не раньше, чем неделю назад. */
@@ -182,8 +241,11 @@ export async function handleReply(
   if (!m.content.trim()) return "ignored";
   const ctx = { at: messageTime(m, d.now), ...timeOpts(d.s) };
   // просьба перенести; на пароль и ключ не реагируем (их разбирает обычный приём), текст сообщения нигде не сохраняется
-  const move = detectSecret(m.content).secret ? null : parseMovePhrase(m.content, ctx);
-  if (!refId && !move) return "ignored";
+  const secret = detectSecret(m.content).secret;
+  const move = secret ? null : parseMovePhrase(m.content, ctx);
+  // «перенеси #12 на завтра», «перенеси встречу на пятницу»: дело называется в самой фразе (слово Ihor 2026-11-26)
+  const targeted = secret || move ? null : parseMoveTargeted(m.content, ctx);
+  if (!refId && !move && !targeted) return "ignored";
   const post = async (text: string): Promise<void> => {
     try {
       await d.api.postMessage(channelId, {
@@ -196,7 +258,32 @@ export async function handleReply(
     }
   };
   let occ: OccView | null = null;
-  if (refId) {
+  let viaTarget = false;
+  if (targeted) {
+    if ("id" in targeted.target) {
+      occ = await d.repo.openMainOfItem(targeted.target.id);
+      if (!occ) {
+        await post(moveNoItem(targeted.target.id));
+        return "handled";
+      }
+      viaTarget = true;
+    } else {
+      const hits = matchByTitle(await d.repo.openMain(100), targeted.target.text);
+      if (hits.length > 1) {
+        await post(moveSeveral(hits));
+        return "handled";
+      }
+      if (hits.length === 1) {
+        occ = await d.repo.openMainOfItem(hits[0].item_id);
+        viaTarget = occ !== null;
+      }
+      // не нашли такого дела: «перенеси файл на диск D» — обычное дело; ответ на сообщение бота разберётся как раньше
+      if (!viaTarget && !refId) return "ignored";
+    }
+  }
+  if (viaTarget) {
+    // дело названо в самой фразе: ответ-ссылка и «последнее напоминание» не нужны
+  } else if (refId) {
     // сначала по запомненному сообщению; иначе — по номеру «#9» в тексте сообщения бота (старые «Записано», ответы на команды)
     occ = await d.repo.occByMessageId(refId);
     if (!occ) {
@@ -220,7 +307,8 @@ export async function handleReply(
     return "handled";
   }
   if (!occ) return "ignored";
-  const action: ReplyAction = move ? (move.kind === "move" ? { kind: "snooze", due: move.due } : move) : parseReply(m.content, ctx);
+  const mv: MoveAction | TargetedMove["action"] | null = move ?? (viaTarget ? targeted!.action : null);
+  const action: ReplyAction = mv ? (mv.kind === "move" ? { kind: "snooze", due: mv.due } : mv) : parseReply(m.content, ctx);
   // ответ на своё сообщение обычным текстом («купить хлеб», а не «отмени» или время) — это новое дело, а не «не поняла»
   if (refIsOwn && action.kind === "unknown") return "ignored";
   // настроение: любой ответ — активность; «готово» — выполнено (вовремя или с опозданием)
@@ -237,13 +325,13 @@ export async function handleReply(
       : action.kind === "cancel" ? "cancelled" : action.kind === "snooze" ? (occ.snooze_count + 1 >= SNOOZE_TEASE_AT ? "snooze_5" : "snoozed") : action.kind === "past" ? "reply_past" : "reply_unknown";
     doneLine = await reactionLine(d.mood, sit, { title: occ.title, critical: occ.critical, plain: occ.plain, itemId: occ.item_id });
   }
-  const res = applyReply(occ, action, d.s, d.now, doneLine, move !== null);
+  const res = applyReply(occ, action, d.s, d.now, doneLine, mv !== null);
   if (res.ops.length) await d.repo.exec(res.ops);
   // живое сообщение дела и то, на которое ответили (например, «Записано …» в канале приёма): обоим — новый вид без старых кнопок
   if (res.edit) {
     const targets: { ch: string; id: string }[] = [];
     if (occ.last_message_id && occ.last_channel_id) targets.push({ ch: occ.last_channel_id, id: occ.last_message_id });
-    if (refId && !refIsOwn && !targets.some((t) => t.id === refId)) targets.push({ ch: channelId, id: refId });
+    if (refId && !refIsOwn && !viaTarget && !targets.some((t) => t.id === refId)) targets.push({ ch: channelId, id: refId });
     // ответили на своё сообщение: кнопки под ответом бота («когда напомнить?», «Записано») тоже убираем
     if (refIsOwn && d.repo.counter.can(4)) {
       for (const bm of await d.repo.messagesOfOcc(occ.id)) {

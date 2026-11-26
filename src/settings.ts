@@ -41,6 +41,8 @@ export interface AppSettings {
   character: Character;
   /** настроение горничной («Характер 2»): вкл по умолчанию (решение пользователя 2026-11-08; раньше было выкл) */
   moodOn: boolean;
+  /** образы дня (озорная, чопорная, бодрая, ворчливая, мягкая) поверх настроения: вкл по умолчанию; выкл — Хару всегда говорит настроением (слово Ihor 2026-11-26) */
+  dayVoiceOn: boolean;
   /** аниме-слой («Характер 2», Х2): уровень, письменность, манга-звуки, подсказки перевода */
   style: StyleConfig;
   /** языковая модель понимает фразы, которые обычный разбор не понял (шаг 1): выкл по умолчанию */
@@ -86,7 +88,7 @@ export function dmAllOn(s: Pick<AppSettings, "chRemind">, meta: Map<string, stri
 
 export const SETTING_KEYS = [
   "tz", "default_ladder", "default_time", "quiet_enabled", "quiet_from", "quiet_to", "away_until",
-  "summary_morning", "summary_evening", "weekly", "ch_remind", "ch_bot", "ch_today", "ch_forum", "ch_archive", "intake", "light", "water", "gas", "character", "mood_on",
+  "summary_morning", "summary_evening", "weekly", "ch_remind", "ch_bot", "ch_today", "ch_forum", "ch_archive", "intake", "light", "water", "gas", "character", "mood_on", "day_voice",
   "style_level", "style_script", "style_sfx", "style_honorifics", "style_kaomoji", "hints_on", "llm_on", "live_on", "birthday",
   "time_morning", "time_evening", "recent_on", "sound_all", "chores", "rain", "anime_pick", "pick_genres", "pick_avoid", "reading",
 ] as const;
@@ -145,6 +147,7 @@ export function readSettings(rows: { key: string; value: string }[]): AppSetting
     gasWords: m.get("gas") && m.get("gas") !== "off" ? parseWaterWords(m.get("gas") as string) : [],
     character: parseCharacter(m.get("character")),
     moodOn: m.get("mood_on") !== "0",
+    dayVoiceOn: m.get("day_voice") !== "0",
     style: parseStyle(m),
     llmOn: m.get("llm_on") === "1",
     liveOn: m.get("live_on") !== "0",
