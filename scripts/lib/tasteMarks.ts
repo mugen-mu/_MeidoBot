@@ -21,7 +21,8 @@ export interface TasteMark {
 /**
  * Коды одного тайтла → статус и оценка; null — загружать нечего (только «не смотрел» / пусто / неизвестные коды).
  * Приоритет статуса: drop → now → любая «смотрел/оценка» → plan. «none» рядом с другим кодом ничего не значит («не смотрел» + «в планах» = планы).
- * Противоречивые оценки (например, «понравилось» и «не понравилось») — оценку не ставим (0), тайтл всё равно загружаем.
+ * Противоречивые оценки (плюс вместе с минусом: «понравилось» и «не понравилось») — оценку не ставим (0), тайтл всё равно загружаем.
+ * Две оценки одного знака — берём сильнейшую: «понравилось» + «в восторге» = в восторге.
  */
 export function mapCodes(input: readonly string[] | string): TasteMark | null {
   const codes = new Set((Array.isArray(input) ? input : [input]).filter((c): c is string => typeof c === "string" && CODES.has(c)));
@@ -43,9 +44,13 @@ export function mapCodes(input: readonly string[] | string): TasteMark | null {
   } else {
     return null;
   }
-  const ratings = [...new Set([...codes].filter((c) => c in RATING).map((c) => RATING[c]))];
-  if (ratings.length > 1) notes.push("rating-conflict");
-  return { status, liked: ratings.length === 1 ? ratings[0] : 0, notes };
+  const ratings = [...codes].filter((c) => c in RATING).map((c) => RATING[c]);
+  const plus = ratings.filter((n) => n > 0);
+  const minus = ratings.filter((n) => n < 0);
+  // «понравилось» вместе с «в восторге» (волны 7–8) — это «в восторге»; «так себе» вместе с «не понравилось» — «не понравилось».
+  // Противоречие — только плюс вместе с минусом: оценки нет.
+  if (plus.length && minus.length) notes.push("rating-conflict");
+  return { status, liked: plus.length && minus.length ? 0 : plus.length ? Math.max(...plus) : minus.length ? Math.min(...minus) : 0, notes };
 }
 
 // Список из файла анкеты (data/taste, папки волн, lists, файлы .json): нужны только списки тайтлов — kind «title» (волна 1) и «anime2» (волна 3).
@@ -62,6 +67,8 @@ export interface TitleInfo {
   ru: string;
   orig: string | null;
   episodes: number | null;
+  /** тайтл ещё не вышел (в titles.json у него метка «анонс»): отметки «в восторге» и «понравилось» тут про франшизу, а не про просмотр */
+  announced?: boolean;
 }
 
 /** Собрать названия из страниц анкеты: `{lists: [{items: [{id, ru, orig, episodes?}]}]}`. Первый встреченный тайтл не перезаписывается. */
@@ -76,7 +83,8 @@ export function collectTitles(pages: unknown[]): Map<number, TitleInfo> {
         if (!Number.isInteger(id) || id <= 0 || !ru || out.has(id)) continue;
         const orig = typeof it.orig === "string" && it.orig.trim() ? it.orig.trim() : null;
         const ep = Number(it.episodes);
-        out.set(id, { ru, orig, episodes: Number.isInteger(ep) && ep > 0 ? ep : null });
+        const announced = typeof it.tag === "string" && /анонс/i.test(it.tag);
+        out.set(id, { ru, orig, episodes: Number.isInteger(ep) && ep > 0 ? ep : null, ...(announced ? { announced } : {}) });
       }
     }
   }
@@ -133,12 +141,21 @@ export function buildRows(lists: TasteList[], titles: Map<number, TitleInfo>): I
   let skippedNone = 0;
   let noTitle = 0;
   for (const [id, cs] of codes) {
-    const mark = mapCodes(cs);
+    const info = titles.get(id);
+    let mark = mapCodes(cs);
     if (!mark) {
       skippedNone++;
       continue;
     }
-    const info = titles.get(id);
+    if (info?.announced) {
+      // Анонс (волна 7): посмотреть его нельзя. «Отложил на потом» — это «В планах», оценка остаётся (про франшизу, как у «бросил + понравилось»);
+      // «бросил», «не понравилось» и тому подобное без «отложил на потом» в базу не идут.
+      if (!cs.includes("plan") || cs.includes("drop") || cs.includes("now")) {
+        notes["announce-skip"] = (notes["announce-skip"] ?? 0) + 1;
+        continue;
+      }
+      mark = { status: "planned", liked: mark.liked, notes: [...mark.notes.filter((n) => n !== "plan+seen"), "announce"] };
+    }
     const ru = info?.ru ?? names.get(id);
     if (!ru) {
       noTitle++;
@@ -185,7 +202,7 @@ const q = (s: string): string => `'${s.replace(/'/g, "''")}'`;
  */
 export function renderSql(rows: ImportRow[], now: number): string {
   const head = [
-    "-- Meido: отметки из анкеты вкусов (волны 1, 3 и 5) в таблицу anime. Сделано scripts/import-taste-marks.ts.",
+    "-- Meido: отметки из анкеты вкусов (волны 1, 3, 5, 6, 7 и 8) в таблицу anime. Сделано scripts/import-taste-marks.ts.",
     "-- Повторный запуск безопасен: ON CONFLICT(mal_id) DO NOTHING не трогает уже записанное.",
   ];
   const stmts = rows.map(

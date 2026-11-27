@@ -26,6 +26,9 @@ describe("mapCodes: коды анкеты → статус и оценка", () 
     [["none", "plan"], "planned", 0], // «не смотрел» + «в планах» — это планы
     [["plan", "seen"], "done", 0],
     [["like", "plan", "seen"], "done", 1],
+    [["like", "love"], "done", 2], // две оценки одного знака: сильнейшая
+    [["love", "like", "now"], "watching", 2],
+    [["meh", "dislike"], "done", -2],
     [["drop", "plan"], "dropped", 0],
   ] as const)("%j → %s, оценка %i", (codes, status, liked) => {
     expect(mapCodes(codes as string[] | string)).toMatchObject({ status, liked });
@@ -106,6 +109,38 @@ describe("buildRows: списки анкеты → строки таблицы",
     const r = buildRows([{ kind: "title", states: { "1": "like" } }, { kind: "anime2", states: { "1": ["drop"] } }], titles);
     expect(r.rows).toEqual([{ mal_id: 1, title_ru: "Первое", title_orig: "First", status: "dropped", watched: 0, liked: 1, episodes: null }]);
     expect(r.merged).toBe(1);
+  });
+
+  it("анонс (метка «анонс» в titles.json, волна 7): «отложил на потом» = «В планах» с оценкой; «бросил» и оценка без «отложил на потом» не грузятся", () => {
+    const page = {
+      lists: [
+        {
+          id: "c",
+          items: [
+            { id: 10, ru: "Анонс А", orig: "A", tag: "ТВ, анонс" },
+            { id: 11, ru: "Анонс Б", orig: "B", tag: "фильм, анонс" },
+            { id: 12, ru: "Анонс В", orig: "C", tag: "ТВ, анонс" },
+            { id: 13, ru: "Анонс Г", orig: "D", tag: "ТВ, анонс" },
+            { id: 14, ru: "Анонс Д", orig: "E", tag: "ТВ, 12 эп., анонс" },
+            { id: 15, ru: "Вышло", orig: "F", tag: "ТВ, 12 эп." },
+          ],
+        },
+      ],
+    };
+    const t = collectTitles([page]);
+    expect(t.get(10)).toEqual({ ru: "Анонс А", orig: "A", episodes: null, announced: true });
+    expect(t.get(15)).toEqual({ ru: "Вышло", orig: "F", episodes: null }); // без метки поля announced нет
+    const r = buildRows([{ kind: "anime2", states: { "10": ["love", "plan"], "11": ["plan"], "12": ["dislike"], "13": ["drop"], "14": ["like", "plan"], "15": ["love", "plan"] } }], t);
+    const by = (id: number) => r.rows.find((x) => x.mal_id === id);
+    expect(by(10)).toMatchObject({ status: "planned", liked: 2, episodes: null });
+    expect(by(11)).toMatchObject({ status: "planned", liked: 0 });
+    expect(by(14)).toMatchObject({ status: "planned", liked: 1 });
+    expect(by(12)).toBeUndefined();
+    expect(by(13)).toBeUndefined();
+    expect(by(15)).toMatchObject({ status: "done", liked: 2 }); // вышедший тайтл: прежнее правило («смотрел» важнее «отложил»)
+    expect(r.notes["announce-skip"]).toBe(2);
+    expect(r.notes.announce).toBe(3);
+    expect(r.notes["plan+seen"]).toBe(1); // только у вышедшего
   });
 
   it("порядок вставки: в «Просмотрено» и «Бросил» (id по убыванию) любимое окажется сверху, в «Смотрю» и «В планах» (id по возрастанию) — тоже", () => {
