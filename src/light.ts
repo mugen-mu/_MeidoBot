@@ -1,5 +1,6 @@
 // График отключений света для сводок. Источник — открытые данные Yasno (ДТЕК Дніпровські електромережі, Днепр):
-// регион 3, оператор 301. Данные: по группам («3.1», «3.2» …) на сегодня и завтра, слоты в минутах от полуночи.
+// регион 3, оператор 301. Данные: по группам на сегодня и завтра, слоты в минутах от полуночи. С 28.11.2026 группы в Yasno — «1.1»…«18.1»
+// (новая нумерация ДТЕК), хозяйские 3.1 и 3.2 — это 15 и 18 (`LEGACY_TO_NEW`); обе проверяются разом.
 // Адрес дома бот не хранит и не знает — только номер группы, который пользователь задаёт в /settings.
 import { addDaysWall, fmtHHMM, localDate, wallOf } from "./time/tz.ts";
 
@@ -76,17 +77,64 @@ export async function fetchYasno(fetchFn: typeof fetch = fetch, retryDelayMs = 8
   return null;
 }
 
-/** «3» -> все подгруппы 3.x, «3.1» -> одна. */
-export function groupsFor(group: string, data: LightData): string[] {
-  return Object.keys(data)
-    .filter((g) => g === group || g.startsWith(`${group}.`))
-    .sort();
+/**
+ * С 28.11.2026 ДТЕК и Yasno перешли на 18 групп: ключи Yasno «1.1»…«18.1» — это НОВЫЕ номера групп, а не прежние очереди
+ * (прежний ключ «3.1» теперь — совсем другая группа). Прежние имена, которыми пользуется хозяин, соответствуют новым так:
+ * пост канала аварийной службы 27.11 («Тепер графіки звичних груп відповідають оновленим групам»: 3.1 → 15, 4.1 → 14, 5.1 → 17)
+ * и его же «група 18 (3.2)» от 28.11. Остальные соответствия неизвестны — не выдумываем.
+ */
+export const LEGACY_TO_NEW: Readonly<Record<string, string>> = { "3.1": "15", "3.2": "18", "4.1": "14", "5.1": "17" };
+const NEW_TO_LEGACY: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(LEGACY_TO_NEW).map(([old, n]) => [`${n}.1`, old]));
+
+/**
+ * Настройка «3», «3.1» или «3.2» -> обе подгруппы очереди: ["3.1", "3.2"] (решение хозяина 2026-11-28: проверять обе разом,
+ * подгруппа в настройке не сужает). Не разобралось — пусто.
+ */
+export function subgroupsOf(group: string | null): string[] {
+  const m = /^\s*([1-6])(?:\s*[.,]\s*[12])?\s*$/.exec(group ?? "");
+  return m ? [`${m[1]}.1`, `${m[1]}.2`] : [];
 }
+
+/** Новая нумерация: в данных есть группа с номером больше шести (прежних очередей было 1–6). */
+export const isNewScheme = (data: LightData): boolean => Object.keys(data).some((k) => Number.parseInt(k, 10) > 6);
+
+/** Ключи Yasno для групп хозяина, в порядке подгрупп (3.1, потом 3.2); отсутствующие в данных пропускаются. */
+export function groupsFor(group: string, data: LightData): string[] {
+  const subs = subgroupsOf(group);
+  // не разобралось (мусор в старых настройках): как раньше, по ключу и по префиксу
+  if (subs.length === 0) {
+    return Object.keys(data)
+      .filter((g) => g === group || g.startsWith(`${group}.`))
+      .sort();
+  }
+  if (isNewScheme(data)) {
+    return subs
+      .map((s) => LEGACY_TO_NEW[s])
+      .filter((n): n is string => !!n)
+      .map((n) => `${n}.1`)
+      .filter((k) => k in data);
+  }
+  return subs.filter((s) => s in data);
+}
+
+/** Как показать настройку «Свет: группа» в экранах: «группа 3 (3.1 и 3.2)» — видно, что проверяются обе. */
+export function lightGroupLabel(group: string): string {
+  const subs = subgroupsOf(group);
+  return subs.length ? `группа ${subs[0].split(".")[0]} (${subs.join(" и ")})` : `группа ${group}`;
+}
+
+/** Имя группы в тексте для хозяина: ключ новой нумерации -> прежнее имя («15.1» -> «3.1»), прежние ключи как есть. */
+export const groupName = (key: string): string => NEW_TO_LEGACY[key] ?? key;
+
+const groupsTitle = (names: string[]): string => (names.length > 1 ? `группы ${names.join(" и ")}` : `группа ${names[0]}`);
 
 const same = (a: LightDay, b: LightDay) => a.status === b.status && JSON.stringify(a.off) === JSON.stringify(b.off);
 const range = (s: { start: number; end: number }) => `${fmtHHMM(s.start)}–${fmtHHMM(s.end)}`;
 
-/** Строки для сводки: график на сегодня или на завтра для группы пользователя. */
+/**
+ * Строки для сводки: график на сегодня или на завтра для обеих подгрупп хозяина. Совпали — одна строка с обоими именами
+ * («группы 3.1 и 3.2»), разошлись — отдельная строка на каждую.
+ */
 export function lightLines(which: "today" | "tomorrow", group: string, data: LightData, expectedDate: string): string[] {
   const keys = groupsFor(group, data);
   const when = which === "today" ? "сегодня" : "завтра";
@@ -98,11 +146,9 @@ export function lightLines(which: "today" | "tomorrow", group: string, data: Lig
     return d.off.length ? `света не будет ${d.off.map(range).join(", ")}` : "отключений нет";
   };
   const days = keys.map((k) => data[k][which]);
-  if (days.every((d) => same(d, days[0]))) return [`Свет ${when} (группа ${group}): ${describe(days[0])}.`];
-  return [
-    ...keys.map((k, i) => `Свет ${when} (группа ${k}): ${describe(days[i])}.`),
-    "Графики подгрупп разные: выберите свою в /settings → «Свет: группа…» (например, 3.1).",
-  ];
+  const names = keys.map(groupName);
+  if (days.every((d) => same(d, days[0]))) return [`Свет ${when} (${groupsTitle(names)}): ${describe(days[0])}.`];
+  return keys.map((_, i) => `Свет ${when} (группа ${names[i]}): ${describe(days[i])}.`);
 }
 
 /** Номер группы из настроек: «3» или «3.1»; null — не годится. */
@@ -116,6 +162,8 @@ export interface ScheduleCheck {
   verdict: "yes" | "no" | "mixed" | "unknown" | "emergency";
   /** интервал «света не будет», в который попал момент, например «17:30–20:30» */
   range?: string;
+  /** при «mixed»: что показал график каждой подгруппы (имя — прежнее, «3.1», «3.2») */
+  parts?: { name: string; verdict: ScheduleCheck["verdict"]; range?: string }[];
 }
 
 /** Допуск: сеть может отключиться чуть раньше начала слота. */
@@ -123,14 +171,15 @@ export const SCHEDULE_SLACK_MIN = 15;
 
 /**
  * Попал ли момент `at` в график отключений группы («по графику» или нет).
- * Если у группы подгруппы (3.1, 3.2) и ответы разные — «mixed». Нет данных на эту дату — «unknown».
+ * Проверяются обе подгруппы (3.1 и 3.2); ответы разные — «mixed» с разбивкой по подгруппам (`parts`). Нет данных на эту дату — «unknown».
  */
 export function checkSchedule(at: number, group: string, data: LightData, tz: string): ScheduleCheck {
   const w = wallOf(at, tz);
   const date = `${w.y}-${String(w.mo).padStart(2, "0")}-${String(w.d).padStart(2, "0")}`;
   const minute = w.h * 60 + w.mi;
   const results: ScheduleCheck[] = [];
-  for (const k of groupsFor(group, data)) {
+  const keys = groupsFor(group, data);
+  for (const k of keys) {
     const day = [data[k].today, data[k].tomorrow].find((d) => d.date === date);
     if (day?.status === "EmergencyShutdowns") {
       results.push({ verdict: "emergency" });
@@ -146,7 +195,7 @@ export function checkSchedule(at: number, group: string, data: LightData, tz: st
   if (results.length === 0 || results.every((r) => r.verdict === "unknown")) return { verdict: "unknown" };
   const first = results[0];
   if (results.every((r) => r.verdict === first.verdict && r.range === first.range)) return first;
-  return { verdict: "mixed" };
+  return { verdict: "mixed", parts: results.map((r, i) => ({ name: groupName(keys[i]), ...r })) };
 }
 
 /** Опубликован ли график на «сегодня» или «завтра» для всех подгрупп группы (на нужную дату). */
@@ -155,28 +204,34 @@ export function publishedFor(which: "today" | "tomorrow", group: string, data: L
   return keys.length > 0 && keys.every((k) => hasSchedule(data[k][which]) && data[k][which].date === expectedDate);
 }
 
-/** «Сейчас по графику…»: идёт ли отключение и когда следующее. null — график на сегодня неизвестен или подгруппы расходятся. */
+/**
+ * «Сейчас по графику…»: идёт ли отключение и когда следующее. Подгруппы совпали — одна фраза, разошлись — по фразе на каждую
+ * («Сейчас по графику: 3.1 — света нет, включат около 10:30; 3.2 — свет есть, …»). null — график на сегодня неизвестен.
+ */
 export function nowLine(now: number, group: string, data: LightData, tz: string): string | null {
   const w = wallOf(now, tz);
   const date = `${w.y}-${String(w.mo).padStart(2, "0")}-${String(w.d).padStart(2, "0")}`;
   const minute = w.h * 60 + w.mi;
-  const lines = new Set<string>();
+  const parts: { name: string; text: string }[] = [];
   for (const k of groupsFor(group, data)) {
     const day = data[k].today;
     if (!hasSchedule(day) || day.date !== date) return null;
     const inside = day.off.find((s) => minute >= s.start && minute < s.end);
     const next = day.off.find((s) => s.start > minute);
-    lines.add(
-      inside
-        ? `Сейчас по графику света нет, включат около ${fmtHHMM(inside.end)}.`
+    parts.push({
+      name: groupName(k),
+      text: inside
+        ? `света нет, включат около ${fmtHHMM(inside.end)}`
         : next
-          ? `Сейчас по графику свет есть, ближайшее отключение в ${fmtHHMM(next.start)}.`
+          ? `свет есть, ближайшее отключение в ${fmtHHMM(next.start)}`
           : day.status === "NoOutages"
-            ? "Сейчас по графику свет есть, сегодня отключений нет."
-            : "Сейчас по графику свет есть, сегодня отключений больше нет.",
-    );
+            ? "свет есть, сегодня отключений нет"
+            : "свет есть, сегодня отключений больше нет",
+    });
   }
-  return lines.size === 1 ? [...lines][0] : null;
+  if (parts.length === 0) return null;
+  if (parts.every((p) => p.text === parts[0].text)) return `Сейчас по графику ${parts[0].text}.`;
+  return `Сейчас по графику: ${parts.map((p) => `${p.name} — ${p.text}`).join("; ")}.`;
 }
 
 /** Полный ответ «график света»: сегодня, «сейчас», завтра. Один вид для кнопки «Свет», команды /light и вопроса текстом в канале. */
@@ -218,6 +273,6 @@ export function tomorrowDigest(group: string, data: LightData, tomorrowIso: stri
   const text = (d: LightDay) => (d.off.length ? `Света не будет ${d.off.map(range).join(", ")}.` : "Отключений не будет.");
   const body = days.every((d) => same(d, days[0]))
     ? [text(days[0])]
-    : keys.map((k, i) => `Группа ${k}: ${text(days[i]).charAt(0).toLowerCase()}${text(days[i]).slice(1)}`);
+    : keys.map((k, i) => `Группа ${groupName(k)}: ${text(days[i]).charAt(0).toLowerCase()}${text(days[i]).slice(1)}`);
   return [head, ...body].join("\n");
 }

@@ -136,8 +136,13 @@ export function scheduleInfo(at: number, s: AppSettings, data: LightData | null)
       return { note: "вне графика, похоже на аварийное отключение", tag: "no" };
     case "emergency":
       return { note: "Yasno: аварийные отключения, графики не действуют", tag: "emergency" };
-    case "mixed":
-      return { note: "по графику: зависит от подгруппы", tag: "mixed" };
+    case "mixed": {
+      // обе подгруппы хозяина (3.1 и 3.2) показывают разное: пишем про каждую, а не «зависит от подгруппы»
+      const word = (p: NonNullable<typeof r.parts>[number]): string =>
+        p.verdict === "yes" ? `да, ${p.range}` : p.verdict === "no" ? "нет" : p.verdict === "emergency" ? "аварийные отключения" : "неизвестно";
+      const parts = (r.parts ?? []).map((p) => `${p.name} — ${word(p)}`);
+      return { note: parts.length ? `по графику: ${parts.join("; ")}` : "по графику: зависит от подгруппы", tag: "mixed" };
+    }
     default:
       return { note: "график на это время неизвестен", tag: "unknown" };
   }

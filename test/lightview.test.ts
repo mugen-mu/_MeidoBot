@@ -78,9 +78,9 @@ describe("/light: просмотр графика", () => {
     expect(r.data?.flags).toBe(64);
     const text = sent[0].body.content as string;
     expect(sent[0].body.flags).toBe(64);
-    expect(text).toContain("Свет сегодня (группа 3): света не будет 06:30–14:00, 17:00–21:00.");
+    expect(text).toContain("Свет сегодня (группы 3.1 и 3.2): света не будет 06:30–14:00, 17:00–21:00.");
     expect(text).toContain("Сейчас по графику свет есть, ближайшее отключение в 17:00.");
-    expect(text).toContain("Свет завтра (группа 3): света не будет 00:00–05:00.");
+    expect(text).toContain("Свет завтра (группы 3.1 и 3.2): света не будет 00:00–05:00.");
   });
 
   it("Yasno не отвечает: понятное сообщение", async () => {

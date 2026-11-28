@@ -537,7 +537,7 @@ export const dayWordsModal = (s: AppSettings) =>
 
 export const lightModal = (s: AppSettings) =>
   modal("m_light", "График света", [
-    textLabel("Группа (3 или 3.1; «выкл» — не показывать)", "group", { value: s.lightGroup ?? "выкл", max: 10 }),
+    textLabel("Очередь (3 = обе: 3.1 и 3.2; «выкл» — нет)", "group", { value: s.lightGroup ?? "выкл", max: 10 }),
   ]);
 
 export const waterModal = (s: AppSettings) =>

@@ -178,6 +178,22 @@ describe("свет: сверка с графиком Yasno", () => {
     expect(w.lightFetches).toBe(1);
   });
 
+  it("новая нумерация Yasno (с 28.11.2026), у 3.1 и 3.2 разные графики: пишем про каждую, метка sched=mixed; чужая группа 3 не берётся", async () => {
+    await w.repo().exec([setSetting("light", "3")]);
+    const d = (date: string, slots: Slot[]) => ({ today: day(date, "ScheduleApplies", slots), tomorrow: day("2026-11-29", "WaitingForSchedule", WAIT) });
+    // 15.1 = 3.1: 17:00–21:00; 18.1 = 3.2: 13:00–17:00; «3.1» в Yasno теперь чужая группа 3 (у неё отключение в это время есть — не должна влиять)
+    w.light = {
+      "3.1": d("2026-11-28", [[1000, 1100, "Definite"]]),
+      "15.1": d("2026-11-28", [[1020, 1260, "Definite"]]),
+      "18.1": d("2026-11-28", [[780, 1020, "Definite"]]),
+    };
+    const t = kyiv(2026, 11, 28, 18, 0);
+    await signal("off", t);
+    await w.run(t + 2 * MINUTE);
+    expect(remindPosts()[0].body.content).toBe(`<@${OWNER}> Света нет с 18:00 (по графику: 3.1 — да, 17:00–21:00; 3.2 — нет)`);
+    expect(w.d1.q<{ detail: string | null }>("SELECT detail FROM events WHERE kind = 'power_announced'")).toEqual([{ detail: "sched=mixed" }]);
+  });
+
   it("вне графика: «вне графика, похоже на аварийное отключение»; в журнале событий метка sched=no", async () => {
     await w.repo().exec([setSetting("light", "3")]);
     w.light = yasno();
@@ -237,7 +253,13 @@ describe("свет: сверка с графиком Yasno", () => {
       "3.2": { today: day("2026-11-07", "ScheduleApplies", WAIT), tomorrow: day("2026-11-08", "WaitingForSchedule", WAIT) },
     });
     expect(checkSchedule(at(18, 0), "3", mixed, "Europe/Kyiv").verdict).toBe("mixed");
-    expect(checkSchedule(at(18, 0), "3.1", mixed, "Europe/Kyiv").verdict).toBe("yes");
+    // подгруппа в настройке не сужает: «3.1» тоже проверяет обе, и 3.2 не выпадает
+    const m31 = checkSchedule(at(18, 0), "3.1", mixed, "Europe/Kyiv");
+    expect(m31.verdict).toBe("mixed");
+    expect(m31.parts).toEqual([
+      { name: "3.1", verdict: "yes", range: "17:00–21:00" },
+      { name: "3.2", verdict: "no" },
+    ]);
     expect(checkSchedule(at(18, 0), "9", data, "Europe/Kyiv").verdict).toBe("unknown");
   });
 });

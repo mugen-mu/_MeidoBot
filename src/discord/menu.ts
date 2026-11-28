@@ -11,6 +11,7 @@ import type { OccView } from "../db/types.ts";
 import { styleSummary } from "../personality/styleReport.ts";
 import { parseRecipe } from "../service.ts";
 import { isTail } from "../tail.ts";
+import { lightGroupLabel } from "../light.ts";
 import { GAS_WORDS_HINT } from "../gas.ts";
 import { WATER_WORDS_HINT } from "../water.ts";
 import { describeReading, shortReading } from "../reading/ui.ts";
@@ -270,7 +271,7 @@ export function settingsHomeMessage(s: AppSettings, now: number): MessageBody {
   const text = [
     "**Настройки**",
     `🌙 Тишина: тихие часы ${onOff(s.quietEnabled)} (${fmtHHMM(s.quietFrom)}–${fmtHHMM(s.quietTo)}), отъезд: ${away}`,
-    `📰 Сводки и коммуналка: утром ${s.morning === null ? "выкл" : fmtHHMM(s.morning)}, вечером ${s.evening === null ? "выкл" : fmtHHMM(s.evening)}; свет: ${s.lightGroup ? `группа ${s.lightGroup}` : "выкл"}; вода: ${s.waterWords.length ? "вкл" : "выкл"}; газ: ${s.gasWords.length ? "вкл" : "выкл"}`,
+    `📰 Сводки и коммуналка: утром ${s.morning === null ? "выкл" : fmtHHMM(s.morning)}, вечером ${s.evening === null ? "выкл" : fmtHHMM(s.evening)}; свет: ${s.lightGroup ? lightGroupLabel(s.lightGroup) : "выкл"}; вода: ${s.waterWords.length ? "вкл" : "выкл"}; газ: ${s.gasWords.length ? "вкл" : "выкл"}`,
     `🔁 Как часто напоминать: ${describeSpec(s.defaultLadder)}`,
     `🎭 Характер: ${CHARACTER_LABELS[s.character]}; настроение ${onOff(s.moodOn)}`,
   ].join("\n");
@@ -311,7 +312,7 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
           "**📰 Сводки и коммуналка**",
           `Утренняя сводка: ${s.morning === null ? "выкл" : fmtHHMM(s.morning)}; вечерняя: ${s.evening === null ? "выкл" : fmtHHMM(s.evening)}; итоги недели: ${describeWeekly(s)}.`,
           `Часовой пояс: ${s.tz}. «Утром» — ${fmtHHMM(s.wordMorning)}, «вечером» — ${fmtHHMM(s.wordEvening)} (так бот понимает эти слова в делах).`,
-          `График света (Днепр): ${s.lightGroup ? `группа ${s.lightGroup}` : "выкл"}.`,
+          `График света (Днепр): ${s.lightGroup ? lightGroupLabel(s.lightGroup) : "выкл"}.`,
           s.waterWords.length
             ? `Вода (Днепр): слежу по словам «${s.waterWords.join(", ")}». Предупреждаю сразу, накануне вечером и за 2 часа; если отключений нет — молчу.`
             : `Вода (Днепр): выкл. ${WATER_WORDS_HINT}`,

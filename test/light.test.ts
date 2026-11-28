@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { checkSchedule, fetchYasno, groupsFor, lightLines, normalizeGroup, nowLine, parseYasno, publishedFor } from "../src/light.ts";
+import { checkSchedule, fetchYasno, groupsFor, isNewScheme, lightLines, normalizeGroup, nowLine, parseYasno, publishedFor, tomorrowDigest } from "../src/light.ts";
+import { lastKnownLightLines, lightLastOf } from "../src/sources.ts";
 import { setSetting } from "../src/db/repo.ts";
 import { kyiv } from "./helpers.ts";
 import { World } from "./world.ts";
@@ -32,17 +33,18 @@ describe("график света: разбор и подписи", () => {
     expect(parseYasno(null)).toEqual({});
   });
 
-  it("группа «3» -> подгруппы 3.1 и 3.2; одинаковые графики — одна строка", () => {
+  it("группа «3» (как и «3.1», «3.2») -> обе подгруппы 3.1 и 3.2 разом; одинаковые графики — одна строка с обоими именами", () => {
     const data = parseYasno(yasno());
     expect(groupsFor("3", data)).toEqual(["3.1", "3.2"]);
-    expect(groupsFor("3.2", data)).toEqual(["3.2"]);
-    expect(lightLines("today", "3", data, "2026-11-07")).toEqual(["Свет сегодня (группа 3): света не будет 06:30–14:00, 17:00–21:00."]);
+    expect(groupsFor("3.2", data)).toEqual(["3.1", "3.2"]);
+    expect(groupsFor("3.1", data)).toEqual(["3.1", "3.2"]);
+    expect(lightLines("today", "3", data, "2026-11-07")).toEqual(["Свет сегодня (группы 3.1 и 3.2): света не будет 06:30–14:00, 17:00–21:00."]);
   });
 
   it("завтра ещё не опубликовано; опубликовано — показываем; нет отключений", () => {
-    expect(lightLines("tomorrow", "3", parseYasno(yasno()), "2026-11-08")).toEqual(["Свет завтра (группа 3): график ещё не опубликован."]);
+    expect(lightLines("tomorrow", "3", parseYasno(yasno()), "2026-11-08")).toEqual(["Свет завтра (группы 3.1 и 3.2): график ещё не опубликован."]);
     const pub = parseYasno(yasno({ status: "ScheduleApplies", slots: [[0, 180, "Definite"], [180, 1440, "NotPlanned"]] }));
-    expect(lightLines("tomorrow", "3", pub, "2026-11-08")[0]).toBe("Свет завтра (группа 3): света не будет 00:00–03:00.");
+    expect(lightLines("tomorrow", "3", pub, "2026-11-08")[0]).toBe("Свет завтра (группы 3.1 и 3.2): света не будет 00:00–03:00.");
     const none = parseYasno(yasno({ status: "ScheduleApplies", slots: WAIT }));
     expect(lightLines("tomorrow", "3", none, "2026-11-08")[0]).toContain("отключений нет");
   });
@@ -66,15 +68,13 @@ describe("график света: разбор и подписи", () => {
     expect(publishedFor("today", "3.1", data, "2026-11-07")).toBe(false);
   });
 
-  it("подгруппы с разными графиками: обе строки и подсказка выбрать свою", () => {
+  it("подгруппы с разными графиками: по строке на каждую, ни одна не выпадает (подсказка «выберите свою» убрана: проверяются обе)", () => {
     const raw = yasno();
     raw["3.2"] = { today: day("2026-11-07", "ScheduleApplies", [[600, 660, "Definite"]]), tomorrow: raw["3.2"].tomorrow };
-    const lines = lightLines("today", "3", parseYasno(raw), "2026-11-07");
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toContain("группа 3.1");
-    expect(lines[1]).toContain("группа 3.2");
-    expect(lines[2]).toContain("выберите свою");
-    expect(lightLines("today", "3.2", parseYasno(raw), "2026-11-07")).toEqual(["Свет сегодня (группа 3.2): света не будет 10:00–11:00."]);
+    const expected = ["Свет сегодня (группа 3.1): света не будет 06:30–14:00, 17:00–21:00.", "Свет сегодня (группа 3.2): света не будет 10:00–11:00."];
+    expect(lightLines("today", "3", parseYasno(raw), "2026-11-07")).toEqual(expected);
+    expect(lightLines("today", "3.2", parseYasno(raw), "2026-11-07")).toEqual(expected); // подгруппа в настройке не сужает
+    expect(lightLines("today", "3.1", parseYasno(raw), "2026-11-07")).toEqual(expected);
   });
 
   it("нет такой группы и устаревшая дата", () => {
@@ -107,6 +107,95 @@ describe("график света: разбор и подписи", () => {
   });
 });
 
+// С 28.11.2026 Yasno отдаёт 18 групп «1.1»…«18.1» (новая нумерация ДТЕК). Хозяйские 3.1 и 3.2 — это 15 и 18; ключ «3.1» теперь чужая группа 3.
+// Часы — настоящие данные Yasno на 28.11.2026.
+describe("новая нумерация Yasno: 3.1 и 3.2 хозяина — группы 15 и 18, проверяются разом", () => {
+  const off = (...r: [number, number][]): Slot[] => r.map(([a, b]) => [a, b, "Definite"]);
+  const wait = day("2026-11-29", "WaitingForSchedule", WAIT);
+  const g = (slots: Slot[], tomorrow = wait) => ({ today: day("2026-11-28", "ScheduleApplies", slots), tomorrow });
+  const raw = () => ({
+    "1.1": g(off([420, 630], [960, 1170])),
+    "3.1": g(off([0, 90], [420, 630], [960, 1350])), // новая группа 3: чужая
+    "15.1": g(off([60, 450], [600, 990], [1140, 1440])), // 3.1 хозяина
+    "18.1": g(off([0, 90], [240, 630], [780, 1170], [1320, 1440])), // 3.2 хозяина
+  });
+  const at = (h: number, mi = 0) => kyiv(2026, 11, 28, h, mi);
+
+  it("группы хозяина — 15.1 и 18.1 при любой записи в настройке; чужой «3.1» не берётся", () => {
+    const data = parseYasno(raw());
+    for (const setting of ["3", "3.1", "3.2"]) expect(groupsFor(setting, data)).toEqual(["15.1", "18.1"]);
+    // известного соответствия нет — не выдумываем: группа не найдена, а не чужой график
+    expect(groupsFor("6", data)).toEqual([]);
+    expect(lightLines("today", "6", data, "2026-11-28")[0]).toContain("не найдена");
+  });
+
+  it("сводка: обе подгруппы под прежними именами; разные графики — две строки, одинаковые — одна", () => {
+    const data = parseYasno(raw());
+    expect(lightLines("today", "3", data, "2026-11-28")).toEqual([
+      "Свет сегодня (группа 3.1): света не будет 01:00–07:30, 10:00–16:30, 19:00–24:00.",
+      "Свет сегодня (группа 3.2): света не будет 00:00–01:30, 04:00–10:30, 13:00–19:30, 22:00–24:00.",
+    ]);
+    expect(lightLines("tomorrow", "3", data, "2026-11-29")).toEqual(["Свет завтра (группы 3.1 и 3.2): график ещё не опубликован."]);
+    const alike = parseYasno({ ...raw(), "18.1": g(off([60, 450], [600, 990], [1140, 1440])) });
+    expect(lightLines("today", "3", alike, "2026-11-28")).toEqual(["Свет сегодня (группы 3.1 и 3.2): света не будет 01:00–07:30, 10:00–16:30, 19:00–24:00."]);
+  });
+
+  it("в данных нет одной из подгрупп — показываем найденную, а не молчим", () => {
+    const { "18.1": _drop, ...only15 } = raw();
+    expect(lightLines("today", "3", parseYasno(only15), "2026-11-28")).toEqual(["Свет сегодня (группа 3.1): света не будет 01:00–07:30, 10:00–16:30, 19:00–24:00."]);
+  });
+
+  it("сверка «по графику»: смотрит обе подгруппы, разбивка по каждой; чужая группа 3 не мешает", () => {
+    const data = parseYasno(raw());
+    // 08:00: у 3.1 (группа 15) отключения нет, у 3.2 (группа 18) идёт 04:00–10:30; у чужой группы 3 в это время 07:00–10:30 — не должна влиять
+    const r = checkSchedule(at(8), "3", data, "Europe/Kyiv");
+    expect(r.verdict).toBe("mixed");
+    expect(r.parts).toEqual([
+      { name: "3.1", verdict: "no" },
+      { name: "3.2", verdict: "yes", range: "04:00–10:30" },
+    ]);
+    // 00:30: у 3.1 первое отключение только с 01:00 (с допуском 15 минут — с 00:45), у 3.2 идёт 00:00–01:30
+    expect(checkSchedule(at(0, 30), "3", data, "Europe/Kyiv").verdict).toBe("mixed");
+    // 16:40: у 3.1 дневное отключение кончилось в 16:30, у 3.2 идёт 13:00–19:30
+    expect(checkSchedule(at(16, 40), "3", data, "Europe/Kyiv").verdict).toBe("mixed");
+    // обе в отключении одновременно с одним и тем же интервалом — не «mixed»
+    const alike = parseYasno({ ...raw(), "18.1": g(off([60, 450], [600, 990], [1140, 1440])) });
+    expect(checkSchedule(at(8), "3", alike, "Europe/Kyiv").verdict).toBe("no");
+    expect(checkSchedule(at(5), "3", alike, "Europe/Kyiv")).toEqual({ verdict: "yes", range: "01:00–07:30" });
+  });
+
+  it("«Сейчас по графику»: подгруппы разошлись — фраза на каждую, совпали — одна", () => {
+    const data = parseYasno(raw());
+    expect(nowLine(at(8), "3", data, "Europe/Kyiv")).toBe("Сейчас по графику: 3.1 — свет есть, ближайшее отключение в 10:00; 3.2 — света нет, включат около 10:30.");
+    const alike = parseYasno({ ...raw(), "18.1": g(off([60, 450], [600, 990], [1140, 1440])) });
+    expect(nowLine(at(8), "3", alike, "Europe/Kyiv")).toBe("Сейчас по графику свет есть, ближайшее отключение в 10:00.");
+  });
+
+  it("сообщение «на завтра» и «опубликован»: обе подгруппы; ждём, пока опубликованы обе", () => {
+    const pub = day("2026-11-29", "ScheduleApplies", off([0, 180]));
+    const pub2 = day("2026-11-29", "ScheduleApplies", off([600, 900]));
+    const one = parseYasno({ ...raw(), "15.1": { today: raw()["15.1"].today, tomorrow: pub } });
+    expect(publishedFor("tomorrow", "3", one, "2026-11-29")).toBe(false); // 18.1 ещё не вышла
+    const both = parseYasno({ ...raw(), "15.1": { today: raw()["15.1"].today, tomorrow: pub }, "18.1": { today: raw()["18.1"].today, tomorrow: pub2 } });
+    expect(publishedFor("tomorrow", "3", both, "2026-11-29")).toBe(true);
+    expect(tomorrowDigest("3", both, "2026-11-29", "хозяин").split("\n").slice(1)).toEqual(["Группа 3.1: света не будет 00:00–03:00.", "Группа 3.2: света не будет 10:00–15:00."]);
+  });
+
+  it("запомненное (на случай молчания Yasno) хранит ровно 15.1 и 18.1 и читается тем же видом", () => {
+    const data = parseYasno(raw());
+    const last = lightLastOf(data, "3", at(9));
+    expect(Object.keys(last.data)).toEqual(["15.1", "18.1"]);
+    expect(lastKnownLightLines(last, "today", "3", "2026-11-28")).toEqual(lightLines("today", "3", data, "2026-11-28"));
+  });
+
+  it("если Yasno вернётся к прежним ключам 3.1 и 3.2 — читаются они", () => {
+    const old = parseYasno(yasno());
+    expect(isNewScheme(old)).toBe(false);
+    expect(isNewScheme(parseYasno(raw()))).toBe(true);
+    expect(groupsFor("3", old)).toEqual(["3.1", "3.2"]);
+  });
+});
+
 describe("график света в сводках", () => {
   let w: World;
   beforeEach(async () => {
@@ -126,12 +215,12 @@ describe("график света в сводках", () => {
   it("утром — график на сегодня, вечером — на завтра; один запрос на сводку", async () => {
     await w.repo().exec([setSetting("light", "3")]);
     const morning = await w.run(kyiv(2026, 11, 7, 8, 0));
-    expect(texts()[0]).toContain("Свет сегодня (группа 3): света не будет 06:30–14:00, 17:00–21:00.");
+    expect(texts()[0]).toContain("Свет сегодня (группы 3.1 и 3.2): света не будет 06:30–14:00, 17:00–21:00.");
     expect(w.lightFetches).toBe(1);
     expect(morning.subrequests).toBeLessThanOrEqual(50);
     await w.run(kyiv(2026, 11, 7, 20, 0));
     const evening = texts().find((t) => t.includes("Вечерняя сводка"))!;
-    expect(evening).toContain("Свет завтра (группа 3): график ещё не опубликован.");
+    expect(evening).toContain("Свет завтра (группы 3.1 и 3.2): график ещё не опубликован.");
     expect(w.lightFetches).toBe(2);
   });
 
@@ -155,7 +244,7 @@ describe("график света в сводках", () => {
     await w.run(kyiv(2026, 11, 7, 8, 31));
     const last = texts()[texts().length - 1];
     expect(last).toContain("Yasno снова отвечает.");
-    expect(last).toContain("Свет сегодня (группа 3): света не будет 06:30–14:00, 17:00–21:00.");
+    expect(last).toContain("Свет сегодня (группы 3.1 и 3.2): света не будет 06:30–14:00, 17:00–21:00.");
     const n = texts().length;
     await w.run(kyiv(2026, 11, 7, 9, 5));
     expect(texts().length).toBe(n);

@@ -72,7 +72,7 @@ describe("cron: свет текстом в канале «бот»", () => {
     expect(r.intake).toBe(1);
     expect(w.d1.q("SELECT 1 FROM items")).toHaveLength(0);
     const msg = w.discord.live(CH_BOT)[0];
-    expect(msg.body.content).toContain("Свет сегодня (группа 3)");
+    expect(msg.body.content).toContain("Свет сегодня (группы 3.1 и 3.2)");
     expect(msg.body.content).toContain("06:30–14:00");
     const ids = (msg.body.components ?? []).flatMap((x) => x.components.map((c) => c.custom_id));
     expect(ids).toEqual(["ldo:дай график света"]);

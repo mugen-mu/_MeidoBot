@@ -45,10 +45,11 @@ describe("канал аварийной службы: страница и оче
     expect(p[0].text.endsWith("https://t.me/avariykaaa")).toBe(true);
   });
 
-  it("очередь: «3» — это 3.1 и 3.2, «3.1» — одна; мусор — пусто (тогда только общегородское)", () => {
+  it("очередь: «3», «3.1» и «3.2» — всегда обе подгруппы 3.1 и 3.2 (решение 2026-11-28); мусор — пусто (тогда только общегородское)", () => {
     expect(groupTokens("3")).toEqual(["3.1", "3.2"]);
-    expect(groupTokens(" 3.1 ")).toEqual(["3.1"]);
-    expect(groupTokens("6,2")).toEqual(["6.2"]);
+    expect(groupTokens(" 3.1 ")).toEqual(["3.1", "3.2"]);
+    expect(groupTokens("3.2")).toEqual(["3.1", "3.2"]);
+    expect(groupTokens("6,2")).toEqual(["6.1", "6.2"]);
     for (const bad of ["", "7", "3.3", "дом", "31", null]) expect(groupTokens(bad)).toEqual([]);
   });
 
@@ -97,10 +98,11 @@ describe("канал аварийной службы: что за пост пр�
     expect(kind(F.GROUP_EMERGENCY_3_1, "5")).toBeNull();
   });
 
-  it("очередь «3.1» не берёт строки только про 3.2", () => {
-    expect(kind(F.GROUP_RESTORE_3_2, "3.1")).toBeNull();
-    expect(kind(F.GROUP_WORKS_3_1, "3.1")).toBe("group_works");
+  it("«3.1» или «3.2» в настройке — всё равно обе подгруппы: пост про одну 3.2 (или 3.1) тоже берётся", () => {
+    expect(kind(F.GROUP_RESTORE_3_2, "3.1")).toBe("restore");
+    expect(kind(F.GROUP_WORKS_3_1, "3.2")).toBe("group_works");
     expect(kind(F.CHANGE_TODAY, "3.2")).toBe("change");
+    expect(kind(F.GROUP_RESTORE_3_2, "5")).toBeNull(); // чужая очередь по-прежнему не берётся
   });
 
   it("очередь в настройке не разобралась — только общегородское", () => {
@@ -114,8 +116,50 @@ describe("канал аварийной службы: что за пост пр�
   });
 });
 
+describe("канал аварийной службы: новая нумерация ДТЕК с 28.11.2026 (3.1 → группа 15, 3.2 → группа 18)", () => {
+  it("список «N.1 — Світла немає»: берутся 15.1 и 18.1 под прежними именами, а «3.1» из списка (новая группа 3) — не наша", () => {
+    const hit = lightHit(textOf(F.NEW_LIST), groupTokens("3"));
+    expect(hit?.kind).toBe("change");
+    expect(hit?.lines).toEqual([
+      "3.1 (группа 15) — Світла немає: 01:00–07:30, 10:00–16:30, 19:00–24:00",
+      "3.2 (группа 18) — Світла немає: 00:00–01:30, 04:00–10:30, 13:00–19:30, 22:00–24:00.",
+    ]);
+    const p = posts([27830, NOW - MINUTE, F.NEW_LIST])[0];
+    const m = lightMessage(p, hit!, "3", NOW, TZ);
+    expect(m).toContain("график на сегодня изменился (группы 3.1 и 3.2)");
+    expect(m).not.toContain("16:00–22:30"); // это строка новой группы 3, чужой
+    expect(m).not.toContain("1.1 —");
+    expect(kind(F.NEW_LIST_WITHOUT_OURS)).toBeNull();
+  });
+
+  it("посты про группы по номерам: наши 15 и 18 берутся, чужие 16 и 17 и места не из Днепра — нет", () => {
+    expect(kind(F.NEW_DELAY_18_3_2)).toBe("group_emergency");
+    expect(kind(F.NEW_WORKS_15_DNIPRO)).toBe("group_works");
+    expect(kind(F.NEW_WORKS_16_AND_18)).toBe("group_works"); // две группы через «та»: наша среди них
+    expect(kind(F.NEW_WORKS_16)).toBeNull();
+    expect(kind(F.NEW_OUTAGE_17_DNIPRO)).toBeNull();
+    expect(kind(F.NEW_OUTAGE_15_VILLAGES)).toBeNull(); // 15 — наша, но Каменское и сёла
+    expect(kind(F.CEK_QUEUE_1_2)).toBeNull(); // прежняя очередь ЦЕК 1.2 — чужая
+    expect(kind(F.NEW_MAPPING)).toBeNull(); // объявление о соответствии номеров: часов нет, пересылать нечего
+    expect(kind(F.NEW_DELAY_18_3_2, "5")).toBeNull(); // у очереди 5 это чужое
+  });
+
+  it("новый пост про группу 18 доходит сообщением; чужие группы того же дня молчат", () => {
+    const r = planAvaria(
+      { last: 28190 },
+      posts([28195, NOW - 2 * HOUR, F.NEW_WORKS_16], [28207, NOW - HOUR, F.NEW_OUTAGE_17_DNIPRO], [28212, NOW - MINUTE, F.NEW_DELAY_18_3_2]),
+      NOW,
+      CFG,
+      null,
+    );
+    expect(r.notices).toHaveLength(1);
+    expect(r.notices[0].text).toContain("экстренные отключения у вашей очереди");
+    expect(r.notices[0].text).toContain("групи 18 (3.2)");
+  });
+});
+
 describe("канал аварийной службы: выдержка и сообщение", () => {
-  const msg = (html: string, id = 27823, at = NOW - 10 * MINUTE, group = "3"): string => {
+  const msg =(html: string, id = 27823, at = NOW - 10 * MINUTE, group = "3"): string => {
     const p = posts([id, at, html])[0];
     const hit = lightHit(p.text, groupTokens(group));
     if (!hit) throw new Error("пост не подошёл");
@@ -125,7 +169,7 @@ describe("канал аварийной службы: выдержка и соо
   it("изменения на сегодня: только строка очереди хозяина, без чужих очередей, значков и ссылки на канал; оператор в заголовке", () => {
     const m = msg(F.CHANGE_TODAY);
     expect(m.split("\n")).toEqual([
-      "⚡ **Свет · сегодня 11:50 · график на сегодня изменился (очередь 3) · ЦЕК**",
+      "⚡ **Свет · сегодня 11:50 · график на сегодня изменился (группы 3.1 и 3.2) · ЦЕК**",
       "> Черги 3.1 та 3.2 — 12:30–19:30",
       "<https://t.me/avariykaaa/27823>",
     ]);

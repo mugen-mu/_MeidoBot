@@ -4,6 +4,7 @@
 // что по тексту узнаётся как одно из перечисленных ниже, и только если оно про Днепр (или про очередь хозяина из настройки «Свет: группа»).
 // Бот ничего не пересказывает моделью: короткая выдержка (своя строка очереди, а не весь список) и ссылка на пост.
 // Публичная страница читается без входа через `tgChannel.ts`; один подзапрос раз в 10 минут. Сломался источник — виден на экране «Состояние».
+import { LEGACY_TO_NEW, groupName, subgroupsOf } from "./light.ts";
 import { whenText } from "./sources.ts";
 import { type TgPost, fetchTgChannel } from "./tgChannel.ts";
 import { HOUR, MINUTE } from "./time/tz.ts";
@@ -37,18 +38,29 @@ export const avariaOn = (s: { lightGroup: string | null; waterWords: string[] })
 
 // ---------- очередь хозяина ----------
 
-/** «3» -> 3.1 и 3.2, «3.1» -> одна. Не разобралось (мусор в настройке) — пусто: тогда берём только общегородское. */
-export function groupTokens(group: string | null): string[] {
-  const m = /^\s*([1-6])(?:\s*[.,]\s*([12]))?\s*$/.exec(group ?? "");
-  if (!m) return [];
-  return m[2] ? [`${m[1]}.${m[2]}`] : [`${m[1]}.1`, `${m[1]}.2`];
-}
+/** «3», «3.1» и «3.2» -> обе подгруппы: 3.1 и 3.2 (решение хозяина 2026-11-28). Не разобралось (мусор в настройке) — пусто: тогда берём только общегородское. */
+export const groupTokens = subgroupsOf;
 
 /** «3.1» как отдельное слово: не «13.1», не «3.12», не дата «3.1.2026». */
 const tokenRe = (t: string): RegExp => new RegExp(String.raw`(?<![\d.])${t.replace(".", String.raw`\.`)}(?!\d|\.\d)`);
 const hasToken = (s: string, t: string): boolean => tokenRe(t).test(s);
 const ANY_TOKEN = /(?<![\d.])[1-6]\.[12](?!\d|\.\d)/;
 const TIME = /\d{1,2}:\d{2}/;
+
+// С 28.11.2026 канал называет группы ДТЕК новыми номерами (18 групп): «група ДТЕК 15», «групи 18 (3.2)», список «15.1 — Світла немає: …».
+// Очереди хозяина 3.1 и 3.2 — это 15 и 18 (`LEGACY_TO_NEW`). Прежние номера у ЦЕК и в старых постах остаются: «черги 3.1 та 3.2».
+/** Новые номера групп хозяина: токены 3.1 и 3.2 -> «15» и «18». */
+const newIds = (tokens: string[]): string[] => tokens.map((t) => LEGACY_TO_NEW[t]).filter((n): n is string => !!n);
+/** Строка нового списка графика: «15.1 — Світла немає: 01:00–07:30». Здесь «15.1» — новая группа 15, а «3.1» — новая группа 3, не наша очередь. */
+const NEW_LIST_LINE = /^[^\p{L}\p{N}]*(\d{1,2})\.(\d)\s*[—–-]\s*світла\s+немає/iu;
+/** После слова «група/черга» идёт список номеров: «групи ДТЕК 15 та 18», «групи ДТЕК 1.1 та 2.1». */
+const GROUP_LIST = /(?<![\p{L}])(?:груп|черг)\p{L}*\s+(?:дтек\s+|цек\s+)?(\d{1,2}(?:\.\d)?(?:\s*(?:,|та|і|й)\s*\d{1,2}(?:\.\d)?)*)/giu;
+/** Новые номера групп (целые, без точки), названные в тексте после слова «група». */
+function newNumbers(low: string): string[] {
+  const out: string[] = [];
+  for (const m of low.matchAll(GROUP_LIST)) for (const n of m[1].match(/\d{1,2}(?:\.\d)?/g) ?? []) if (!n.includes(".")) out.push(n);
+  return out;
+}
 
 // ---------- текст поста ----------
 
@@ -126,10 +138,31 @@ export function lightHit(text: string, tokens: string[]): LightHit | null {
   const low = text.toLowerCase();
   // график на завтра (в том числе картинкой с подписью) — дело вечерней сводки по данным Yasno
   if (TOMORROW.test(low)) return null;
-  const mine = tokens.some((t) => hasToken(low, t));
-  // чужая очередь: в посте названы очереди, а хозяина среди них нет (и «всех» тоже нет)
-  const scoped = tokens.length > 0 && ANY_TOKEN.test(low) && !mine;
-  const lines = mine ? bodyLines(text).filter((l) => tokens.some((t) => hasToken(l, t)) && TIME.test(l)).map(tidy) : [];
+  const ids = newIds(tokens);
+  // список «N.1 — Світла немає» (новая нумерация) читаем отдельно: «3.1» в нём — не наша очередь, а новая группа 3
+  const all = bodyLines(text);
+  const listLines = all.filter((l) => NEW_LIST_LINE.test(l));
+  const rest = listLines.length ? all.filter((l) => !NEW_LIST_LINE.test(l)).join("\n") : text;
+  const restLow = rest.toLowerCase();
+  const myList = listLines.filter((l) => {
+    const m = NEW_LIST_LINE.exec(l);
+    return !!m && m[2] === "1" && ids.includes(m[1]);
+  });
+  const nums = newNumbers(restLow);
+  const mine = tokens.some((t) => hasToken(restLow, t)) || nums.some((n) => ids.includes(n)) || myList.length > 0;
+  // чужая очередь: в посте названы очереди (прежние или новые номера), а хозяина среди них нет (и «всех» тоже нет)
+  const scoped = tokens.length > 0 && (ANY_TOKEN.test(restLow) || nums.length > 0 || listLines.length > 0) && !mine;
+  const ownLine = (l: string): boolean => tokens.some((t) => hasToken(l, t)) || newNumbers(l.toLowerCase()).some((n) => ids.includes(n));
+  const lines = mine
+    ? [
+        ...bodyLines(rest).filter((l) => ownLine(l) && TIME.test(l)).map(tidy),
+        // строка нового списка: «15.1 — …» -> «3.1 (группа 15) — …», чтобы хозяин узнал свою очередь
+        ...myList.map((l) => {
+          const m = NEW_LIST_LINE.exec(l) as RegExpExecArray;
+          return tidy(l).replace(/^\d{1,2}\.\d/, `${groupName(`${m[1]}.1`)} (группа ${m[1]})`);
+        }),
+      ]
+    : [];
 
   if (EMERG_CANCEL.test(low)) return (!scoped || ALL_GROUPS.test(low)) && placeOk(low) ? { kind: "emergency_cancel", lines } : null;
   if (SCHEDULE_CANCEL.test(low)) return (mine || ALL_GROUPS.test(low)) && placeOk(low) ? { kind: "schedule_cancel", lines: [] } : null;
@@ -158,7 +191,7 @@ export function lightExcerpt(text: string, hit: LightHit, max = EXCERPT_MAX): st
   if (hit.kind === "change" || hit.kind === "queues_off") return clip(hit.lines.join("\n"), max);
   if (hit.kind === "emergency_cancel" || hit.kind === "schedule_cancel") {
     // шапка про отмену (до трёх строк без номеров очередей) и, если пост перечисляет графики, строка хозяина
-    const head = all.filter((l) => !ANY_TOKEN.test(l)).slice(0, 3);
+    const head = all.filter((l) => !ANY_TOKEN.test(l) && !NEW_LIST_LINE.test(l)).slice(0, 3);
     return clip([...head, ...hit.lines].join("\n"), max);
   }
   return clip(all.join("\n"), max);
@@ -179,7 +212,9 @@ const HEAD: Record<LightKind, string> = {
 /** Сообщение в «почту»: заголовок с временем поста, выдержка цитатой, ссылка без предпросмотра. */
 export function lightMessage(p: TgPost, hit: LightHit, group: string, now: number, tz: string): string {
   const op = OPERATOR.exec(p.text)?.[1].toUpperCase();
-  const grp = hit.kind === "change" || hit.kind === "queues_off" || hit.kind === "restore" ? ` (очередь ${group})` : "";
+  const subs = subgroupsOf(group);
+  const mine = subs.length ? `группы ${subs.join(" и ")}` : `очередь ${group}`;
+  const grp = hit.kind === "change" || hit.kind === "queues_off" || hit.kind === "restore" ? ` (${mine})` : "";
   return [`⚡ **Свет · ${whenText(p.at, now, tz)} · ${HEAD[hit.kind]}${grp}${op ? ` · ${op}` : ""}**`, quote(lightExcerpt(p.text, hit)), `<${p.link}>`].join("\n");
 }
 

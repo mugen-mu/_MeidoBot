@@ -371,7 +371,7 @@ describe("настройки", () => {
     expect((await click("mn:md:lt:m")).type).toBe(9);
     expect((await submit("m_light", { group: "3" })).data.content).toContain("свет: группа 3");
     expect((await w.settings()).lightGroup).toBe("3");
-    expect((await submit("m_light", { group: "3,1" })).data.content).toContain("группа 3.1");
+    expect((await submit("m_light", { group: "3,1" })).data.content).toContain("группа 3 (3.1 и 3.2)"); // подгруппа не сужает: проверяются обе
     expect((await submit("m_light", { group: "9" })).data.content).toContain("Нужна группа");
     expect((await w.settings()).lightGroup).toBe("3.1");
     expect((await submit("m_light", { group: "выкл" })).data.content).toContain("свет: выкл");
