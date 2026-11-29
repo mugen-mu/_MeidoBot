@@ -24,6 +24,7 @@ import { type AnimeCtx, handleAddModal, handleAnimeButton, handleEpModal } from 
 import { listAnime } from "../anime/store.ts";
 import { tasksAnswer } from "../tasksAsk.ts";
 import { animeListMessage } from "../anime/ui.ts";
+import { siteUrl } from "../siteAsk.ts";
 import { parseReadingWhen, readingModal } from "../reading/ui.ts";
 import { detectSecret } from "../secrets.ts";
 import { META_KEY as PASSPORT_KEY, SILENT_BOT_TEXT, parsePassport, statusText } from "../sources.ts";
@@ -126,7 +127,7 @@ export interface HandlerCtx {
   repo: Repo;
   api: DiscordApi;
   now: number;
-  env: { ownerId?: string; origin?: string };
+  env: { ownerId?: string; origin?: string; /** на сайте-трекере задан пароль: ссылка на него в «⋯ Ещё» */ siteOn?: boolean };
   /** фоновая работа после ответа (в Worker — ctx.waitUntil) */
   defer: (p: Promise<unknown>) => void;
   /** для запроса графика света; по умолчанию fetch */
@@ -913,7 +914,7 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
       return show({ ...moodBody(c, text), components: resultMessage("").components });
     }
     case "more":
-      return show(moreMessage(panel ? "pn" : "mn", (await c.repo.frozenCount(0)).total));
+      return show(moreMessage(panel ? "pn" : "mn", (await c.repo.frozenCount(0)).total, c.env.siteOn && c.env.origin ? siteUrl(c.env.origin) : null));
     case "cal": {
       // «Календарь» (этап 5): список годовых дат; если таблицы ещё нет (миграция 0009 не применена) — честное сообщение
       let text: string;

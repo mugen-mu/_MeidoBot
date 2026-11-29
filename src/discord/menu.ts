@@ -84,11 +84,12 @@ export function homeMessage(st: HomeStats): MessageBody {
 /**
  * «Ещё»: то, что нужно реже (настроение горничной, настройки). Свет — на главном экране (с 2026-11-09).
  * «🧊 Заморожено N» (этап 3) появляется, только когда есть что возвращать, — на виду экранов кнопок не прибавилось.
+ * «🌐 Список на сайте» (2026-11-29) — ссылка на сайт-трекер; есть, только когда на сайте задан пароль. Кнопка спрятана здесь, на виду — те же пять команд и три кнопки.
  */
-export function moreMessage(prefix: "mn" | "pn" = "mn", frozen = 0): MessageBody {
+export function moreMessage(prefix: "mn" | "pn" = "mn", frozen = 0, siteLink: string | null = null): MessageBody {
   return body("**Ещё**", [
     row(btn("🎭 Настроение", `${prefix}:mo`), btn("⚙ Настройки", `${prefix}:st`), btn("🩺 Состояние", `${prefix}:ss`), ...(frozen > 0 ? [btn(`🧊 Заморожено ${frozen}`, `${prefix}:ls:z:0`)] : [])),
-    row(btn("📆 Календарь", `${prefix}:cal`), btn("🏠 Меню", `${prefix}:home`)),
+    row(btn("📆 Календарь", `${prefix}:cal`), ...(siteLink ? [{ type: 2 as const, style: 5 as const, label: "🌐 Список на сайте", url: siteLink }] : []), btn("🏠 Меню", `${prefix}:home`)),
   ]);
 }
 

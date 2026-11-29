@@ -12,6 +12,7 @@
     "deploy": "node scripts/wrangler.ts deploy",
     "register": "node scripts/register-commands.ts",
     "dry-run": "node scripts/dry-run.ts",
+    "site-dev": "node scripts/site-dev.ts",
     "rain-check": "node scripts/rain-check.ts",
     "pick-check": "node scripts/pick-check.ts",
     "setup": "node scripts/setup.ts",

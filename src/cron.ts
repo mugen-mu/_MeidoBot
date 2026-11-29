@@ -41,6 +41,7 @@ import { handleReading, parseReading } from "./reading/handlers.ts";
 import { CANCEL_NO_TARGET, handleReply, isBareCancel, looksLikeMove } from "./reply.ts";
 import { YASNO_ATTEMPTS, fetchYasno, groupsFor, lightFullText, lightLines, publishedFor, tomorrowDigest, type LightData } from "./light.ts";
 import { isLightQuestion, lightAskMessage } from "./lightAsk.ts";
+import { isSiteQuestion, siteAskMessage, siteUrl } from "./siteAsk.ts";
 import { isWeatherQuestion, weatherAskMessage } from "./weatherAsk.ts";
 import { parseNumberCommand } from "./bulk.ts";
 import { parseTasksQuestion, tasksAnswer } from "./tasksAsk.ts";
@@ -100,6 +101,8 @@ export const MAX_SENDS = 35;
 export interface CronEnv {
   ownerId?: string;
   watchdogUrl?: string;
+  /** на сайте-трекере задан пароль (секрет SITE_PASSWORD): бот отвечает на «ссылка на список» */
+  siteOn?: boolean;
 }
 
 export interface CronDeps {
@@ -523,6 +526,17 @@ ${n.text}` } : n;
             } catch (e) {
               if (e instanceof BudgetExceeded) break;
               report.notes.push("свет: не удалось ответить на вопрос в канале");
+            }
+            continue;
+          }
+          // ссылка на сайт со списками: «ссылка на список аниме», «где мой список», «сайт» — ссылка вместо дела (2026-11-29); без модели, промах поправит кнопка «Это было дело»
+          if (isSiteQuestion(m.content) && !detectSecret(m.content).secret && room2(3)) {
+            report.intake++;
+            try {
+              await api.postMessage(ch, siteAskMessage(origin ? siteUrl(origin) : null, d.env.siteOn === true, m.content));
+            } catch (e) {
+              if (e instanceof BudgetExceeded) break;
+              report.notes.push("сайт: не удалось ответить на просьбу о ссылке");
             }
             continue;
           }

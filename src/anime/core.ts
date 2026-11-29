@@ -53,6 +53,21 @@ export function effective(a: Anime, now: number): { airedEp: number; airedAt: nu
   return { airedEp, airedAt, upcoming };
 }
 
+/**
+ * Что записать, когда хозяин отметил серию `n` (кнопка «Серия +1», окно «Указать номер», сайт): номер не выше числа серий;
+ * дошёл до конца законченного тайтла из «Смотрю» — «Просмотрено». Одно правило для бота и для сайта (`src/web/`).
+ */
+export function episodePatch(a: Pick<Anime, "episodes" | "src_status" | "status">, n: number): { watched: number; status?: AnimeStatus } {
+  const capped = a.episodes && n > a.episodes ? a.episodes : n;
+  const finished = a.episodes !== null && capped >= a.episodes && a.src_status === "FINISHED";
+  return finished && a.status === "watching" ? { watched: capped, status: "done" } : { watched: capped };
+}
+
+/** Что записать при смене статуса кнопкой: «Просмотрено» у тайтла с известным числом серий — все серии отмечены. Общее правило бота и сайта. */
+export function statusPatch(a: Pick<Anime, "episodes">, status: AnimeStatus): { status: AnimeStatus; watched?: number } {
+  return status === "done" && a.episodes ? { status, watched: a.episodes } : { status };
+}
+
 /** Тайтлы «Смотрю», по которым идут уведомления: с включённым колокольчиком, первые 5 по порядку добавления. */
 export function noticeSet(rows: Anime[]): Anime[] {
   return rows.filter((a) => a.status === "watching" && a.notify === 1).sort((x, y) => x.id - y.id).slice(0, NOTICE_LIMIT);

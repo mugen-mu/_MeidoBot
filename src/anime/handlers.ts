@@ -17,6 +17,7 @@ import {
   STATUS_LABEL,
   clip,
   effective,
+  episodePatch,
   findOwn,
   findOwnSeason,
   haru,
@@ -24,6 +25,7 @@ import {
   norm,
   noticeSet,
   progressText,
+  statusPatch,
 } from "./core.ts";
 import { parseGuess } from "./guess.ts";
 import { type AnimeDid, type Liked, type MarkPhrase, scoreLabel } from "./mark.ts";
@@ -67,8 +69,8 @@ const code = (s: AnimeStatus) => STATUS_CODE[s];
 /** Местный час: на отметку серии ночью (с полуночи до пяти) Хару чаще шутит «пора спать». */
 const hourOf = (c: AnimeCtx): number => wallOf(c.now, c.tz).h;
 
-/** Что нажал хозяин в аниме: обнуляем счётчик «без ответа» и снимаем паузу вопросов. */
-const touchOps = (): Op[] => [setMeta("anime_unanswered", "0"), deleteMeta("anime_ask_off"), deleteMeta("anime_ask_wait")];
+/** Что нажал хозяин в аниме: обнуляем счётчик «без ответа» и снимаем паузу вопросов (так же и отметка на сайте, `src/web/`). */
+export const touchOps = (): Op[] => [setMeta("anime_unanswered", "0"), deleteMeta("anime_ask_off"), deleteMeta("anime_ask_wait")];
 
 const nav = (a: Anime): MessageBody["components"] => [
   { type: 1, components: [{ type: 2, style: 1, label: "Открыть", custom_id: `an:it:${a.id}:${code(a.status)}:0` }, { type: 2, style: 2, label: "🎬 К списку", custom_id: `an:ls:${code(a.status)}:0` }] },
@@ -236,10 +238,7 @@ export async function handleEpModal(c: AnimeCtx, id: number, cd: string, page: n
 }
 
 async function setEpisode(c: AnimeCtx, a: Anime, n: number, cd: string, page: number): Promise<Reply> {
-  const capped = a.episodes && n > a.episodes ? a.episodes : n;
-  const finished = a.episodes !== null && capped >= a.episodes && a.src_status === "FINISHED";
-  const patch: Partial<Pick<Anime, "status" | "watched">> = { watched: capped };
-  if (finished && a.status === "watching") patch.status = "done";
+  const patch: Partial<Pick<Anime, "status" | "watched">> = episodePatch(a, n);
   await c.repo.exec([patchOp(a.id, patch, c.now), ...touchOps()]);
   const fresh = { ...a, ...patch } as Anime;
   const note = patch.status === "done" ? "Досмотрели! Понравилось? Нажмите отметку." : haru("ep", c.character, c.rand, hourOf(c)) ?? undefined;
@@ -292,9 +291,8 @@ export async function handleAnimeButton(c: AnimeCtx, parts: string[]): Promise<R
     case "st": {
       const a = await getAnime(c.repo, Number(parts[2]));
       if (!a) return goneReply;
-      const status = stOf(parts[3]);
-      const patch: Partial<Pick<Anime, "status" | "watched">> = { status };
-      if (status === "done" && a.episodes) patch.watched = a.episodes;
+      const patch: Partial<Pick<Anime, "status" | "watched">> = statusPatch(a, stOf(parts[3]));
+      const status = patch.status as AnimeStatus;
       await c.repo.exec([patchOp(a.id, patch, c.now), ...touchOps()]);
       const line = status === "dropped" ? haru("dropped", c.character, c.rand) : null;
       return update(animeCardMessage({ ...a, ...patch } as Anime, parts[4] ?? "w", pageOf(parts[5]), c.now, c.tz, c.character, { note: line ? voiceText(line) : undefined, rand: c.rand }));

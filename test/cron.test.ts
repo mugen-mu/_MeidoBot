@@ -395,7 +395,7 @@ describe("cron: приём обычного текста из канала «б�
     const reply = w.discord.live(CH_BOT)[0];
     expect(reply.body.content).toContain("Записано: **Купить хлеб** — завтра, 10:00");
     const rows = reply.body.components!;
-    const ids = rows.flatMap((x) => x.components.map((c) => c.custom_id));
+    const ids = rows.flatMap((x) => x.components.map((c) => c.custom_id ?? ""));
     expect(ids.some((i) => i.startsWith("edit:"))).toBe(true);
     expect(ids.some((i) => i.startsWith("rm:"))).toBe(true);
     expect(ids.some((i) => i.startsWith("ok:") || i.startsWith("lad:"))).toBe(false); // подтверждение упрощено (2026-11-08)

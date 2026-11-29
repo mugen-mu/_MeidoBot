@@ -9,6 +9,15 @@ export interface Button {
   disabled?: boolean;
 }
 
+/** Кнопка-ссылка (style 5): открывает адрес, действие боту не приходит; custom_id у неё нет. */
+export interface LinkButton {
+  type: 2;
+  style: 5;
+  label: string;
+  url: string;
+  custom_id?: undefined;
+}
+
 export interface SelectOption {
   label: string;
   value: string;
@@ -27,7 +36,7 @@ export interface StringSelect {
 
 export interface ActionRow {
   type: 1;
-  components: (Button | StringSelect)[];
+  components: (Button | LinkButton | StringSelect)[];
 }
 
 /** Карточка (embed): цветная полоска, текст и миниатюра. Горничная показывает в ней свою реплику (этап Х3). */
