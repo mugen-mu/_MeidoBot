@@ -175,6 +175,66 @@ export function snoozeKeepSeriesOps(occ: OccView, target: number, now: number): 
   return ops;
 }
 
+/**
+ * «Отложить» одним правилом для кнопок, окон и сайта: у дела без срока (черновик) срок назначается, у остальных — откладывается так, чтобы не оборвать повтор.
+ */
+export function postponeOps(occ: OccView, due: number, now: number): Op[] {
+  return occ.state === "draft" ? rescheduleOps(occ, due, now) : snoozeKeepSeriesOps(occ, due, now);
+}
+
+/** Что поменять в сроке и повторе дела (сайт, «Изменить»): новый срок этого срабатывания и повтор — поставить, заменить или снять (`recipe: null`). */
+export interface WhenChange {
+  due: number;
+  recipe: Recipe | null;
+  leadDays: number[];
+}
+
+/** «заранее» дела: ещё не сработавшие закрываем (они считались от прежнего срока), новые — от нового срока (только те, чьё время не прошло). */
+function replaceLeadsOps(itemId: number, due: number, leadDays: number[], tz: string, now: number): Op[] {
+  const ops: Op[] = [
+    op(
+      `UPDATE occurrences SET state = 'cancelled', closed_at = ?, closed_reason = 'edit', next_fire_at = NULL, lock_until = NULL, lock_token = NULL
+       WHERE item_id = ? AND kind = 'lead' AND state IN (${OPEN})`,
+      now, itemId,
+    ),
+  ];
+  for (const n of leadDays) {
+    const at = leadTime(due, n, tz);
+    if (at > now) ops.push(insertOccurrence(itemId, { kind: "lead", leadDays: n, dueAt: due, baseAt: at, state: "planned", nextFireAt: at, createdAt: now }));
+  }
+  return ops;
+}
+
+/**
+ * Поменять срок и повтор дела целиком (сайт). Срок — этому срабатыванию (лестница с нуля, как при обычной смене срока);
+ * повтор — правилу дела: у дела без повтора правило появляется, у повторяющегося заменяется, `recipe: null` — снимается (дело остаётся одним).
+ * Уже созданные срабатывания ряда не трогаем: пропущенное не стирается; следующие будут по новому правилу.
+ * Таймеры («каждые 20 минут») сюда не попадают: их срок и повтор не меняются, только название.
+ */
+export function changeWhenOps(occ: OccView, ch: WhenChange, tz: string, now: number): Op[] {
+  const ops = rescheduleOps(occ, ch.due, now);
+  const had = occ.rule_recipe !== null;
+  if (ch.recipe) {
+    const json = JSON.stringify(ch.recipe);
+    const leads = ch.leadDays.length ? JSON.stringify(ch.leadDays) : null;
+    ops.push(
+      had
+        ? op("UPDATE rules SET recipe = ?, tz = ?, lead_days = ?, until_at = ? WHERE item_id = ?", json, tz, leads, ch.recipe.until ?? null, occ.item_id)
+        : op("INSERT INTO rules (item_id, recipe, tz, lead_days, until_at) VALUES (?, ?, ?, ?, ?)", occ.item_id, json, tz, leads, ch.recipe.until ?? null),
+    );
+    ops.push(...replaceLeadsOps(occ.item_id, ch.due, ch.leadDays, tz, now));
+  } else if (had) {
+    ops.push(op("DELETE FROM rules WHERE item_id = ?", occ.item_id), ...replaceLeadsOps(occ.item_id, ch.due, [], tz, now));
+  }
+  ops.push(event(now, "edit_when", occ.id));
+  return ops;
+}
+
+/** Снять повтор, не трогая срок: правило удаляется (новых повторений не будет), это срабатывание и его «заранее» остаются. */
+export function dropRepeatOps(occ: OccView, now: number): Op[] {
+  return [op("DELETE FROM rules WHERE item_id = ?", occ.item_id), touchOps(occ.item_id, now), event(now, "repeat_dropped", occ.id)];
+}
+
 /** Задать (или поменять) срок: черновик становится запланированным, лестница начинается с нуля. */
 export function rescheduleOps(occ: OccView, due: number, now: number): Op[] {
   return [

@@ -121,6 +121,16 @@ describe("сайт: вход, запоминание устройства", () =
     expect(html).not.toContain(PW);
   });
 
+  it("ссылка от бота ведёт на нужную вкладку: вход возвращает на /site#вкладка; чужое значение — просто /site", async () => {
+    const withTab = (tab: string) => handleSite(req("/site/login", { method: "POST", form: { password: PW, tab } }), ctx(T0));
+    expect((await withTab("tasks")).headers.get("location")).toBe("/site#tasks");
+    expect((await withTab("anime")).headers.get("location")).toBe("/site#anime");
+    expect((await withTab("https://evil.example")).headers.get("location")).toBe("/site");
+    expect((await withTab("")).headers.get("location")).toBe("/site");
+    const html = await (await handleSite(req("/site"), ctx(T0))).text();
+    expect(html).toContain('name="tab"'); // форма пароля сама подставляет вкладку из адреса
+  });
+
   it("на http (локально) кука без Secure", async () => {
     const r = await handleSite(new Request("http://localhost:8787/site/login", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", origin: "http://localhost:8787" }, body: new URLSearchParams({ password: PW }).toString() }), ctx(T0));
     expect(r.status).toBe(303);

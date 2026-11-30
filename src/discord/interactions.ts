@@ -40,6 +40,7 @@ import {
   setPlainOps,
   setWeightOps,
   setTitleOps,
+  postponeOps,
   snoozeKeepSeriesOps,
   stopSeriesOps,
   touchOps,
@@ -843,7 +844,7 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
       if (!occ || !isOpen(occ)) return gonePage(f, p);
       const due = quickDue(arg[1] ?? "", c.now, c.s.tz, c.s.wordMorning, c.s.wordEvening);
       if (due === null) return eph("Не поняла вариант времени.");
-      await c.repo.exec(occ.state === "draft" ? rescheduleOps(occ, due, c.now) : snoozeKeepSeriesOps(occ, due, c.now));
+      await c.repo.exec(postponeOps(occ, due, c.now));
       {
       const until = formatWhen(due, c.now, c.s.tz);
       return show(resultMessage(voice(`Отложено: **${occ.title}** — до ${until}`, await react(c, "snoozed", occ), factTail(occ.title, `отложено до ${until}`)), f, p));

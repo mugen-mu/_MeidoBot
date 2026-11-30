@@ -562,6 +562,16 @@ export function parseWhen(text: string, opts: ParseOptions): { due: number; past
   return { due: p.due, past: p.past };
 }
 
+/**
+ * Срок и повтор без названия («завтра 10:30», «каждый день в 23:00», «заранее за 3 дня») — для «Изменить» на сайте.
+ * null — времени в тексте нет. Одноразовый срок и повтор различаются полем `recipe`.
+ */
+export function parseWhenRepeat(text: string, opts: ParseOptions): Pick<Parsed, "due" | "past" | "recipe" | "leadDays" | "timer" | "seriesEmpty"> | null {
+  const p = parseInput(text, opts);
+  if (p.due === null && !p.seriesEmpty) return null;
+  return { due: p.due, past: p.past, recipe: p.recipe, leadDays: p.leadDays, timer: p.timer, seriesEmpty: p.seriesEmpty };
+}
+
 /** `/every 20 минут плита` -> «каждые 20 минут плита». */
 export function normalizeEvery(text: string): string {
   const t = text.trim();

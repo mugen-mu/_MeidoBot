@@ -2,6 +2,7 @@
 // Запуск: npm run site-dev  (адрес http://localhost:8787/site; пароль — из переменной SITE_PASSWORD, иначе «dev»). Настоящие данные и секреты не нужны и не используются.
 import { createServer } from "node:http";
 import { Counter, Repo } from "../src/db/repo.ts";
+import { createFromText } from "../src/intake.ts";
 import { handleSite } from "../src/web/handler.ts";
 import { FakeD1 } from "../test/d1shim.ts";
 
@@ -59,6 +60,31 @@ for (const r of reading) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(...r, now - 40 * DAY, now - 2 * DAY);
+}
+
+// выдуманные дела: разные состояния (висит, сегодня, неделя, без срока, повтор, таймер, замороженное)
+{
+  const repo = new Repo(d1.asD1, new Counter(1000));
+  const { settings } = await repo.loadConfig();
+  const mk = async (text: string): Promise<number> => {
+    const r = await createFromText({ repo, settings, now }, text, "menu");
+    if (r.kind !== "created") throw new Error(`не создано: ${text}`);
+    return r.occId;
+  };
+  const hot = await mk("через 10 минут позвонить в банк");
+  const fired = await mk("через 20 минут оплатить интернет");
+  await mk("сегодня в 23:50 забрать посылку");
+  await mk("завтра в 10 купить хлеб");
+  await mk("через 3 дня встреча с врачом");
+  await mk("позвонить маме");
+  await mk("записаться на стрижку");
+  await mk("каждый день в 23:00 выпить таблетки");
+  await mk("каждые 30 минут разминка до 23:00");
+  await mk("через 2 недели продлить страховку");
+  const old = await mk("через 5 минут старое дело, про которое забыли");
+  d1.sqlite.prepare("UPDATE occurrences SET state = 'overdue', due_at = ?, next_fire_at = NULL WHERE id = ?").run(now - 26 * H, hot);
+  d1.sqlite.prepare("UPDATE occurrences SET state = 'fired', due_at = ?, next_fire_at = ? WHERE id = ?").run(now - 20 * 60_000, now + 10 * 60_000, fired);
+  d1.sqlite.prepare("UPDATE occurrences SET state = 'cancelled', closed_reason = 'frozen', closed_at = ?, due_at = ?, next_fire_at = NULL WHERE id = ?").run(now - 5 * DAY, now - 40 * DAY, old);
 }
 
 const server = createServer(async (req, res) => {

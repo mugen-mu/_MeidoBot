@@ -149,7 +149,7 @@ export function filterItems(items: OccView[], f: ListFilter, now: number, tz: st
   }
 }
 
-const STATE_SHORT: Record<string, string> = { draft: "без срока", planned: "", snoozed: "отложено до", fired: "ждёт «Готово»", overdue: "висит", cancelled: "заморожено" };
+export const STATE_SHORT: Record<string, string> = { draft: "без срока", planned: "", snoozed: "отложено до", fired: "ждёт «Готово»", overdue: "висит", cancelled: "заморожено" };
 
 function line(o: OccView, n: number, now: number, tz: string): string {
   const rep = o.rule_recipe ? " ↻" : "";

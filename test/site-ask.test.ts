@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { setMeta } from "../src/db/repo.ts";
 import { type Interaction, handleInteraction } from "../src/discord/interactions.ts";
 import { moreMessage } from "../src/discord/menu.ts";
-import { isSiteQuestion, siteAskMessage, siteUrl } from "../src/siteAsk.ts";
+import { isSiteQuestion, siteAskMessage, siteTabOf, siteUrl } from "../src/siteAsk.ts";
 import { parseTasksQuestion } from "../src/tasksAsk.ts";
 import { isLightQuestion } from "../src/lightAsk.ts";
 import { MINUTE } from "../src/time/tz.ts";
@@ -32,6 +32,13 @@ describe("просьба дать ссылку: какие фразы узнаё
     "покажи сайт со списком аниме",
     "пришли ссылку на список чтения",
     "где мой список ранобэ",
+    "ссылка на дела",
+    "ссылка на задачи",
+    "дай ссылку на сайт с делами",
+    "где мои дела",
+    "где мои задачи",
+    "где список дел",
+    "сайт с делами",
   ])("«%s» — просьба о ссылке", (t) => {
     expect(isSiteQuestion(t)).toBe(true);
   });
@@ -41,11 +48,12 @@ describe("просьба дать ссылку: какие фразы узнаё
     "список",
     "мой список",
     "какие у меня дела",
+    "мои дела",
+    "дела",
     "что у меня горит",
     "что я смотрю",
     "что я читаю",
     "что вышло нового",
-    "где список дел",
     "сделать сайт для мамы",
     "сайт завтра в 10:00 проверить",
     "оплатить сайт",
@@ -83,6 +91,22 @@ describe("siteAskMessage: ответ", () => {
     expect(m.content).not.toMatch(/парол[ьяю]\s*[:—-]/i); // самого пароля в ответе нет
   });
 
+  it("вкладка по просьбе: «ссылка на дела» ведёт на дела, «на список аниме» — на аниме; без уточнения — без вкладки", () => {
+    expect(siteTabOf("ссылка на дела")).toBe("tasks");
+    expect(siteTabOf("где мои задачи")).toBe("tasks");
+    expect(siteTabOf("ссылка на список аниме")).toBe("anime");
+    expect(siteTabOf("где список манги")).toBe("manga");
+    expect(siteTabOf("где мой список ранобэ")).toBe("ranobe");
+    expect(siteTabOf("где мой список")).toBeNull();
+    expect(siteTabOf("сайт")).toBeNull();
+    const t = siteAskMessage("https://x.workers.dev/site", true, "ссылка на дела");
+    expect(t.content).toContain("<https://x.workers.dev/site#tasks>");
+    expect((t.components![0].components[0] as any).url).toBe("https://x.workers.dev/site#tasks");
+    expect((t.components![0].components[0] as any).label).toBe("🌐 Дела на сайте");
+    expect((siteAskMessage("https://x.workers.dev/site", true, "ссылка на список аниме").components![0].components[0] as any).url).toBe("https://x.workers.dev/site#anime");
+    expect((siteAskMessage("https://x.workers.dev/site", true, "сайт").components![0].components[0] as any).url).toBe("https://x.workers.dev/site");
+  });
+
   it("пароль на сайте не задан — честно говорим; адреса ещё нет — тоже", () => {
     expect(siteAskMessage("https://x/site", false, "сайт").content).toContain("ещё не включён");
     expect(siteAskMessage(null, true, "сайт").content).toContain("пока не знаю");
@@ -114,8 +138,14 @@ describe("cron: ссылка вместо дела", () => {
   it("«ссылка на список аниме» — ссылка на /site, дело не заводится", async () => {
     await say("ссылка на список аниме");
     expect(replies()).toHaveLength(1);
-    expect(replies()[0].body.content).toContain("<https://meido.example.workers.dev/site>");
-    expect((replies()[0].body.components![0].components[0] as any).url).toBe("https://meido.example.workers.dev/site");
+    expect(replies()[0].body.content).toContain("<https://meido.example.workers.dev/site#anime>");
+    expect((replies()[0].body.components![0].components[0] as any).url).toBe("https://meido.example.workers.dev/site#anime");
+    expect(w.d1.q("SELECT 1 FROM items")).toHaveLength(0);
+  });
+
+  it("«ссылка на дела» — ссылка сразу на вкладку «Дела», дело не заводится", async () => {
+    await say("ссылка на дела");
+    expect(replies().at(-1)?.body.content).toContain("<https://meido.example.workers.dev/site#tasks>");
     expect(w.d1.q("SELECT 1 FROM items")).toHaveLength(0);
   });
 

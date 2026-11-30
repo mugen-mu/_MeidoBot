@@ -46,7 +46,7 @@ export default {
     // Сайт-трекер (аниме и чтение): без пароля отдаёт только форму входа.
     if (url.pathname === "/site" || url.pathname.startsWith("/site/")) {
       try {
-        return await handleSite(request, { repo: new Repo(env.DB, new Counter(1000)), now: Date.now(), password: env.SITE_PASSWORD });
+        return await handleSite(request, { repo: new Repo(env.DB, new Counter(1000)), now: Date.now(), password: env.SITE_PASSWORD, ownerId: env.OWNER_ID });
       } catch (e) {
         console.error("site error", String(e instanceof Error ? e.message : e).slice(0, 200));
         return new Response("error", { status: 500, headers: { "cache-control": "no-store" } });
