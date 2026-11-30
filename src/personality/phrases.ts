@@ -121,8 +121,8 @@ export const FALLBACK_SITUATION: Partial<Record<Situation, Situation>> = {
   source_week: "summary_weekly",
   seasonal: "greeting",
   year_with: "summary_weekly",
-  power_off: "reminder",
-  power_on: "done",
+  // power_off / power_on подмены нет намеренно (2026-11-30): голос без своих фраз про свет не берёт «пора» и «дело выполнено вовремя» —
+  // такая фраза перед «Света нет с …» сбивала с толку; effectiveMood (day.ts) тогда отдаёт реплику настроению, у которого фразы про свет есть.
   missed_minor: "missed_first",
   done_minor: "done",
   missed_major: "missed",

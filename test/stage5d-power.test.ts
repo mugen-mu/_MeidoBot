@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { setMeta, setSetting } from "../src/db/repo.ts";
 import { hasMasculineSelf } from "../src/personality/gender.ts";
 import { MOODS } from "../src/personality/moodEngine.ts";
+import { effectiveMood } from "../src/personality/day.ts";
+import { PERSONAS } from "../src/personality/persona.ts";
 import { PHRASES } from "../src/personality/phrases.ts";
-import { integrityProblems } from "../src/personality/poolCheck.ts";
+import { integrityProblems, lintPhrase } from "../src/personality/poolCheck.ts";
+import { poolFor } from "../src/personality/speech.ts";
 import { POWER_PHRASES } from "../src/personality/phrases.stage5.ts";
 import { QUIET_META_KEY } from "../src/personality/day.ts";
 import { announceOutage, handlePower } from "../src/power.ts";
@@ -29,6 +32,53 @@ describe("фразы про свет", () => {
         }
       }
     expect(PHRASES.tired.power_on?.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("образы дня (озорная, чопорная, бодрая) тоже говорят про свет своим голосом: ≥6 фраз, правила линтера, женский род, нет цифр", () => {
+    for (const v of PERSONAS)
+      for (const sit of ["power_off", "power_on"] as const) {
+        const list = POWER_PHRASES[v]?.[sit] ?? [];
+        expect(list.length, `${v}.${sit}`).toBeGreaterThanOrEqual(6);
+        for (const p of list) {
+          expect(hasMasculineSelf(p), p).toBe(false);
+          expect(p, p).not.toMatch(/\d/);
+          expect(
+            lintPhrase(p, v, sit).filter((i) => i.severity === "error"),
+            p,
+          ).toEqual([]);
+        }
+      }
+  });
+
+  it("каждая фраза про свет сама называет свет, лампы, темноту или электричество — по ней одной понятно, что случилось (скриншоты Ihor 2026-11-30: «пора» и «дело выполнено вовремя» перед «Света нет»)", () => {
+    const LIGHT = /свет|светл|[тТ][её]мн|тьм|ламп|электричеств|погас|включил|выключ|отключ|загорел|свеч|зарядк/iu;
+    const vague: string[] = [];
+    for (const [voice, sits] of Object.entries(PHRASES))
+      for (const sit of ["power_off", "power_on"] as const)
+        for (const p of sits[sit] ?? []) if (!LIGHT.test(p)) vague.push(`${voice}.${sit}: ${p}`);
+    expect(vague).toEqual([]);
+  });
+
+  it("у голоса нет подмены на «напоминание» и «дело выполнено»: фраз из этих пулов в пулах про свет не бывает, а без своего пула фразы нет совсем", () => {
+    for (const v of [...MOODS, ...PERSONAS])
+      for (const [sit, other] of [["power_off", "reminder"], ["power_on", "done"]] as const) {
+        const own = new Set(PHRASES[v]?.[other] ?? []);
+        for (const p of poolFor(v, sit)) expect(own.has(p), `${v}.${sit}: ${p}`).toBe(false);
+      }
+    // сквозная проверка: на любом дне года и при любом настроении выбранный голос (образ дня или настроение) говорит именно про свет
+    for (let d = 0; d < 120; d++) {
+      const dayKey = new Date(Date.UTC(2026, 10, 1 + d)).toISOString().slice(0, 10);
+      for (const mood of MOODS)
+        for (const [sit, other] of [["power_off", "reminder"], ["power_on", "done"]] as const) {
+          const v = effectiveMood({ mood, situation: sit, dayKey, dayTint: true, has: (m, s) => poolFor(m, s).length > 0 });
+          const pool = poolFor(v, sit);
+          expect(pool.length, `${dayKey} ${mood} ${sit} -> ${v}`).toBeGreaterThanOrEqual(5);
+          expect(pool.some((p) => (PHRASES[v]?.[other] ?? []).includes(p)), `${dayKey} ${mood} ${sit} -> ${v}`).toBe(false);
+        }
+    }
+    // голос, у которого пула про свет нет, молчит: перед фактами остаётся только «Света нет с …»
+    expect(poolFor("prim", "power_on", { prim: { done: ["Дело выполнено вовремя."], reminder: ["Как вам будет угодно, но я обязана заметить: пора."] } })).toEqual([]);
+    expect(poolFor("prim", "power_off", { prim: { done: ["Дело выполнено вовремя."], reminder: ["Как вам будет угодно, но я обязана заметить: пора."] } })).toEqual([]);
   });
 });
 
