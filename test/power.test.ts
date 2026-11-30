@@ -3,7 +3,8 @@ import { setMeta, setSetting } from "../src/db/repo.ts";
 import { COMMANDS } from "../src/discord/commands.ts";
 import { type Interaction, handleInteraction } from "../src/discord/interactions.ts";
 import { checkSchedule, parseYasno } from "../src/light.ts";
-import { BLINK_MS, applySignal, fmtOffTime, handlePower, readPower, safeEqual } from "../src/power.ts";
+import { BLINK_MS, POWER_OFF_COLOR, POWER_ON_COLOR, applySignal, fmtOffTime, handlePower, powerCard, readPower, safeEqual } from "../src/power.ts";
+import { MOOD_COLOR, PERSONA_COLOR } from "../src/personality/look.ts";
 import { MINUTE } from "../src/time/tz.ts";
 import { kyiv } from "./helpers.ts";
 import { CH_REMIND, OWNER, World } from "./world.ts";
@@ -80,6 +81,21 @@ describe("свет: приём сигнала от телефона", () => {
     await w.run(T0 + 10 * MINUTE);
     expect(remindPosts()).toHaveLength(1); // не повторяется
     expect(readPower(await meta()).announced).toBe(true);
+  });
+
+  it("«Света нет» и «Свет вернулся» идут с цветной карточкой: красной и зелёной, не похожей на полоски горничной (чтобы находить в канале взглядом)", async () => {
+    await signal("off", T0);
+    await w.run(T0 + 2 * MINUTE);
+    await signal("on", T0 + 23 * MINUTE);
+    const [off, on] = remindPosts().map((p) => p.body);
+    expect(off.embeds).toEqual([{ color: POWER_OFF_COLOR, title: "Свет отключили" }]);
+    expect(on.embeds).toEqual([{ color: POWER_ON_COLOR, title: "Свет вернули" }]);
+    expect(powerCard("off")).toEqual(off.embeds);
+    expect(POWER_OFF_COLOR).not.toBe(POWER_ON_COLOR);
+    // карточка не сливается с полосками горничной
+    const maid = [...Object.values(MOOD_COLOR), ...Object.values(PERSONA_COLOR)];
+    expect(maid).not.toContain(POWER_OFF_COLOR);
+    expect(maid).not.toContain(POWER_ON_COLOR);
   });
 
   it("повторный «пропал» подряд игнорируется и не сдвигает время начала", async () => {

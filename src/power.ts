@@ -3,7 +3,7 @@
 // Состояние — в таблице meta (ключи power_*). Ключ доступа случайный, показывается только хозяину командой /power.
 import { type Repo, event, setMeta } from "./db/repo.ts";
 import type { Op } from "./db/types.ts";
-import type { DiscordApi } from "./discord/types.ts";
+import type { DiscordApi, Embed } from "./discord/types.ts";
 import { type LightData, YASNO_ATTEMPTS, checkSchedule, fetchYasno } from "./light.ts";
 import type { AppSettings } from "./settings.ts";
 import { voiceText } from "./discord/ui.ts";
@@ -16,6 +16,17 @@ import { freshLineAt, handlePcReport, trackOutageMessage, watchPcSilence } from 
 
 /** Моргание короче этого времени в канал не пишется: сообщение «пропал» уходит, только если света нет дольше. */
 export const BLINK_MS = 60_000;
+
+/**
+ * Цвет полоски у объявлений про свет (просьба Ihor 2026-11-30: чтобы находить их в канале взглядом): красный — «свет отключили»,
+ * зелёный — «свет вернули». Подобраны так, чтобы не путаться с полосками горничной (`MOOD_COLOR` / `PERSONA_COLOR` в personality/look.ts):
+ * там тёмно-красный, оранжевый, мятный и жёлтый.
+ */
+export const POWER_OFF_COLOR = 0xff2d2d;
+export const POWER_ON_COLOR = 0x2ecc40;
+
+/** Карточка к объявлению: цветная полоска и короткий заголовок. Факты и упоминание остаются обычным текстом сообщения (так видно и в уведомлении на телефоне). */
+export const powerCard = (kind: PowerSignal): Embed[] => [kind === "off" ? { color: POWER_OFF_COLOR, title: "Свет отключили" } : { color: POWER_ON_COLOR, title: "Свет вернули" }];
 
 export type PowerSignal = "on" | "off";
 
@@ -200,6 +211,7 @@ export async function handlePower(request: Request, d: PowerDeps): Promise<Respo
       const line = await powerLine({ repo: d.repo, now: d.now, ownerId: owner, s, meta }, "power_on");
       await d.api.postMessage(s.chRemind, {
         content: withPhrase(onMessage({ ownerId: owner, now: d.now, offMs: r.offMs as number, tz: s.tz }), owner, line),
+        embeds: powerCard("on"),
         allowed_mentions: { users: [owner] },
       });
     } catch {
@@ -231,6 +243,7 @@ export async function announceOutage(d: PowerDeps & { meta: Map<string, string>;
   const pcLine = freshLineAt(d.meta, p.since, d.now, d.s.tz);
   const sent = await d.api.postMessage(d.s.chRemind, {
     content: pcLine ? `${base}\n${pcLine}` : base,
+    embeds: powerCard("off"),
     allowed_mentions: { users: [d.ownerId] },
   });
   // отметка «сообщили» ставится, только пока свет всё ещё считается пропавшим (гонка с запросом «появился»)

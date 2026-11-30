@@ -115,6 +115,9 @@ describe("строка «ПК на станции» в сообщении «Св
     expect(w.discord.edits[0]).toMatchObject({ channel: CH_REMIND, id });
     expect(w.discord.edits[0].body.content).toBe(`<@${OWNER}> Света нет с 17:42\nПК на станции: 58 %, хватит до ~20:25`);
     expect(w.discord.edits[0].body.allowed_mentions).toEqual({ parse: [] });
+    // правка меняет только текст: цветная карточка «Свет отключили» остаётся на месте (в правке поля embeds нет — Discord его не трогает)
+    expect(remind()[0].body.embeds).toHaveLength(1);
+    expect(w.discord.edits[0].body.embeds).toBeUndefined();
 
     await send(T0 + 5 * MINUTE, body(57)); // слишком рано
     await send(T0 + 12 * MINUTE, body(56)); // 9 минут после правки
