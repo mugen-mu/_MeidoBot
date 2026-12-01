@@ -3,8 +3,10 @@
 // Тексты на странице подставляются через textContent (не innerHTML): названия тайтлов из базы не могут стать кодом.
 
 const BASE_CSS = String.raw`
-:root{--bg:#f4f3f7;--card:#fff;--text:#201d27;--muted:#6d6879;--line:#e3e0ea;--accent:#5b5bd6;--accent-t:#fff;--ok:#2f9e63;--warn:#cf7a1f;--bad:#cf4a4a;--chip:#eceaf3}
-@media (prefers-color-scheme:dark){:root{--bg:#14121a;--card:#1e1b27;--text:#eceaf2;--muted:#a19cb0;--line:#332f3f;--accent:#8b8bf0;--accent-t:#14121a;--ok:#4fc58a;--warn:#e8a45a;--bad:#ea7878;--chip:#2a2636}}
+/* Стандартный стиль (решение Ihor 2026-12-01): палитры Akari Paper (светлая) и Ember (тёмная), выбор по теме устройства.
+   Имена здесь: card = panel, chip = sel, line = border, accent-t = accent-on, accent-x = accent-text, ok-x = ok-text, bad = danger. */
+:root{color-scheme:light dark;--bg:#F6F4EE;--card:#FFFFFF;--chip:#EBE7DC;--line:#DCD7CA;--text:#26231D;--muted:#6B655A;--accent:#C2410C;--accent-t:#FFFFFF;--accent-x:#A5370A;--ok:#15803D;--ok-t:#FFFFFF;--ok-x:#166534;--warn:#92580A;--bad:#B91C1C;--bad-t:#FFFFFF}
+@media (prefers-color-scheme:dark){:root{--bg:#1A1A1A;--card:#232323;--chip:#2E2E2E;--line:#353535;--text:#F4F4F5;--muted:#A1A1AA;--accent:#FF6B57;--accent-t:#1A1A1A;--accent-x:#FF6B57;--ok:#4ADE80;--ok-t:#1A1A1A;--ok-x:#4ADE80;--warn:#FFC857;--bad:#F87171;--bad-t:#1A1A1A}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -34,8 +36,8 @@ main{padding:10px 12px 28px}
 .title{font-weight:600;overflow-wrap:anywhere}
 .orig{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .st{flex:none;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--chip);color:var(--muted)}
-.st-watching,.st-reading{color:var(--accent)}
-.st-done{color:var(--ok)}
+.st-watching,.st-reading{color:var(--accent-x)}
+.st-done{color:var(--ok-x)}
 .st-dropped{color:var(--bad)}
 .st-waiting{color:var(--warn)}
 .line{margin-top:4px;color:var(--muted);font-size:14px}
@@ -52,30 +54,30 @@ button:disabled{opacity:.4;cursor:default}
 .lab:first-child{margin-top:0}
 .grid{display:flex;flex-wrap:wrap;gap:6px}
 .ep{width:44px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.ep.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.ep.on{background:var(--ok);border-color:var(--ok);color:var(--ok-t)}
 .ep.fresh{border-color:var(--accent);border-width:2px}
 .num{display:flex;gap:8px}
 .num input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .row{display:flex;flex-wrap:wrap;gap:6px}
 .opt{flex:1 1 auto;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .opt.on{background:var(--accent);border-color:var(--accent);color:var(--accent-t);font-weight:600}
-.src{display:inline-block;margin-top:10px;color:var(--accent);font-size:14px}
+.src{display:inline-block;margin-top:10px;color:var(--accent-x);font-size:14px}
 .empty{padding:28px 8px;text-align:center;color:var(--muted)}
 .showmore{display:block;width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:4px 0 12px}
 footer{padding:0 12px 28px;text-align:center}
 .link{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:14px;min-height:40px}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:12px;background:var(--text);color:var(--bg);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
-.addbtn{display:block;width:100%;min-height:48px;margin:0 0 10px;border:1px dashed var(--accent);border-radius:12px;background:none;color:var(--accent);font-weight:600}
+.addbtn{display:block;width:100%;min-height:48px;margin:0 0 10px;border:1px dashed var(--accent);border-radius:12px;background:none;color:var(--accent-x);font-weight:600}
 .form{background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:12px;margin-bottom:10px}
 .form input[type=text],.form select,.edit input[type=text]{width:100%;min-height:46px;margin-bottom:8px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-.plus.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.plus.ok{background:var(--ok);border-color:var(--ok);color:var(--ok-t)}
 .plus.alt{background:var(--chip);border-color:var(--line);color:var(--text);flex:1}
 .st-hot{color:var(--bad)}
 .st-snoozed{color:var(--warn)}
 .st-draft{color:var(--muted)}
 .opt.danger{border-color:var(--bad);color:var(--bad)}
-.opt.danger.on{background:var(--bad);color:#fff}
+.opt.danger.on{background:var(--bad);color:var(--bad-t)}
 .hint{margin:0 0 8px;color:var(--muted);font-size:13px}
 `;
 
