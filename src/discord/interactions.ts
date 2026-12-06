@@ -30,8 +30,11 @@ import { detectSecret } from "../secrets.ts";
 import { META_KEY as PASSPORT_KEY, SILENT_BOT_TEXT, parsePassport, statusText } from "../sources.ts";
 import { avariaOn } from "../avaria.ts";
 import {
+  type WhenChange,
   cancelItemOps,
+  changeRepeatOps,
   doneOps,
+  dropRepeatOps,
   newItemOps,
   notNeededOps,
   parseRecipe,
@@ -50,8 +53,9 @@ import { type AppSettings, DM_BACKUP_KEY, dmAllOn, rainModeOf, timeOpts } from "
 import { nextRainMode } from "../rain.ts";
 import { WEATHER_FAIL_REPLY, fetchWeather, outsideNow, thresholdsFromFields, serializeThresholds } from "../weather.ts";
 import { nextPickAt } from "../anime/pickGenres.ts";
+import type { Recipe } from "../recur.ts";
 import { describeLead, describeRecipe, formatWhen } from "../time/format.ts";
-import { normalizeEvery, parseInput, parseWhen } from "../time/parse.ts";
+import { NO_REPEAT, normalizeEvery, parseInput, parseWhen, parseWhenRepeat } from "../time/parse.ts";
 import { quickDue } from "../time/quick.ts";
 import { DAY, MINUTE, fmtHHMM, nextTimeOfDay, parseHHMM, wallOf } from "../time/tz.ts";
 import { type Annual, calendarListText } from "../calendar.ts";
@@ -573,7 +577,7 @@ async function onAutocomplete(c: C): Promise<Reply> {
 // ---------- кнопки и меню ----------
 
 /** Заново собрать сообщение «Записано …» по данным из базы. */
-function confirmFor(c: C, occ: OccView): MessageBody {
+function confirmFor(c: C, occ: OccView, note?: string): MessageBody {
   const recipe = parseRecipe(occ);
   const leads = occ.rule_leads ? (JSON.parse(occ.rule_leads) as number[]) : [];
   const spec = parseSpec(occ.item_ladder) ?? c.s.defaultLadder;
@@ -586,6 +590,7 @@ function confirmFor(c: C, occ: OccView): MessageBody {
     recur: recipe ? describeRecipe(recipe, c.s.tz) : null,
     lead: leads.length ? describeLead(leads) : null,
     ladderText: occ.item_ladder ? (timer ? undefined : describeSpec(spec)) : undefined,
+    note,
   });
 }
 
@@ -596,6 +601,14 @@ function todayTarget(now: number, tz: string, evening = 19 * 60): number {
 }
 
 const asOcc = async (c: C, id: string): Promise<OccView | null> => c.repo.getOcc(Number(id));
+
+/** Что показать в окне «Изменить»: у обычного дела — «Когда», у повторяющегося (не таймера) — «Повтор» (правило словами, как в списке). */
+function editFields(c: C, occ: OccView): { whenText: string | null; repeatText: string | null } {
+  const recipe = parseRecipe(occ);
+  if (occ.kind === "main" && occ.item_kind !== "timer" && recipe) return { whenText: null, repeatText: describeRecipe(recipe, c.s.tz) };
+  const w = occ.due_at !== null && occ.kind === "main" && occ.item_kind !== "timer" && !occ.rule_recipe ? wallOf(occ.due_at, c.s.tz) : null;
+  return { whenText: w ? `${String(w.mo).padStart(2, "0")}.${String(w.d).padStart(2, "0")} ${fmtHHMM(w.h * 60 + w.mi)}` : null, repeatText: null };
+}
 /** Адрес Worker для спрайтов: из запроса или из записанного прежде. */
 const spriteOrigin = (c: C): string | null => c.env.origin ?? c.meta.get("public_origin") ?? null;
 
@@ -649,9 +662,7 @@ async function onComponent(c: C): Promise<Reply> {
     case "edit": {
       const occ = await asOcc(c, a);
       if (!occ || !isOpen(occ)) return gone();
-      const w = occ.due_at !== null && occ.kind === "main" && occ.item_kind !== "timer" && !occ.rule_recipe ? wallOf(occ.due_at, c.s.tz) : null;
-      const whenText = w ? `${String(w.mo).padStart(2, "0")}.${String(w.d).padStart(2, "0")} ${fmtHHMM(w.h * 60 + w.mi)}` : null;
-      return { type: 9, data: editModal({ occId: occ.id, title: occ.title, whenText, ladderKey: "", plain: occ.plain === 1, weight: occ.item_weight }).data };
+      return { type: 9, data: editModal({ occId: occ.id, title: occ.title, ...editFields(c, occ), ladderKey: "", plain: occ.plain === 1, weight: occ.item_weight }).data };
     }
     case "stop": {
       const item = await c.repo.getItem(Number(a));
@@ -867,9 +878,7 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
     case "ed": {
       const occ = await asOcc(c, arg[0]);
       if (!occ || !isOpen(occ)) return gonePage(filterOf(arg[1]), pageOf(arg[2]));
-      const w = occ.due_at !== null && occ.kind === "main" && occ.item_kind !== "timer" && !occ.rule_recipe ? wallOf(occ.due_at, c.s.tz) : null;
-      const whenText = w ? `${String(w.mo).padStart(2, "0")}.${String(w.d).padStart(2, "0")} ${fmtHHMM(w.h * 60 + w.mi)}` : null;
-      const m = editModal({ occId: occ.id, title: occ.title, whenText, ladderKey: "", plain: occ.plain === 1, weight: occ.item_weight });
+      const m = editModal({ occId: occ.id, title: occ.title, ...editFields(c, occ), ladderKey: "", plain: occ.plain === 1, weight: occ.item_weight });
       return { type: 9, data: { ...m.data, custom_id: `m_edit:${occ.id}:mn` } };
     }
     case "sp": {
@@ -1283,6 +1292,9 @@ async function editSubmit(c: C, id: string, v: Map<string, string | string[]>): 
     ops.push(...rescheduleOps(occ, w.due, c.now));
     due = w.due;
   }
+  const repeat = repeatFromModal(c, occ, v);
+  if (typeof repeat === "string") return eph(repeat);
+  if (repeat) ops.push(...("drop" in repeat ? dropRepeatOps(occ, c.now) : changeRepeatOps(occ, repeat.change, c.s.tz, c.now)));
   const ladder = str(v.get("ladder"));
   let spec = parseSpec(occ.item_ladder);
   if (ladder === "soft" || ladder === "standard" || ladder === "strong") spec = { preset: ladder };
@@ -1298,7 +1310,40 @@ async function editSubmit(c: C, id: string, v: Map<string, string | string[]>): 
   if (mark !== null) ops.push(setWeightOps(occ.item_id, mark));
   if (ops.length) ops.push(touchOps(occ.item_id, c.now)); // хозяин тронул дело: не «давнее» и не заморозится ещё 30 дней
   if (ops.length) await c.repo.exec(ops);
-  return update(confirmFor(c, { ...occ, title, due_at: due, item_ladder: spec ? JSON.stringify(spec) : occ.item_ladder }));
+  const after = { ...occ, title, due_at: repeat && "change" in repeat && (occ.state === "planned" || occ.state === "draft") ? repeat.change.due : due, item_ladder: spec ? JSON.stringify(spec) : occ.item_ladder };
+  // сообщение «Записано …» собираем по новому правилу: из базы оно ещё не перечитано
+  if (repeat && "change" in repeat) after.rule_recipe = JSON.stringify(repeat.change.recipe);
+  else if (repeat) after.rule_recipe = null;
+  const note = !repeat
+    ? undefined
+    : "drop" in repeat
+      ? "Повтор выключен: это напоминание закроется как обычно, новых повторений не будет."
+      : after.due_at === repeat.change.due
+        ? undefined
+        : `Следующее повторение: ${formatWhen(repeat.change.due, c.now, c.s.tz)}`;
+  return update(confirmFor(c, after, note));
+}
+
+/**
+ * Поле «Повтор» окна «Изменить» (есть только у повторяющегося дела): `undefined` — не менялось (нет поля или текст как был),
+ * `{ drop }` — выключить, `{ change }` — новое правило, строка — понятный отказ (дело не меняется).
+ */
+function repeatFromModal(c: C, occ: OccView, v: Map<string, string | string[]>): string | { drop: true } | { change: WhenChange & { recipe: Recipe } } | undefined {
+  const recipe = parseRecipe(occ);
+  if (!v.has("repeat") || !recipe || occ.kind !== "main" || occ.item_kind === "timer") return undefined;
+  const text = str(v.get("repeat"));
+  if (text === describeRecipe(recipe, c.s.tz)) return undefined; // как в окне: правило не трогали
+  if (text === "" || NO_REPEAT.test(text)) return { drop: true };
+  const bad = "Не поняла повтор. Пример: «каждый день в 9», «по пн и ср в 10:30», «раз в 2 недели», «каждый месяц 15-го» или «не повторять».";
+  const p = parseWhenRepeat(normalizeEvery(text), { now: c.now, ...timeOpts(c.s) });
+  if (!p) return bad;
+  if (p.seriesEmpty) return EMPTY_SERIES_REPLY;
+  if (p.timer) return "Повтор «каждые N минут или часов» здесь не поменять: создайте новое дело (/every) или удалите это.";
+  if (!p.recipe) return bad; // одно время без «каждый» — не повтор (перенести это срабатывание можно кнопкой «Отложить»)
+  if (p.past || p.due === null) return "Это время уже прошло.";
+  // «заранее» из нового текста, а если его нет — прежние: правка правила не стирает их молча
+  const oldLeads = occ.rule_leads ? (JSON.parse(occ.rule_leads) as number[]) : [];
+  return { change: { due: p.due, recipe: p.recipe, leadDays: p.leadDays.length ? p.leadDays : oldLeads } };
 }
 
 async function splitSubmit(c: C, id: string, v: Map<string, string | string[]>): Promise<Reply> {

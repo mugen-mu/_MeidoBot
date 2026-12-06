@@ -23,7 +23,7 @@ import {
 } from "../service.ts";
 import { type AppSettings, timeOpts } from "../settings.ts";
 import { describeRecipe, formatWhen } from "../time/format.ts";
-import { normalizeEvery, parseWhen, parseWhenRepeat } from "../time/parse.ts";
+import { NO_REPEAT, normalizeEvery, parseWhen, parseWhenRepeat } from "../time/parse.ts";
 import { QUICK_OPTIONS, quickDue } from "../time/quick.ts";
 import { MINUTE, startOfDay } from "../time/tz.ts";
 
@@ -34,7 +34,7 @@ const isBurning = (o: OccView): boolean => o.state === "overdue" || o.state === 
 
 /** Самое длинное название дела (как в окне «Добавить» бота). */
 export const TITLE_MAX = 200;
-export const NO_REPEAT = /^(?:без\s+повтора|не\s+повторять|убрать\s+повтор|снять\s+повтор)$/iu;
+export { NO_REPEAT };
 
 export interface TaskView {
   /** номер срабатывания: по нему идут действия */

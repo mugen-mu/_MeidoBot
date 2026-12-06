@@ -489,9 +489,11 @@ export function whenModal(customId: string, title: string) {
   ]);
 }
 
-export function editModal(a: { occId: number; title: string; whenText: string | null; ladderKey: string; plain?: boolean; /** метка веса: 0 — решает Хару, 1 — мелочь, 2 — главное */ weight?: number }) {
+export function editModal(a: { occId: number; title: string; whenText: string | null; /** у повторяющегося дела: правило повтора словами (поле «Повтор»); null — поля нет */ repeatText?: string | null; ladderKey: string; plain?: boolean; /** метка веса: 0 — решает Хару, 1 — мелочь, 2 — главное */ weight?: number }) {
   const comps: unknown[] = [textLabel("Название", "title", { value: a.title, max: 200 })];
   if (a.whenText !== null) comps.push(textLabel("Когда", "when", { value: a.whenText, placeholder: "завтра 10:30", required: false, max: 100 }));
+  // «Когда» и «Повтор» не бывают вместе (у повторяющегося дела срок задаёт правило), поэтому полей по-прежнему не больше пяти
+  if (a.repeatText) comps.push(textLabel("Повтор (пусто — не повторять)", "repeat", { value: a.repeatText, placeholder: "каждый день в 9", required: false, max: 100 }));
   comps.push(
     selectLabel("Настойчивость", "ladder", [
       { value: "keep", label: "Не менять" },

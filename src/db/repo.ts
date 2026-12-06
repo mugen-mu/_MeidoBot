@@ -315,12 +315,16 @@ export function insertOccurrence(itemId: number | null, o: NewOccurrence): Op {
   );
 }
 
-/** Следующее срабатывание ряда, если такого (дело, срок) ещё нет. */
+/**
+ * Следующее срабатывание ряда, если такого (дело, срок) ещё нет.
+ * Запись, закрытая правкой повтора (`cancelled` / `edit`), не мешает: после смены правила время может совпасть с закрытым прежним.
+ */
 export function insertOccurrenceOnce(itemId: number, o: NewOccurrence): Op {
   return op(
     `INSERT INTO occurrences (item_id, kind, lead_days, due_at, base_at, state, next_fire_at, created_at)
      SELECT ?, ?, ?, ?, ?, ?, ?, ?
-     WHERE NOT EXISTS (SELECT 1 FROM occurrences WHERE item_id = ? AND kind = ? AND due_at = ? AND COALESCE(lead_days, 0) = ?)`,
+     WHERE NOT EXISTS (SELECT 1 FROM occurrences WHERE item_id = ? AND kind = ? AND due_at = ? AND COALESCE(lead_days, 0) = ?
+       AND NOT (state = 'cancelled' AND closed_reason = 'edit'))`,
     itemId, o.kind, o.leadDays ?? null, o.dueAt, o.baseAt, o.state, o.nextFireAt, o.createdAt,
     itemId, o.kind, o.dueAt, o.leadDays ?? 0,
   );

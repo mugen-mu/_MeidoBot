@@ -55,6 +55,8 @@ const NUMW =
 const UNIT = "минут\\p{L}*|мин|час\\p{L}*|дн\\p{L}*|день|сутки|недел\\p{L}*|месяц\\p{L}*|год\\p{L}*|лет|м|ч|д";
 const WD =
   "понедельник\\p{L}*|вторник\\p{L}*|сред[аыуе]\\p{L}*|четверг\\p{L}*|пятниц\\p{L}*|суббот\\p{L}*|воскресень\\p{L}*";
+// сокращения дней недели — только в «по пн и ср», «каждый пн» (в остальных фразах «ср», «вс» слишком двусмысленны)
+const WDA = `${WD}|пн|вт|ср|чт|пт|сб|вс`;
 const ORD = "перв\\p{L}*|втор\\p{L}*|трет\\p{L}*|четв[её]рт\\p{L}*|последн\\p{L}*";
 
 const WORDNUM: Record<string, number> = {
@@ -82,6 +84,12 @@ function unitOf(w: string): "minutes" | "hours" | "days" | "weeks" | "months" | 
 
 function weekdayOf(w: string): number {
   const l = w.toLowerCase();
+  if (l === "пн") return 1;
+  if (l === "вт") return 2;
+  if (l === "ср") return 3;
+  if (l === "чт") return 4;
+  if (l === "пт") return 5;
+  if (l === "сб") return 6;
   if (l.startsWith("понед")) return 1;
   if (l.startsWith("вторн")) return 2;
   if (l.startsWith("сред")) return 3;
@@ -365,13 +373,13 @@ function extractRecurrence(w: Work): Draft | null {
   if (w.take(rx(`${B}(?:по\\s+выходн\\p{L}*|в\\s+выходные)${E}`))) {
     return { freq: "weeks", interval: 1, weekdays: [6, 7] };
   }
-  m = w.take(rx(`${B}по\\s+(${WD})(?:\\s*(?:,|и)\\s*(${WD}))*(?:\\s*(?:,|и)\\s*(${WD}))*${E}`));
+  m = w.take(rx(`${B}по\\s+(${WDA})(?:\\s*(?:,|и)\\s*(${WDA}))*(?:\\s*(?:,|и)\\s*(${WDA}))*${E}`));
   if (m) {
-    const days = [...m[0].matchAll(rx(WD, "giu"))].map((x) => weekdayOf(x[0]));
+    const days = [...m[0].matchAll(rx(`${B}(?:${WDA})`, "giu"))].map((x) => weekdayOf(x[0]));
     return { freq: "weeks", interval: 1, weekdays: [...new Set(days)].sort((a, b) => a - b) };
   }
   // «каждую вторую пятницу» = через неделю в пятницу; «каждый понедельник»
-  m = w.take(rx(`${B}кажд\\p{L}*\\s+(?:(втор\\p{L}*|трет\\p{L}*|четв[её]рт\\p{L}*)\\s+)?(${WD})${E}`));
+  m = w.take(rx(`${B}кажд\\p{L}*\\s+(?:(втор\\p{L}*|трет\\p{L}*|четв[её]рт\\p{L}*)\\s+)?(${WDA})${E}`));
   if (m) {
     const step = m[1] ? ordOf(m[1]) : 1;
     return { freq: "weeks", interval: step, weekdays: [weekdayOf(m[2])] };
@@ -571,6 +579,9 @@ export function parseWhenRepeat(text: string, opts: ParseOptions): Pick<Parsed, 
   if (p.due === null && !p.seriesEmpty) return null;
   return { due: p.due, past: p.past, recipe: p.recipe, leadDays: p.leadDays, timer: p.timer, seriesEmpty: p.seriesEmpty };
 }
+
+/** «Не повторять» словами: в окне «Изменить» (бот и сайт) это снимает повтор. */
+export const NO_REPEAT = /^(?:без\s+повтора|не\s+повторять|убрать\s+повтор|снять\s+повтор)$/iu;
 
 /** `/every 20 минут плита` -> «каждые 20 минут плита». */
 export function normalizeEvery(text: string): string {

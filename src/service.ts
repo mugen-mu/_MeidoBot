@@ -213,6 +213,7 @@ function replaceLeadsOps(itemId: number, due: number, leadDays: number[], tz: st
  */
 export function changeWhenOps(occ: OccView, ch: WhenChange, tz: string, now: number): Op[] {
   const ops = rescheduleOps(occ, ch.due, now);
+  if (occ.rule_recipe !== null) ops.push(...dropFutureOps(occ, now, true)); // следующее повторение, созданное по прежнему правилу, не должно дублировать новое
   const had = occ.rule_recipe !== null;
   if (ch.recipe) {
     const json = JSON.stringify(ch.recipe);
@@ -230,9 +231,54 @@ export function changeWhenOps(occ: OccView, ch: WhenChange, tz: string, now: num
   return ops;
 }
 
-/** Снять повтор, не трогая срок: правило удаляется (новых повторений не будет), это срабатывание и его «заранее» остаются. */
+/**
+ * Закрыть ещё не сработавшие повторения ряда (кроме самого `occ`) вместе с их «заранее»: они созданы по прежнему правилу.
+ * Сработавшие, отложенные и пропущенные записи не трогаем: каждое повторение — отдельная запись, пропущенное не стирается.
+ * `withOwnLeads` — закрыть и «заранее» самого `occ`, если он ещё не сработал (его срок будет переставлен).
+ */
+export function dropFutureOps(occ: OccView, now: number, withOwnLeads: boolean): Op[] {
+  const planned = `SELECT due_at FROM occurrences WHERE item_id = ? AND kind = 'main' AND state = 'planned'${withOwnLeads ? "" : " AND id != ?"}`;
+  return [
+    op(
+      `UPDATE occurrences SET state = 'cancelled', closed_at = ?, closed_reason = 'edit', next_fire_at = NULL, lock_until = NULL, lock_token = NULL
+       WHERE item_id = ? AND kind = 'lead' AND state IN (${OPEN}) AND due_at IN (${planned})`,
+      now, occ.item_id, occ.item_id, ...(withOwnLeads ? [] : [occ.id]),
+    ),
+    op(
+      `UPDATE occurrences SET state = 'cancelled', closed_at = ?, closed_reason = 'edit', next_fire_at = NULL, lock_until = NULL, lock_token = NULL
+       WHERE item_id = ? AND kind = 'main' AND state = 'planned' AND id != ?`,
+      now, occ.item_id, occ.id,
+    ),
+  ];
+}
+
+/**
+ * Снять повтор, не трогая срок: правило удаляется, это срабатывание и его «заранее» остаются (закрываются обычным образом),
+ * а следующее повторение, если оно уже создано и не сработало, закрывается: серия дальше не идёт.
+ */
 export function dropRepeatOps(occ: OccView, now: number): Op[] {
-  return [op("DELETE FROM rules WHERE item_id = ?", occ.item_id), touchOps(occ.item_id, now), event(now, "repeat_dropped", occ.id)];
+  return [op("DELETE FROM rules WHERE item_id = ?", occ.item_id), ...dropFutureOps(occ, now, false), touchOps(occ.item_id, now), event(now, "repeat_dropped", occ.id)];
+}
+
+/**
+ * Поменять только правило повтора («Изменить» в боте): `ch.due` — ближайшее срабатывание по новому правилу, посчитанное от «сейчас».
+ * Само это срабатывание (`occ`) не теряется и не дублируется:
+ *  - оно ещё не началось (запланировано или без срока) — переезжает на `ch.due`;
+ *  - оно уже сработало, отложено или висит — остаётся как есть и закрывается обычным образом, а ряд продолжается новой записью на `ch.due`.
+ * Ещё не сработавшие повторения по прежнему правилу закрываются (причина «edit»), чтобы не было двух рядов; созданные и пропущенные не трогаем.
+ * Таймеры («каждые 20 минут») сюда не попадают.
+ */
+export function changeRepeatOps(occ: OccView, ch: WhenChange & { recipe: Recipe }, tz: string, now: number): Op[] {
+  const json = JSON.stringify(ch.recipe);
+  const leads = ch.leadDays.length ? JSON.stringify(ch.leadDays) : null;
+  const ops: Op[] = [
+    op("UPDATE rules SET recipe = ?, tz = ?, lead_days = ?, until_at = ? WHERE item_id = ?", json, tz, leads, ch.recipe.until ?? null, occ.item_id),
+    ...dropFutureOps(occ, now, true),
+  ];
+  if (occ.state === "planned" || occ.state === "draft") ops.push(...rescheduleOps(occ, ch.due, now));
+  else ops.push(insertOccurrenceOnce(occ.item_id, { kind: "main", dueAt: ch.due, baseAt: ch.due, state: "planned", nextFireAt: ch.due, createdAt: now }));
+  ops.push(...leadOps(occ.item_id, ch.due, ch.leadDays, tz, now), event(now, "edit_repeat", occ.id));
+  return ops;
 }
 
 /** Задать (или поменять) срок: черновик становится запланированным, лестница начинается с нуля. */
