@@ -18,6 +18,10 @@
     "setup": "node scripts/setup.ts",
     "status": "node scripts/status.ts",
     "export": "node scripts/export.ts",
+    "backup": "node scripts/backup.ts",
+    "backup:now": "node scripts/backup.ts --force",
+    "backup:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/backup-task.ps1",
+    "backup:uninstall": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/backup-task.ps1 -Uninstall",
     "wrangler": "node scripts/wrangler.ts"
   },
   "dependencies": {

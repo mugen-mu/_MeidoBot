@@ -1,6 +1,8 @@
 // «Всё ли работает»: читает боевую базу и печатает сводку по-русски. Только чтение. Запуск: npm run status
+import { join } from "node:path";
+import { backupStatusLine, listBackups } from "./lib/backup.ts";
 import { parseExecuteJson, summarizeStatus } from "./lib/helpers.ts";
-import { realRunner } from "./lib/runner.ts";
+import { realRunner, root } from "./lib/runner.ts";
 
 const now = Date.now();
 const since = now - 24 * 3600_000;
@@ -28,3 +30,4 @@ for (const line of summarizeStatus(
 )) {
   console.log(line);
 }
+console.log(backupStatusLine(listBackups(join(root, "backups")), now));
