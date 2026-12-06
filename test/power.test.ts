@@ -367,14 +367,14 @@ describe("свет: чтение состояния для Teiden (/power/<кл�
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toContain("application/json");
     expect(r.headers.get("cache-control")).toBe("no-store");
-    expect(await r.json()).toEqual({ state: null, since: 0, now: T0 });
+    expect(await r.json()).toEqual({ state: null, since: 0, now: T0, seen: null });
   });
 
   it("после «пропал» и «появился» отдаёт off/on и время начала состояния", async () => {
     await signal("off", T0);
-    expect(await (await read(READ, T0 + 5 * MINUTE)).json()).toEqual({ state: "off", since: T0, now: T0 + 5 * MINUTE });
+    expect(await (await read(READ, T0 + 5 * MINUTE)).json()).toEqual({ state: "off", since: T0, now: T0 + 5 * MINUTE, seen: T0 });
     await signal("on", T0 + 10 * MINUTE);
-    expect(await (await read(READ, T0 + 11 * MINUTE)).json()).toEqual({ state: "on", since: T0 + 10 * MINUTE, now: T0 + 11 * MINUTE });
+    expect(await (await read(READ, T0 + 11 * MINUTE)).json()).toEqual({ state: "on", since: T0 + 10 * MINUTE, now: T0 + 11 * MINUTE, seen: T0 + 10 * MINUTE });
   });
 
   it("чтение ничего не меняет: ни в базе, ни в Discord, ни в журнале событий", async () => {

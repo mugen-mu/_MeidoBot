@@ -20,8 +20,8 @@ export const PC_FINAL_WINDOW_MS = 30 * MINUTE;
 export const PC_BODY_MAX = 2048;
 
 export interface PcReport {
-  /** заряд станции, % (оценка ПК) */
-  percent: number;
+  /** заряд станции, % (оценка ПК); null — ПК процент не прислал (владелец может выключить его отправку: оценка расходится со станцией) */
+  percent: number | null;
   /** на сколько минут хватит; null — ПК не знает */
   etaMin: number | null;
   /** средняя мощность, Вт; null — не прислана */
@@ -48,18 +48,20 @@ export function parsePcBody(text: string, now: number): PcReport | null {
   if (typeof j !== "object" || j === null || Array.isArray(j)) return null;
   const o = j as Record<string, unknown>;
   if (o.v !== 1) return null;
-  if (typeof o.percent !== "number" || !Number.isFinite(o.percent) || o.percent < 0 || o.percent > 100) return null;
+  // процент необязателен: нет поля или null — «не прислан»; прислан, но не число 0–100 — тело неверное
+  const percent = num(o.percent, 0, 100);
+  if (percent === undefined) return null;
   const etaMin = num(o.etaMin, 0, 100_000);
   const watts = num(o.watts, 0, 100_000);
   if (etaMin === undefined || watts === undefined) return null;
   if (typeof o.profile !== "string" || !/^[a-z][a-z0-9_-]{0,15}$/.test(o.profile)) return null;
-  return { percent: o.percent, etaMin, watts, profile: o.profile, rx: now };
+  return { percent, etaMin, watts, profile: o.profile, rx: now };
 }
 
 export function readPcReport(meta: Map<string, string>): PcReport | null {
   try {
     const r = JSON.parse(meta.get("pc_report") ?? "") as Partial<PcReport>;
-    if (typeof r.percent !== "number" || typeof r.rx !== "number" || typeof r.profile !== "string") return null;
+    if ((typeof r.percent !== "number" && r.percent !== null) || typeof r.rx !== "number" || typeof r.profile !== "string") return null;
     return { percent: r.percent, etaMin: r.etaMin ?? null, watts: r.watts ?? null, profile: r.profile, rx: r.rx };
   } catch {
     return null;
@@ -70,8 +72,10 @@ const hhmm = (ms: number, tz: string): string => {
   const w = wallOf(ms, tz);
   return fmtHHMM(w.h * 60 + w.mi);
 };
-const pct = (r: PcReport): number => Math.round(r.percent);
-const until = (r: PcReport, tz: string): string => (r.etaMin === null ? "" : `, хватит до ~${hhmm(r.rx + r.etaMin * MINUTE, tz)}`);
+const pct = (r: PcReport): number | null => (r.percent === null ? null : Math.round(r.percent));
+/** «хватит до ~17:40» без запятой и двоеточия; пусто, если ПК не знает */
+const untilCore = (r: PcReport, tz: string): string => (r.etaMin === null ? "" : `хватит до ~${hhmm(r.rx + r.etaMin * MINUTE, tz)}`);
+const until = (r: PcReport, tz: string): string => (r.etaMin === null ? "" : `, ${untilCore(r, tz)}`);
 
 /** ПК питается от станции в любом профиле, кроме «grid» (у Teiden это station, eco, survival: лестница сама переводит ПК ниже по мере разряда). */
 export const onStation = (profile: string): boolean => profile !== "grid";
@@ -79,12 +83,21 @@ export const onStation = (profile: string): boolean => profile !== "grid";
 const label = (r: PcReport): string => (r.profile === "station" ? "" : ` (${r.profile[0].toUpperCase()}${r.profile.slice(1)})`);
 
 /** «ПК на станции: 58 %, хватит до ~17:40» или «ПК на станции (Eco): 18 %, хватит до ~17:40» */
-export const pcLine = (r: PcReport, tz: string): string => `ПК на станции${label(r)}: ${pct(r)} %${until(r, tz)}`;
+export const pcLine = (r: PcReport, tz: string): string => {
+  const p = pct(r);
+  // без процента: «ПК на станции (Eco)» или «ПК на станции (Eco): хватит до ~17:40» — без цифр заряда
+  if (p === null) return `ПК на станции${label(r)}${r.etaMin === null ? "" : `: ${untilCore(r, tz)}`}`;
+  return `ПК на станции${label(r)}: ${p} %${until(r, tz)}`;
+};
 /** Вместо цифр, когда отчётов давно нет. */
 export const pcNoDataLine = (r: PcReport, tz: string): string => `ПК на станции: нет данных от ПК с ${hhmm(r.rx, tz)}`;
 /** Последняя правка сообщения, когда свет вернулся. */
-export const pcFinalLine = (r: PcReport): string => `ПК работал от станции, осталось около ${pct(r)} %`;
+export const pcFinalLine = (r: PcReport): string => {
+  const p = pct(r);
+  return p === null ? "ПК работал от станции" : `ПК работал от станции, осталось около ${p} %`;
+};
 
+/** Только для отчёта с процентом (без процента пороги не проверяются). */
 function alertText(owner: string, r: PcReport, tz: string, threshold: number): string {
   const head = threshold <= 10 ? "Станция почти разряжена" : "Станция разряжается";
   return `<@${owner}> ${head}: осталось около ${pct(r)} %${until(r, tz).replace(", хватит", ", ПК хватит")}`;
@@ -171,7 +184,8 @@ export async function handlePcReport(d: PcDeps, body: string): Promise<Response>
   if (!sameOutage) ops.push(setMeta("pc_outage", String(since)), setMeta("pc_alerts", ""));
   const sent = new Set(sameOutage ? (d.meta.get("pc_alerts") ?? "").split(",").filter(Boolean).map(Number) : []);
 
-  const crossed = PC_THRESHOLDS.filter((t) => r.percent <= t && !sent.has(t));
+  const pctNow = r.percent;
+  const crossed = pctNow === null ? [] : PC_THRESHOLDS.filter((t) => pctNow <= t && !sent.has(t));
   if (crossed.length) {
     if (owner && d.s.chRemind) {
       try {

@@ -78,7 +78,8 @@ describe("адрес записи: ключи, метод, тело", () => {
       body(50, { watts: -1 }),
       body(50, { profile: "Station!" }),
       body(50, { profile: 5 }),
-      JSON.stringify({ v: 1, profile: "station" }),
+      body(50, { percent: "" }),
+      body(50, { percent: true }),
     ])
       expect((await send(T0, bad)).status, bad).toBe(400);
     expect((await send(T0, body(50, { pad: "x".repeat(3000) }))).status).toBe(413);
