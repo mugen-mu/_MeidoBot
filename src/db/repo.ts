@@ -174,6 +174,11 @@ export class Repo {
     );
   }
 
+  /** Главное срабатывание дела в любом состоянии (самое свежее): Reply на сообщение уже закрытого дела отвечает «уже закрыто», а не заводит новое. */
+  lastMainOfItem(itemId: number): Promise<OccView | null> {
+    return this.first<OccView>(`${OCC_VIEW_SELECT} WHERE o.item_id = ? AND o.kind = 'main' ORDER BY o.id DESC LIMIT 1`, itemId);
+  }
+
   /** Открытые дела для /list, панели «Горит» и сводок (только главные срабатывания). */
   async openMain(limit = 50): Promise<OccView[]> {
     return this.all<OccView>(

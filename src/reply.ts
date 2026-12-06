@@ -259,6 +259,7 @@ export async function handleReply(
   };
   let occ: OccView | null = null;
   let viaTarget = false;
+  let closedByNumber = false;
   if (targeted) {
     if ("id" in targeted.target) {
       occ = await d.repo.openMainOfItem(targeted.target.id);
@@ -290,7 +291,14 @@ export async function handleReply(
       const ref = m.referenced_message;
       const nums = ref?.author?.bot ? [...(ref.content ?? "").matchAll(/#(\d+)/g)] : [];
       const itemId = nums.length ? Number(nums[nums.length - 1][1]) : null;
-      if (itemId !== null) occ = await d.repo.openMainOfItem(itemId);
+      if (itemId !== null) {
+        occ = await d.repo.openMainOfItem(itemId);
+        // дело уже закрыто: ответ-команда («готово», «отмени», время) получает «Это дело уже закрыто», а не становится новым делом «Готово»
+        if (!occ) {
+          occ = await d.repo.lastMainOfItem(itemId);
+          closedByNumber = occ !== null;
+        }
+      }
     }
     // ответ на СВОЁ сообщение, из которого бот сделал дело («Отмени» под «что рекомендуешь…»): дело ищем по тому же названию,
     // что получилось бы из этого текста, среди недавно созданных; больше одного не бывает — берём самое свежее
@@ -311,6 +319,8 @@ export async function handleReply(
   const action: ReplyAction = mv ? (mv.kind === "move" ? { kind: "snooze", due: mv.due } : mv) : parseReply(m.content, ctx);
   // ответ на своё сообщение обычным текстом («купить хлеб», а не «отмени» или время) — это новое дело, а не «не поняла»
   if (refIsOwn && action.kind === "unknown") return "ignored";
+  // закрытое дело нашли только по «#N» в старом тексте бота: обычный текст в ответе — новое дело, как раньше
+  if (closedByNumber && action.kind === "unknown") return "ignored";
   // настроение: любой ответ — активность; «готово» — выполнено (вовремя или с опозданием)
   let doneLine: string | null = null;
   if (d.mood && OPEN_STATES.includes(occ.state)) {
