@@ -328,6 +328,8 @@ type SummaryArgs = {
   full?: boolean;
   /** утром: добавить строку «Давнее висит: N» (пора по интервалу 1–3 дня, B8); сам хвост в сводках не перечисляется — его разбирает субботний разбор */
   tailNote?: boolean;
+  /** утром: строка прогноза погоды (src/weather.ts) — сразу под заголовком; нет данных — строки нет */
+  weather?: string;
 };
 
 /** Сводка: текст и признак «список обрезан» (тогда под сообщением нужна кнопка «Показать всё»). */
@@ -371,6 +373,7 @@ export function summaryParts(kind: "morning" | "evening" | "return", a: SummaryA
     lines.push(`… и ещё ${rest}`);
     truncated = true;
   }
+  if (a.weather && kind === "morning") lines.unshift(a.weather);
   if (a.extra?.length) lines.push(...a.extra);
   if (kind === "morning") lines.push(tired(ch, "morningSign", day) ?? "Бот на месте.");
   if (kind === "evening") {
@@ -558,6 +561,15 @@ export const gasModal = (s: AppSettings) =>
       required: false,
       max: 100,
     }),
+  ]);
+
+/** Пороги предупреждений о погоде (src/weather.ts): жара, мороз, порывы ветра, осадки за день; пустое поле — стартовое значение. */
+export const weatherModal = (s: AppSettings) =>
+  modal("m_wth", "Пороги погоды", [
+    textLabel("Жара: от скольких градусов (макс. за день)", "heat", { value: String(s.weatherTh.heat), max: 4 }),
+    textLabel("Мороз: до скольких градусов (мин. за день)", "frost", { value: String(s.weatherTh.frost), max: 5 }),
+    textLabel("Сильный ветер: порывы от (км/ч)", "wind", { value: String(s.weatherTh.wind), max: 4 }),
+    textLabel("Сильные осадки: от скольких мм за день", "rain", { value: String(s.weatherTh.rain), max: 4 }),
   ]);
 
 export const awayModal = () =>

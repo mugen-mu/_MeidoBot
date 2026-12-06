@@ -22,6 +22,9 @@ export const WEIGHT_NEED: Need = { missed_minor: 5, done_minor: 5, missed_major:
 /** Дождь: реплика рядом с сообщением («начался», «закончился», «скоро») и перед честным ответом про погоду. Яндере в этих ситуациях не говорит (как цундере). */
 export const RAIN_NEED: Need = { rain_start: 5, rain_end: 5, rain_early: 5, weather_ask: 4 };
 
+/** Погода: реплика перед ответом «какая погода» — дождь ждут (зонт нужен) или нет; яндере не говорит. */
+export const WEATHER_NEED: Need = { weather_wet: 3, weather_dry: 3 };
+
 /** Анкета вкусов: тяжёлый день (подбодрить цитатой героя) — у каждого голоса кроме яндере; «как в кино» в done и summary_morning — у шести голосов, говорящих связно. */
 export const TASTE_HEAVY_NEED: Need = { heavy_day: 6 };
 export const TASTE_MOVIE_NEED: Need = { heavy_day: 6, done: 8, summary_morning: 5 };
@@ -41,6 +44,10 @@ export const GROUP_SPEC: Record<string, GroupSpec> = {
   rain: {
     tired: RAIN_NEED, tsundere: RAIN_NEED, sulking: RAIN_NEED, proud: RAIN_NEED, sleepy: RAIN_NEED,
     playful: RAIN_NEED, prim: RAIN_NEED, bright: RAIN_NEED,
+  },
+  weather: {
+    tired: WEATHER_NEED, tsundere: WEATHER_NEED, sulking: WEATHER_NEED, proud: WEATHER_NEED, sleepy: WEATHER_NEED,
+    playful: WEATHER_NEED, prim: WEATHER_NEED, bright: WEATHER_NEED,
   },
   "polish.tired": { tired: POLISH_NEED, sleepy: POLISH_NEED, yandere: { missed_first: 5 } },
   "polish.tsundere": { tsundere: POLISH_NEED, sulking: POLISH_NEED },

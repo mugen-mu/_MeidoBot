@@ -81,6 +81,9 @@ export type Situation =
   | "rain_end"
   | "rain_early"
   | "weather_ask"
+  // погода (2026-12-06): реплика перед ответом — дождь ждут (зонт нужен) или нет
+  | "weather_wet"
+  | "weather_dry"
   // анкета вкусов (2026-11-18): тяжёлый день — подбодрить цитатой в духе героя
   | "heavy_day";
 
@@ -92,7 +95,7 @@ export const SITUATIONS: Situation[] = [
   "snooze_5", "good_streak", "achieve_tail", "achieve_week_clean", "achieve_week_ontime",
   "tail_clear", "tail_review", "source_down", "source_week", "seasonal", "year_with", "power_off", "power_on",
   "missed_minor", "done_minor", "missed_major", "done_major", "rain_start", "rain_end", "rain_early", "weather_ask",
-  "heavy_day",
+  "weather_wet", "weather_dry", "heavy_day",
 ];
 
 /** Если у настроения нет фраз для ситуации, берём ближайшую «родственную» из того же настроения. */
@@ -147,6 +150,7 @@ import { POLISH_PROUD } from "./phrases.polish.proud.ts";
 import { POLISH_TIRED } from "./phrases.polish.tired.ts";
 import { POLISH_TSUNDERE } from "./phrases.polish.tsundere.ts";
 import { RAIN_PHRASES } from "./phrases.rain.ts";
+import { WEATHER_PHRASES } from "./phrases.weather.ts";
 import { TASTE_PHRASES } from "./phrases.taste.ts";
 import { WEIGHT_PHRASES } from "./phrases.weight.ts";
 
@@ -216,6 +220,7 @@ export const ADDITION_GROUPS: Record<string, Phrases> = {
   "persona.bright": PERSONA_BRIGHT,
   weight: WEIGHT_PHRASES,
   rain: RAIN_PHRASES,
+  weather: WEATHER_PHRASES,
   "polish.tired": POLISH_TIRED,
   "polish.tsundere": POLISH_TSUNDERE,
   "polish.proud": POLISH_PROUD,

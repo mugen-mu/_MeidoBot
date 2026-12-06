@@ -104,14 +104,14 @@ beforeEach(async () => {
 });
 
 describe("cron: погода текстом в канале «бот»", () => {
-  it("«Какой прогноз на завтра?» → честный ответ «погоду не читаю», дело не создаётся, есть кнопка «Это было дело»", async () => {
+  it("«Какой прогноз на завтра?» при молчащем источнике → честное «не вышло», дело не создаётся, есть кнопка «Это было дело»", async () => {
     w.discord.say(CH_BOT, OWNER, "Какой прогноз на завтра?");
     const r = await w.run(NOW + MINUTE);
     expect(r.intake).toBe(1);
     expect(w.d1.q("SELECT 1 FROM items")).toHaveLength(0);
     const msg = w.discord.live(CH_BOT)[0];
     expect(msg.body.content).toBe(WEATHER_REPLY);
-    expect(String(msg.body.content)).toContain("не читаю");
+    expect(String(msg.body.content)).toContain("не вышло");
     const ids = (msg.body.components ?? []).flatMap((x) => x.components.map((c) => c.custom_id));
     expect(ids).toEqual(["ldo:Какой прогноз на завтра?"]);
   });

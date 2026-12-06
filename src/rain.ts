@@ -109,7 +109,7 @@ export function rainUrl(cfg: RainConfig = RAIN_CONFIG): string {
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** Время из ответа: unixtime (секунды) — как просим мы; строка ISO «2026-11-12T14:30» (формат по умолчанию у Open-Meteo) — со сдвигом пояса. */
-function timeMs(v: unknown, utcOffsetSec: number): number | null {
+export function timeMs(v: unknown, utcOffsetSec: number): number | null {
   const n = num(v);
   if (n !== null) return n * 1000;
   if (typeof v === "string") {

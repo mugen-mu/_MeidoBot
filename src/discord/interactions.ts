@@ -48,6 +48,7 @@ import {
 } from "../service.ts";
 import { type AppSettings, DM_BACKUP_KEY, dmAllOn, rainModeOf, timeOpts } from "../settings.ts";
 import { nextRainMode } from "../rain.ts";
+import { WEATHER_FAIL_REPLY, fetchWeather, outsideNow, thresholdsFromFields, serializeThresholds } from "../weather.ts";
 import { nextPickAt } from "../anime/pickGenres.ts";
 import { describeLead, describeRecipe, formatWhen } from "../time/format.ts";
 import { normalizeEvery, parseInput, parseWhen } from "../time/parse.ts";
@@ -108,6 +109,7 @@ import {
   subtext,
   summModal,
   summaryParts,
+  weatherModal,
   whenModal,
 } from "./ui.ts";
 
@@ -933,9 +935,21 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
       }
       return show(calendarMessage(text, panel ? "pn" : "mn"));
     }
+    case "wx": {
+      // «Что на улице» (⋯ Ещё): температура сейчас и дождь через 30–60 минут — только по кнопке, фоновых запросов ради этого нет. Запрос после ответа Discord, правка того же сообщения.
+      const pfx = panel ? "pn" : "mn";
+      c.defer(
+        (async () => {
+          const got = await fetchWeather(c.fetchFn ?? fetch, c.now);
+          const text = got.ok ? outsideNow(got.forecast, c.now) : "Сейчас получить не вышло: источник (Open-Meteo) не ответил. Попробуйте чуть позже.";
+          if (c.i.application_id) await c.api.editInteractionOriginal(c.i.application_id, c.i.token, infoMessage(text, `${pfx}:more`)).catch(() => undefined);
+        })(),
+      );
+      return panel ? { type: 5, data: { flags: 64 } } : { type: 6 };
+    }
     case "ss": {
       // «Состояние» (этап 4): паспорт источников; всё берём из меты, которая уже прочитана, — лишних подзапросов нет
-      const text = statusText(parsePassport(c.meta.get(PASSPORT_KEY)), { light: !!c.s.lightGroup, avaria: avariaOn(c.s), water: c.s.waterWords.length > 0, gas: c.s.gasWords.length > 0, rain: c.s.rainOn }, c.now, c.s.tz);
+      const text = statusText(parsePassport(c.meta.get(PASSPORT_KEY)), { light: !!c.s.lightGroup, avaria: avariaOn(c.s), water: c.s.waterWords.length > 0, gas: c.s.gasWords.length > 0, rain: c.s.rainOn, weather: c.s.weatherOn || c.s.weatherWarn }, c.now, c.s.tz);
       return show(statusMessage(text, panel ? "pn" : "mn"));
     }
     case "sq": {
@@ -1048,6 +1062,12 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
         case "rn":
           ops.push(setSetting("rain", nextRainMode(rainModeOf(c.s))));
           break;
+        case "wx":
+          ops.push(setSetting("weather", c.s.weatherOn ? "off" : "on"));
+          break;
+        case "wxw":
+          ops.push(setSetting("weather_warn", c.s.weatherWarn ? "off" : "on"));
+          break;
         case "pk": {
           const at = nextPickAt(c.s.animePick);
           ops.push(setSetting("anime_pick", at === null ? "off" : fmtHHMM(at)));
@@ -1086,6 +1106,8 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
           return tagged("m_ladn", ladderNumsModal());
         case "rd":
           return tagged("m_read", readingModal(c.s));
+        case "wth":
+          return tagged("m_wth", weatherModal(c.s));
         default:
           return eph("Это окно бот не знает.");
       }
@@ -1220,6 +1242,11 @@ async function onModal(c: C): Promise<Reply> {
       const when = parseReadingWhen(str(v.get("when")));
       if (when === null) return eph("Нужно, например, «суббота 11:00» или «выкл».");
       return settingsUpdate(c, [setSetting("reading", when)], sec);
+    }
+    case "m_wth": {
+      const r = thresholdsFromFields({ heat: str(v.get("heat")), frost: str(v.get("frost")), wind: str(v.get("wind")), rain: str(v.get("rain")) });
+      if (!r.ok) return eph(r.error);
+      return settingsUpdate(c, [setSetting("weather_th", serializeThresholds(r.th))], sec);
     }
     case "m_ladn": {
       const steps = parseCustomSteps(str(v.get("nums")));

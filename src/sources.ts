@@ -23,7 +23,7 @@ export const SOURCES: SourceInfo[] = [
   { id: "shikimori", name: "Аниме: расписание (Shikimori)", icon: "🎬" },
   { id: "anilibria", name: "Аниме: озвучка (AniLibria)", icon: "🎧" },
   { id: "animetg", name: "Аниме: выходы серий (Telegram-каналы озвучек)", icon: "📣" },
-  { id: "weather", name: "Погода", icon: "⛅" },
+  { id: "weather", name: "Погода: прогноз (Open-Meteo)", icon: "⛅" },
   { id: "rain", name: "Дождь (Open-Meteo)", icon: "🌧" },
 ];
 
@@ -121,7 +121,6 @@ export type Enabled = Partial<Record<SourceId, boolean>>;
 /** Экран «Состояние»: по строке на источник, простыми словами. */
 export function statusText(p: Passport, enabled: Enabled, now: number, tz: string): string {
   const lines = SOURCES.map((s) => {
-    if (s.id === "weather") return `${s.icon} ${s.name} — пока не подключена.`;
     if (enabled[s.id] === false) return `${s.icon} ${s.name} — выключено в настройках.`;
     const r = p[s.id];
     if (!r || r.try === undefined) return `${s.icon} ${s.name} — ещё не читалось.`;

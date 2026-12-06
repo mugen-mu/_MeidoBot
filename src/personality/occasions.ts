@@ -44,7 +44,7 @@ export const INTEREST_CHANCE = 0.5;
 /** Ситуации без отсылок: серьёзные (важный пропуск, свет, источники, погода) и самая короткая мелочь. Там Хару держится фактов. */
 export const INTEREST_FREE: ReadonlySet<string> = new Set([
   "missed_major", "done_major", "missed_minor", "done_minor", "power_off", "power_on", "source_down", "source_week",
-  "rain_start", "rain_end", "rain_early", "weather_ask", "heavy_day",
+  "rain_start", "rain_end", "rain_early", "weather_ask", "weather_wet", "weather_dry", "heavy_day",
 ]);
 
 /**

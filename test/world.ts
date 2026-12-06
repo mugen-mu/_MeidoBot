@@ -49,6 +49,9 @@ export class World {
   /** Open-Meteo (дождь): ответ-объект; функция — по текущему времени запуска; null — не отвечает; Error — сбой сети */
   rain: unknown | ((now: number) => unknown) | Error | null = null;
   rainFetches = 0;
+  /** Open-Meteo (прогноз, src/weather.ts: запрос с `daily=`): ответ-объект; функция — по текущему времени; null — не отвечает; Error — сбой сети */
+  weather: unknown | ((now: number) => unknown) | Error | null = null;
+  weatherFetches = 0;
   /** строки журнала, которые cron передал через log */
   logs: string[] = [];
   /** привязка модели (env.AI) для запуска cron; по умолчанию нет */
@@ -66,6 +69,7 @@ export class World {
     if (opts.intake) ops.push(setSetting("ch_bot", CH_BOT), setSetting("intake", JSON.stringify([CH_BOT])));
     // с 2026-11-08 характер включён по умолчанию; старые тесты проверяют нейтральный тон — выключаем явно (settings перекрывает)
     ops.push(setSetting("mood_on", "0"), setSetting("character", "neutral"), setSetting("chores", "0")); // дела-сопровождение (этап 4) включают только свои тесты
+    ops.push(setSetting("weather", "off"), setSetting("weather_warn", "off")); // прогноз погоды (src/weather.ts) включают только его тесты: иначе старые тесты считали бы лишние запросы
     ops.push(setSetting("rain", "off")); // дождь (src/rain.ts) включают только его тесты: иначе старые тесты считали бы лишние запросы
     ops.push(setSetting("anime_pick", "off")); // субботняя подборка аниме (NOW по умолчанию — суббота 12:00, как раз её время): включают только её тесты
     for (const [k, v] of Object.entries(opts.settings ?? {})) ops.push(setSetting(k, v));
@@ -100,6 +104,12 @@ export class World {
         return this.water === null ? new Response("down", { status: 503 }) : Response.json(this.water);
       }
       const url = String(typeof input === "string" ? input : (input as { url?: string; href?: string })?.url ?? (input as { href?: string })?.href);
+      if (url.includes("open-meteo") && url.includes("daily=")) {
+        this.weatherFetches++;
+        const r = typeof this.weather === "function" ? (this.weather as (n: number) => unknown)(now) : this.weather;
+        if (r instanceof Error) throw r;
+        return r === null ? new Response("down", { status: 503 }) : Response.json(r);
+      }
       if (url.includes("open-meteo")) {
         this.rainFetches++;
         const r = typeof this.rain === "function" ? (this.rain as (n: number) => unknown)(now) : this.rain;

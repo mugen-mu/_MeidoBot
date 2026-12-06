@@ -5,6 +5,7 @@ import { CHARACTER_LABELS } from "../flavor.ts";
 import { PRESET_LABELS, describeSpec } from "../ladder.ts";
 import { type AppSettings, rainModeOf } from "../settings.ts";
 import { RAIN_CONFIG, rainModeWord } from "../rain.ts";
+import { describeThresholds } from "../weather.ts";
 import { describeRecipe, formatWhen } from "../time/format.ts";
 import { MINUTE, fmtHHMM, startOfDay } from "../time/tz.ts";
 import type { OccView } from "../db/types.ts";
@@ -89,7 +90,7 @@ export function homeMessage(st: HomeStats): MessageBody {
 export function moreMessage(prefix: "mn" | "pn" = "mn", frozen = 0, siteLink: string | null = null): MessageBody {
   return body("**Ещё**", [
     row(btn("🎭 Настроение", `${prefix}:mo`), btn("⚙ Настройки", `${prefix}:st`), btn("🩺 Состояние", `${prefix}:ss`), ...(frozen > 0 ? [btn(`🧊 Заморожено ${frozen}`, `${prefix}:ls:z:0`)] : [])),
-    row(btn("📆 Календарь", `${prefix}:cal`), ...(siteLink ? [{ type: 2 as const, style: 5 as const, label: "🌐 Список на сайте", url: siteLink }] : []), btn("🏠 Меню", `${prefix}:home`)),
+    row(btn("📆 Календарь", `${prefix}:cal`), btn("⛅ Что на улице", `${prefix}:wx`), ...(siteLink ? [{ type: 2 as const, style: 5 as const, label: "🌐 Список на сайте", url: siteLink }] : []), btn("🏠 Меню", `${prefix}:home`)),
   ]);
 }
 
@@ -424,6 +425,7 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
           `Звук для всего: ${onOff(s.soundAll)}. Выкл — упоминание (звук) только у настоящих напоминаний; вкл — и у сводок, подтверждений и реплик Хару.`,
           `Подсказки перевода: ${onOff(s.style.hints)}. Выкл — японские слова без перевода в скобках (они остаются в «Слова Хару»); вкл — первые два раза у нового слова.`,
           `Дождь в Днепре: ${rainModeWord(rainModeOf(s))}. Раз в ${RAIN_CONFIG.checkEveryMinutes} минут бот смотрит погодную модель Open-Meteo и пишет, когда начался дождь и когда закончился (не в тихие часы); это модель, а не радар, поэтому возможны опоздания. «Скоро» — ещё и предупреждает примерно за 15 минут.`,
+          `Погода (Днепр, Open-Meteo): в утренней сводке ${onOff(s.weatherOn)}; предупреждения ${onOff(s.weatherWarn)} — ${describeThresholds(s.weatherTh)}. Предупреждение приходит не чаще раза в сутки и не в тихие часы. Что на улице сейчас — «Меню» → «Ещё» → «Что на улице».`,
           `Подборка аниме по субботам: ${s.animePick === null ? "выкл" : `вкл, суббота ${fmtHHMM(s.animePick)}`}. Одно сообщение в неделю: что вышло и не посмотрено, что-то из «В планах», новинки сезона, похожее на любимое и сюрприз (не в тихие часы). Кнопка перебирает время: 12:00, 18:00, выкл.`,
           `Чтение (манга и ранобэ): ${describeReading(s)}. Раз в неделю бот пишет, что вышло и накопилось по тому, что вы читаете; не в тихие часы. Список — спросите «что я читаю».`,
         ].join("\n"),
@@ -439,6 +441,11 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
             btn("Слова Хару", "mn:gl"),
             btn(`Подсказки перевода: ${onOff(s.style.hints)}`, "mn:tg:hi:a", s.style.hints ? 3 : 2),
             btn("Сбросить настроение…", "mn:rs", 4),
+          ),
+          row(
+            btn(`Погода в сводке: ${onOff(s.weatherOn)}`, "mn:tg:wx:a", s.weatherOn ? 3 : 2),
+            btn(`Предупреждения: ${onOff(s.weatherWarn)}`, "mn:tg:wxw:a", s.weatherWarn ? 3 : 2),
+            btn("Пороги погоды…", "mn:md:wth:a"),
           ),
           row(
             btn(s.animePick === null ? "Подборка аниме: выкл" : `Подборка аниме: сб ${fmtHHMM(s.animePick)}`, "mn:tg:pk:a", s.animePick === null ? 2 : 3),

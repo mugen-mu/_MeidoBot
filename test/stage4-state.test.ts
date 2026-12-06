@@ -84,11 +84,11 @@ describe("пометка «данные от …»", () => {
 
 describe("экран «Состояние»", () => {
   const all = { light: true, water: true, gas: true };
-  it("перечисляет все девять источников с названиями; прогноз погоды пока не подключён, дождь — отдельная строка", () => {
+  it("перечисляет все девять источников с названиями; прогноз погоды и дождь — отдельные строки", () => {
     expect(SOURCES.map((s) => s.id)).toEqual(["light", "avaria", "water", "gas", "shikimori", "anilibria", "animetg", "weather", "rain"]);
     const t = statusText({}, all, NOW, TZ);
     for (const s of SOURCES) expect(t, s.id).toContain(s.name);
-    expect(t).toMatch(/Погода[^\n]*пока не подключена/);
+    expect(t).toMatch(/Погода[^\n]*(?:ещё не читалось|выключено в настройках)/);
   });
 
   it("выключенный источник назван выключенным, не читавшийся — «ещё не читалось»", () => {
@@ -368,7 +368,7 @@ describe("«Ещё» → «Состояние»", () => {
     const t = String(r.data.content);
     expect(t).toContain("Состояние");
     expect(t).toMatch(/Вода[^\n]*всё в порядке/);
-    expect(t).toMatch(/Погода[^\n]*пока не подключена/);
+    expect(t).toMatch(/Погода[^\n]*(?:ещё не читалось|выключено в настройках)/);
     expect(ids(r)).toEqual(expect.arrayContaining(["mn:sq", "mn:more"]));
   });
 

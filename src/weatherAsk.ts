@@ -1,11 +1,11 @@
-// Вопрос про погоду обычным текстом в канале «бот» («какой прогноз на завтра?», «будет ли дождь»): ответ вместо дела.
-// Живая проверка 2026-11-10: бот записал «Какой прогноз» делом, владелец нажал «Отменить». Прогноз бот пока не читает
-// (источник выберем после сравнения достоверности, docs/DECISIONS.md «Погода (D)», не раньше 2026-11-23), поэтому отвечаем честно.
-// С 2026-11-12 есть отдельное уведомление «в Днепре начался дождь» (src/rain.ts): ответ о нём напоминает.
+// Вопрос про погоду обычным текстом в канале «бот» («какая погода», «будет ли дождь», «брать зонт?», «что надеть»): ответ вместо дела.
+// Живая проверка 2026-11-10: бот записал «Какой прогноз» делом, владелец нажал «Отменить». С 2026-12-06 вместо честного «пока не читаю» —
+// настоящий прогноз Open-Meteo (src/weather.ts) и совет про зонт и одежду голосом Хару; сбой источника — честное «не вышло» (WEATHER_FAIL_REPLY).
 // Правило до разбора напоминания, без языковой модели; промах поправит кнопка «Это было дело» (общая с вопросом про свет).
-import { ASK_COMMON, type AskSpec, matchAsk } from "./ask.ts";
+import { ASK_COMMON, type AskSpec, askWords, matchAsk } from "./ask.ts";
 import type { MessageBody } from "./discord/types.ts";
 import { LIGHT_ASK_BUTTON_PREFIX, LIGHT_ASK_MAX_CHARS } from "./lightAsk.ts";
+import { WEATHER_FAIL_REPLY } from "./weather.ts";
 
 const FILLER = new Set([
   ...ASK_COMMON,
@@ -21,18 +21,23 @@ const WEAK = /^(?:дожд(?:ь|я|ю|ем|е)|снег(?:а|у|ом|е)?|зон
 
 const SPEC: AskSpec = { key: KEY, weakKey: WEAK, filler: FILLER };
 
+/** «Что надеть», «как одеться», «во что мне одеться завтра»: ключевого слова про погоду нет, но смысл тот же. Только целиком, чтобы «надеть куртку» осталось делом. */
+const OUTFIT = /^(?:(?:а|ну)\s+)?(?:что\s+(?:мне\s+)?(?:надеть|надевать|одеть)|(?:как|во\s+что)\s+(?:мне\s+)?(?:одеваться|одеться|одеть))(?:\s+(?:сегодня|завтра|на\s+улицу|на\s+улице))?$/u;
+
 /** Похоже ли сообщение на вопрос про погоду. */
 export function isWeatherQuestion(text: string): boolean {
-  return matchAsk(text, SPEC);
+  if (matchAsk(text, SPEC)) return true;
+  const t = text.trim();
+  return t.length > 0 && t.length <= 40 && OUTFIT.test(askWords(t).join(" "));
 }
 
-/** Честный ответ, пока погода не подключена. Дело из такого запроса не заводится. */
-export const WEATHER_REPLY = "Прогноз погоды я пока не читаю: источник ещё не выбран, он будет в утренней сводке. Зато когда в Днепре начнётся дождь, напишу сама (выключается в /settings → «⋯ Ещё»). Дело из вашего вопроса не заводила — если это было дело, нажмите кнопку.";
+/** Честный ответ, когда прогноз получить не вышло. Дело из такого запроса не заводится. */
+export const WEATHER_REPLY = WEATHER_FAIL_REPLY;
 
-/** `line` — реплика Хару перед честным ответом (пакет «оживление»); нет её (тихий день, серьёзная тема, характер выключен) — прежний текст. */
-export function weatherAskMessage(original: string, line?: string | null): MessageBody {
+/** `line` — реплика Хару перед ответом (пакет «оживление»); нет её (тихий день, серьёзная тема, характер выключен) — только ответ. `answer` — прогноз; по умолчанию честное «не вышло». */
+export function weatherAskMessage(original: string, line?: string | null, answer: string = WEATHER_REPLY): MessageBody {
   return {
-    content: line ? `${line}\n${WEATHER_REPLY}` : WEATHER_REPLY,
+    content: line ? `${line}\n${answer}` : answer,
     components: [{ type: 1, components: [{ type: 2, style: 2, label: "Это было дело", custom_id: `${LIGHT_ASK_BUTTON_PREFIX}${original.trim().slice(0, LIGHT_ASK_MAX_CHARS)}` }] }],
     allowed_mentions: { parse: [] },
   };

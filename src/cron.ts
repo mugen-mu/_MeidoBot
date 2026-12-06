@@ -43,6 +43,10 @@ import { YASNO_ATTEMPTS, fetchYasno, groupsFor, lightFullText, lightLines, publi
 import { isLightQuestion, lightAskMessage } from "./lightAsk.ts";
 import { isSiteQuestion, siteAskMessage, siteUrl } from "./siteAsk.ts";
 import { isWeatherQuestion, weatherAskMessage } from "./weatherAsk.ts";
+import {
+  WEATHER_NEXT_KEY, WEATHER_CONFIG, WEATHER_WARN_DAY_KEY, type WeatherFetch,
+  adviceFor, askedDay, askedWeek, dayFor, fetchWeather, warnDue, warningText, warningsFor, weatherAnswer, weatherLine,
+} from "./weather.ts";
 import { parseNumberCommand } from "./bulk.ts";
 import { parseTasksQuestion, tasksAnswer } from "./tasksAsk.ts";
 import {
@@ -334,7 +338,7 @@ export async function runCron(d: CronDeps): Promise<CronReport> {
    * Строка Хару рядом с сообщением бота: только если характер включён и не «тихий день». Перед сообщением о сломанном источнике (A5) — из готовых фраз,
    * без модели. Для дождя (`facts` задан) — с попыткой живой реплики от модели (в рамках дневного лимита и запаса подзапросов), иначе готовая фраза.
    */
-  const haruLine = async (sit: "source_down" | "source_week" | "rain_start" | "rain_end" | "rain_early" | "weather_ask", facts?: string): Promise<string | null> => {
+  const haruLine = async (sit: "source_down" | "source_week" | "rain_start" | "rain_end" | "rain_early" | "weather_ask" | "weather_wet" | "weather_dry", facts?: string): Promise<string | null> => {
     if (!mood || mood.silent || !room2(3)) return null;
     try {
       await mood.load();
@@ -344,12 +348,28 @@ export async function runCron(d: CronDeps): Promise<CronReport> {
       throw e;
     }
   };
+  /**
+   * Прогноз погоды (src/weather.ts): один запрос Open-Meteo за запуск (результат помним — сводка, ответ на вопрос и предупреждение берут один и тот же),
+   * итог в паспорт источников. Сбой — `{ ok: false }`, в чат о нём не пишем (кроме честного ответа на прямой вопрос).
+   */
+  let wxCache: WeatherFetch | undefined;
+  const getWeather = async (): Promise<WeatherFetch> => {
+    if (wxCache) return wxCache;
+    repo.counter.spend(1);
+    wxCache = await fetchWeather(d.fetchFn ?? fetch, now);
+    note("weather", wxCache.ok);
+    if (!wxCache.ok) {
+      d.log?.(`[погода ${logStamp(now, WEATHER_CONFIG.timezone)} Киев] Open-Meteo не прочитался: ${wxCache.why}`);
+      report.notes.push(`погода: не прочиталась (${wxCache.why})`);
+    }
+    return wxCache;
+  };
   const voiced = async <T extends { text: string }>(n: T): Promise<T> => {
     const line = await haruLine("source_down");
     return line ? { ...n, text: `${line}
 ${n.text}` } : n;
   };
-  const enabledSources = { light: !!s.lightGroup, avaria: avariaOn(s), water: s.waterWords.length > 0, gas: s.gasWords.length > 0, rain: s.rainOn };
+  const enabledSources = { light: !!s.lightGroup, avaria: avariaOn(s), water: s.waterWords.length > 0, gas: s.gasWords.length > 0, rain: s.rainOn, weather: s.weatherOn || s.weatherWarn };
   /** Реакция-эмодзи по настроению на сообщение хозяина (этап Х3): редко, на серьёзные темы — никогда; сбой реакции не страшен. */
   const react = async (ch: string, messageId: string, always: boolean, text = ""): Promise<void> => {
     if (!mood?.loaded || mood.silent || !room2(1) || isSeriousTopic(text)) return;
@@ -540,12 +560,21 @@ ${n.text}` } : n;
             }
             continue;
           }
-          // погода текстом: «какой прогноз на завтра» — честный ответ «погоду пока не читаю», а не дело (живая проверка 2026-11-10); без модели
-          if (isWeatherQuestion(m.content) && !detectSecret(m.content).secret && room2(3)) {
+          // погода текстом: «какая погода», «какой прогноз на завтра», «брать зонт?», «что надеть» — ответ вместо дела (живая проверка 2026-11-10);
+          // с 2026-12-06 настоящий прогноз Open-Meteo и совет голосом Хару, без модели; источник молчит — честное «не вышло»; промах поправит кнопка «Это было дело»
+          if (isWeatherQuestion(m.content) && !detectSecret(m.content).secret && room2(5)) {
             report.intake++;
             try {
-              const line = await haruLine("weather_ask", "бот пока не читает прогноз погоды, только пишет, когда начался дождь");
-              await api.postMessage(ch, weatherAskMessage(m.content, line));
+              const got = await getWeather();
+              const which = askedDay(m.content);
+              const day = got.ok ? dayFor(got.forecast, localDate(which === "tomorrow" ? addDaysWall(now, 1, s.tz) : now, s.tz)) : null;
+              if (day) {
+                const line = await haruLine(adviceFor(day).umbrella ? "weather_wet" : "weather_dry");
+                await api.postMessage(ch, weatherAskMessage(m.content, line, weatherAnswer(day, which, askedWeek(m.content))));
+              } else {
+                const line = await haruLine("weather_ask");
+                await api.postMessage(ch, weatherAskMessage(m.content, line));
+              }
             } catch (e) {
               if (e instanceof BudgetExceeded) break;
               report.notes.push("погода: не удалось ответить на вопрос в канале");
@@ -962,7 +991,14 @@ ${n.text}` } : n;
           if (lines.length) extra = [...extra, ...lines];
           if (isBroken(passport.shikimori)) extra = [...extra, `🎬 Расписание аниме: Shikimori не отвечает, ${passport.shikimori?.ok !== undefined ? staleStamp(passport.shikimori.ok, now, s.tz) : "данных пока нет"}.`];
         }
-        const parts = summaryParts(kind, { items: list, now, tz: s.tz, ownerId: owner as string, extra, character: s.character, tailNote });
+        // погода: одна строка в утренней сводке; источник не ответил (или лимит подзапросов) — строки нет, без ошибки и без сообщений о сбое (в «Состоянии» он виден)
+        let weather: string | undefined;
+        if (kind === "morning" && s.weatherOn && room2(4)) {
+          const got = await getWeather();
+          const day = got.ok ? dayFor(got.forecast, today) : null;
+          if (day) weather = weatherLine(day);
+        }
+        const parts = summaryParts(kind, { items: list, now, tz: s.tz, ownerId: owner as string, extra, character: s.character, tailNote, weather });
         content = parts.text;
         if (parts.truncated) more = summaryMoreRow(kind);
       }
@@ -1343,6 +1379,26 @@ ${n.text}` } : n;
       if (stAfter && stAfter !== stBefore) ops2.push(setMeta(RAIN_STATE_KEY, stAfter));
       const obAfter = outbox.length ? JSON.stringify(outbox) : "";
       if (obAfter !== obBefore) ops2.push(obAfter ? setMeta(RAIN_OUTBOX_KEY, obAfter) : deleteMeta(RAIN_OUTBOX_KEY));
+    }
+
+    // 2б5г. предупреждение об экстремальной погоде (src/weather.ts, решение «Погода (D)»): жара, мороз, сильный ветер, гроза, ливень на сегодня по порогам из /settings.
+    // Не чаще раза в сутки (`weather_warn_day`), окно 07:00–18:00, не в тихие часы и не в отъезде; спокойный день — молчание. Источник молчит — повтор через полчаса, в чат ничего.
+    if (s.weatherWarn && owner && s.chRemind && !away && !inQuietHours(s, minuteOfDay)) {
+      const due = warnDue({ on: true, today, doneDay: meta.get(WEATHER_WARN_DAY_KEY), nextAt: Number(meta.get(WEATHER_NEXT_KEY) ?? 0) || 0, now, minuteOfDay });
+      if (due && room2(4)) {
+        const got = await getWeather();
+        const day = got.ok ? dayFor(got.forecast, today) : null;
+        if (!day) ops2.push(setMeta(WEATHER_NEXT_KEY, String(now + WEATHER_CONFIG.warnRetryMinutes * MINUTE)));
+        else {
+          const ws = warningsFor(day, s.weatherTh);
+          if (!ws.length) ops2.push(setMeta(WEATHER_WARN_DAY_KEY, today)); // проверили: спокойно, до завтра не спрашиваем
+          else {
+            const left = await flushOutbox([{ text: warningText(ws), mention: !dmAllOn(s, meta) }], "погода");
+            if (left.length) ops2.push(setMeta(WEATHER_NEXT_KEY, String(now + 5 * MINUTE))); // не ушло (сбой Discord): через 5 минут снова
+            else ops2.push(setMeta(WEATHER_WARN_DAY_KEY, today), event(now, "weather_warn", null, ws.map((w) => w.kind).join(",")));
+          }
+        }
+      }
     }
 
     // 2б6. аниме: ночное обновление расписания и утреннее «посмотрели?»
