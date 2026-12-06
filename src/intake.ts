@@ -41,6 +41,9 @@ export function messageTime(m: { timestamp?: string }, now: number): number {
   return Number.isFinite(t) ? Math.min(t, now) : now;
 }
 
+/** Сколько знаков названия дела храним и показываем в сообщениях (остальное — в пояснении дела). */
+export const TITLE_KEEP = 300;
+
 export async function createFromText(
   ctx: CreateCtx,
   text: string,
@@ -66,8 +69,15 @@ export async function createFromText(
   if (opts.requireRecurring && !parsed.recipe) return { kind: "not_recurring" };
   const wasPast = parsed.past;
   if (parsed.past) parsed.due = null; // прошедшее время не годится: спросим, когда
+  // Длинный вставленный текст (до 4000 знаков у Nitro): название не длиннее TITLE_KEEP, а целиком текст уходит в пояснение дела.
+  // Иначе напоминание длиннее 2000 знаков Discord не принимает — оно бы не приходило вовсе, а в журнале была бы одна «ошибка отправки».
+  let body = opts.body ?? null;
+  if (parsed.title.length > TITLE_KEEP) {
+    body = body ? `${body}\n${parsed.title}` : parsed.title;
+    parsed = { ...parsed, title: `${parsed.title.slice(0, TITLE_KEEP - 1).trimEnd()}…` };
+  }
 
-  const { ops, mainIndex } = newItemOps({ parsed, source, settings, now, body: opts.body ?? null });
+  const { ops, mainIndex } = newItemOps({ parsed, source, settings, now, body });
   const res = await repo.exec(ops);
   const itemId = Number(res[0].meta.last_row_id);
   const occId = Number(res[mainIndex].meta.last_row_id);

@@ -419,6 +419,8 @@ ${n.text}` } : n;
           if (!room2(replies ? 5 : 3)) break;
           lastId = m.id;
           if (m.author.bot || m.author.id !== owner) continue;
+          // одно сообщение, на котором что-то упало, не должно держать весь приём (указатель сдвинут выше, иначе оно повторялось бы каждую минуту и обрывало запуск)
+          try {
           if (replies) {
             if ((await handleReply({ repo, api, s, now, mood }, m, ch)) === "handled") report.intake++;
             continue;
@@ -766,6 +768,11 @@ ${n.text}` } : n;
             report.notes.push("не удалось ответить на сообщение в канале приёма");
           }
           if (r.kind === "created") await react(ch, m.id, false, m.content);
+          } catch (e) {
+            if (e instanceof BudgetExceeded) break;
+            report.notes.push("приём: сообщение не удалось обработать, пропущено");
+            ops2.push(event(now, "intake_failed", null, (e as Error)?.name ?? "error"));
+          }
         }
         if (lastId !== last) {
           lastSeen.set(ch, lastId);

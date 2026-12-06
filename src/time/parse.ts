@@ -70,6 +70,14 @@ function num(w: string | undefined): number {
   return WORDNUM[l] ?? Number(l);
 }
 
+/**
+ * Потолок «сколько единиц» в «через N …» и «каждые N …» (примерно сто лет): дальше срок нельзя посчитать (дата выходит за календарь),
+ * а такая фраза — почти наверняка опечатка. Фраза остаётся в названии, срока нет — бот спросит «когда напомнить?».
+ */
+const MAX_UNITS = { minutes: 52_560_000, hours: 876_000, days: 36_500, weeks: 5_200, months: 1_200, years: 100 } as const;
+/** «Заранее за N дней»: больше десяти лет не бывает. */
+const MAX_LEAD_DAYS = 3_650;
+
 function unitOf(w: string): "minutes" | "hours" | "days" | "weeks" | "months" | "years" | null {
   const l = w.toLowerCase();
   if (l === "м" || l.startsWith("мин")) return "minutes";
@@ -351,13 +359,14 @@ function extractRecurrence(w: Work): Draft | null {
   // число месяца: «каждый месяц 20-го», «20-го числа каждого месяца», «каждое 20-е число», «ежемесячно 15-го»
   const domRes = [
     rx(`${B}(\\d{1,2})-?(?:го|е|ое)?(?:\\s+числа)?\\s+кажд\\p{L}*\\s+месяц\\p{L}*${E}`),
-    rx(`${B}(?:кажд\\p{L}*\\s+месяц|ежемесячно)\\s*,?\\s*(?:(?:в|на)\\s+)?(\\d{1,2})(?:-?(?:го|е|ое))?(?:\\s+числа)?${E}`),
+    // «каждый месяц в 9:00» / «в 9 утра» — время, а не 9-е число: после «в» число месяца только с «-го», «-е» или «числа»; после числа не идёт «:30»
+    rx(`${B}(?:кажд\\p{L}*\\s+месяц|ежемесячно)\\s*,?\\s*(?:(?:на\\s+)?(\\d{1,2})(?:-?(?:го|е|ое))?(?:\\s+числа)?|в\\s+(\\d{1,2})(?:-?(?:го|е|ое)(?:\\s+числа)?|\\s+числа))(?![:.]\\d)${E}`),
     rx(`${B}кажд\\p{L}*\\s+(\\d{1,2})-?(?:е|ое|го)?\\s+числ\\p{L}*${E}`),
   ];
   for (const re of domRes) {
     m = w.take(re);
     if (m) {
-      const d = Number(m[1]);
+      const d = Number(m[1] ?? m[2]);
       if (d >= 1 && d <= 31) return { freq: "months", interval: 1, monthDay: d };
       return { freq: "months", interval: 1 };
     }
@@ -385,10 +394,16 @@ function extractRecurrence(w: Work): Draft | null {
     return { freq: "weeks", interval: step, weekdays: [weekdayOf(m[2])] };
   }
   // «каждые 20 минут», «каждый час», «каждые две недели», «раз в 2 недели», «каждый год»
-  m = w.take(rx(`${B}(?:кажд\\p{L}*|раз\\s+в)\\s+(?:(${NUMW})\\s*)?(${UNIT})${E}`));
-  if (m) {
-    const u = unitOf(m[2]);
-    if (u) return { freq: u, interval: Math.max(1, Math.round(num(m[1]))) };
+  const everyRe = rx(`${B}(?:кажд\\p{L}*|раз\\s+в)\\s+(?:(${NUMW})\\s*)?(${UNIT})${E}`);
+  const em = everyRe.exec(w.s);
+  if (em) {
+    const u = unitOf(em[2]);
+    const n = Math.max(1, Math.round(num(em[1])));
+    // слишком большой шаг («каждые 999999999999 минут») — не повтор: текст остаётся, срока нет
+    if (u && n <= MAX_UNITS[u]) {
+      w.take(everyRe);
+      return { freq: u, interval: n };
+    }
   }
   if (w.take(rx(`${B}ежедневно${E}`))) return { freq: "days", interval: 1 };
   if (w.take(rx(`${B}еженедельно${E}`))) return { freq: "weeks", interval: 1 };
@@ -402,16 +417,21 @@ function extractRecurrence(w: Work): Draft | null {
 function extractDuration(w: Work, now: number, tz: string): number | null {
   if (w.take(rx(`${B}через\\s+полчаса${E}`))) return now + 30 * MINUTE;
   if (w.take(rx(`${B}через\\s+полтора\\s+часа${E}`))) return now + 90 * MINUTE;
-  const m = w.take(
-    rx(`${B}через\\s+(?:(${NUMW})\\s*)?(${UNIT})(?:\\s+(?:и\\s+)?(${NUMW})\\s*(${UNIT}))?${E}`),
-  );
+  const durRe = rx(`${B}через\\s+(?:(${NUMW})\\s*)?(${UNIT})(?:\\s+(?:и\\s+)?(${NUMW})\\s*(${UNIT}))?${E}`);
+  const m = durRe.exec(w.s);
   if (!m) return null;
-  let t = now;
+  const steps: { unit: NonNullable<ReturnType<typeof unitOf>>; k: number }[] = [];
   for (const [n, u] of [[m[1], m[2]], [m[3], m[4]]] as const) {
     if (!u) continue;
     const unit = unitOf(u);
     if (!unit) continue;
     const k = num(n);
+    if (!(k <= MAX_UNITS[unit])) return null; // опечатка вроде «через 99999999999 дней»: фразу не трогаем, срока нет
+    steps.push({ unit, k });
+  }
+  w.take(durRe);
+  let t = now;
+  for (const { unit, k } of steps) {
     if (unit === "minutes") t += k * MINUTE;
     else if (unit === "hours") t += k * HOUR;
     else if (unit === "days") t = addDaysWall(t, Math.round(k), tz);
@@ -555,7 +575,7 @@ export function parseInput(text: string, opts: ParseOptions): Parsed {
     due,
     past,
     recipe,
-    leadDays: [...new Set(leadDays)].filter((n) => n > 0).sort((a, b) => b - a),
+    leadDays: [...new Set(leadDays)].filter((n) => n > 0 && n <= MAX_LEAD_DAYS).sort((a, b) => b - a),
     critical,
     ...(weight ? { weight } : {}),
     timer: recipe !== null && (recipe.freq === "minutes" || recipe.freq === "hours"),

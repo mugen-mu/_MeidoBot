@@ -21,9 +21,20 @@ export function luhn(digits: string): boolean {
 }
 
 function hasCard(text: string): boolean {
-  for (const m of text.matchAll(/(?<![\d])(?:\d[ -]?){13,19}(?![\d])/g)) {
-    const d = m[0].replace(/[ -]/g, "");
-    if (d.length >= 13 && d.length <= 19 && luhn(d)) return true;
+  // серия цифр, разделённых одним пробелом или дефисом; саму серию проверяем целиком и ещё с одним коротким числом спереди и/или сзади
+  // (CVV, сумма, срок: «4242 4242 4242 4242 123», «500 4242424242424242»): иначе жадный разбор принимал бы их за часть номера и пропускал карту
+  for (const m of text.matchAll(/(?<!\d)\d+(?:[ -]\d+)*(?!\d)/g)) {
+    const g = m[0].split(/[ -]/);
+    if (g.length > 40) continue;
+    const edgeOk = (x: string | undefined) => x !== undefined && x.length <= 6;
+    const spans: [number, number][] = [[0, g.length]];
+    if (g.length > 1 && edgeOk(g[0])) spans.push([1, g.length]);
+    if (g.length > 1 && edgeOk(g[g.length - 1])) spans.push([0, g.length - 1]);
+    if (g.length > 2 && edgeOk(g[0]) && edgeOk(g[g.length - 1])) spans.push([1, g.length - 1]);
+    for (const [from, to] of spans) {
+      const d = g.slice(from, to).join("");
+      if (d.length >= 13 && d.length <= 19 && luhn(d)) return true;
+    }
   }
   return false;
 }
@@ -39,7 +50,7 @@ function looksRandom(tok: string): boolean {
 
 /** Пароль/ключ/PIN сразу после слова-подсказки (само слово без значения — не секрет: «сменить пароль» допустимо). */
 const KEYWORD_VALUE = new RegExp(
-  `${B}(?:парол[ьяю]|password|passwd|pwd|pass|пин(?:-?код)?|pin|токен|token|секрет|secret|api[ _-]?key|ключ|cvv|cvc)\\s*(?:[:=—-]|\\sот\\s+\\S+\\s*[:=—-]?)\\s*(\\S{4,})`,
+  `${B}(?:парол[ьяю]|password|passwd|pwd|pass|пин(?:-?код)?|pin|токен|token|секрет|secret|api[ _-]?key|ключ|cvv|cvc)\\s*(?:[:=—–：-]|\\sот\\s+\\S+\\s*[:=—–：-]?)\\s*(\\S{4,})`,
   "iu",
 );
 

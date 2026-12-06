@@ -151,6 +151,13 @@ export function startSeries(
     if (draft.until !== undefined && first > draft.until) return null;
     return { recipe: { ...draft, anchor: first }, first };
   }
+  // «Каждый месяц» / «каждый год» без названного числа — это число дня заведения. Если оно 29–31 и первое срабатывание
+  // выпало на сжатый короткий месяц (31 января -> 28 февраля), без этого число «уезжало» бы на 28-е навсегда (дальше оно считается от начала ряда).
+  const day = wallOf(now, tz);
+  if (day.d > 28 && draft.monthDay === undefined && !draft.nth) {
+    if (draft.freq === "months") draft = { ...draft, monthDay: day.d };
+    else if (draft.freq === "years" && draft.month === undefined) draft = { ...draft, month: day.mo, monthDay: day.d };
+  }
   const probe = nextOccurrence({ ...draft, interval: 1, anchor: now }, now, tz);
   if (probe === null) return null;
   const recipe: Recipe = { ...draft, anchor: probe };

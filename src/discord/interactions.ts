@@ -1388,7 +1388,7 @@ async function summSubmit(c: C, v: Map<string, string | string[]>, sec?: Section
   if (weekly === "" || weekly === "выкл" || weekly === "off") ops.push(setSetting("weekly", "off"));
   else {
     const m = /^(\S+)\s+(\d{1,2}[:.]\d{2})$/.exec(weekly);
-    const dow = m ? WD_BY_NAME[m[1]] : undefined;
+    const dow = m && Object.hasOwn(WD_BY_NAME, m[1]) ? WD_BY_NAME[m[1]] : undefined; // hasOwn: «constructor» не должно стать днём недели
     const at = m ? parseHHMM(m[2]) : null;
     if (dow && at !== null) ops.push(setSetting("weekly", `${dow}@${fmtHHMM(at)}`));
     else errors.push("Итоги недели: например «воскресенье 19:00» или «выкл»");

@@ -22,6 +22,9 @@ export interface Env {
   AI?: AiBinding;
 }
 
+/** Предел тела запроса /interactions (байт, до проверки подписи). */
+export const INTERACTION_BODY_MAX = 256 * 1024;
+
 const FAIL_REPLY = {
   type: 4,
   data: { content: "Что-то пошло не так. Повторите действие ещё раз.", flags: 64 },
@@ -55,7 +58,10 @@ export default {
     // Снаружи ничего лишнего не показываем.
     if (request.method !== "POST" || url.pathname !== "/interactions") return new Response("ok", { status: url.pathname === "/" ? 200 : 404 });
 
+    // Тело ещё не проверено подписью: огромное не читаем и не подписываем (настоящие запросы Discord — десятки килобайт).
+    if (Number(request.headers.get("content-length") ?? 0) > INTERACTION_BODY_MAX) return new Response("payload too large", { status: 413 });
     const body = await request.text();
+    if (body.length > INTERACTION_BODY_MAX) return new Response("payload too large", { status: 413 });
     const ok = await verifySignature(
       env.DISCORD_PUBLIC_KEY ?? "",
       request.headers.get("x-signature-ed25519") ?? "",

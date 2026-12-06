@@ -133,7 +133,7 @@ const ROMAN: Record<string, number> = { ii: 2, iii: 3, iv: 4 };
 
 const seasonNumber = (t: string): number | null => {
   const m = /^(\d{1,2})(?:st|nd|rd|th)?$/.exec(t);
-  const n = m ? Number(m[1]) : ORD[t];
+  const n = m ? Number(m[1]) : Object.hasOwn(ORD, t) ? ORD[t] : undefined;
   return n !== undefined && n >= 1 && n <= 20 ? n : null;
 };
 
@@ -158,7 +158,7 @@ export function canon(title: string): Canon {
     if (/^[2-9]$/.test(last)) {
       season = Number(last);
       out.pop();
-    } else if (ROMAN[last] !== undefined) {
+    } else if (Object.hasOwn(ROMAN, last)) {
       season = ROMAN[last];
       out.pop();
     }
