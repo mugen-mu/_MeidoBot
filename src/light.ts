@@ -128,27 +128,41 @@ export const groupName = (key: string): string => NEW_TO_LEGACY[key] ?? key;
 
 const groupsTitle = (names: string[]): string => (names.length > 1 ? `группы ${names.join(" и ")}` : `группа ${names[0]}`);
 
+/**
+ * День группы для нужной даты. Обычно это «today» / «tomorrow» из ответа Yasno, но сразу после полуночи Yasno может ещё не переключить
+ * «today» (там вчерашняя дата, а график на новые сутки лежит в «tomorrow»): тогда берём тот день, у которого дата совпала, а не пишем «не опубликован».
+ * Нет совпадения ни у одного — прежний день по названию (его статус и покажется в тексте).
+ */
+export function dayFor(entry: { today: LightDay; tomorrow: LightDay }, which: "today" | "tomorrow", expectedDate: string): LightDay {
+  const primary = entry[which];
+  if (primary.date === expectedDate) return primary;
+  const other = which === "today" ? entry.tomorrow : entry.today;
+  return other.date === expectedDate ? other : primary;
+}
+
 const same = (a: LightDay, b: LightDay) => a.status === b.status && JSON.stringify(a.off) === JSON.stringify(b.off);
 const range = (s: { start: number; end: number }) => `${fmtHHMM(s.start)}–${fmtHHMM(s.end)}`;
 
 /**
  * Строки для сводки: график на сегодня или на завтра для обеих подгрупп хозяина. Совпали — одна строка с обоими именами
- * («группы 3.1 и 3.2»), разошлись — отдельная строка на каждую.
+ * («группы 3.1 и 3.2»), разошлись — отдельная строка на каждую. `waitHint` — необязательное пояснение в скобках, когда график ещё не вышел.
  */
-export function lightLines(which: "today" | "tomorrow", group: string, data: LightData, expectedDate: string): string[] {
+export function lightLines(which: "today" | "tomorrow", group: string, data: LightData, expectedDate: string, waitHint?: string): string[] {
   const keys = groupsFor(group, data);
   const when = which === "today" ? "сегодня" : "завтра";
   if (keys.length === 0) return [`График света: группа ${group} не найдена (проверьте номер в /settings).`];
   const describe = (d: LightDay): string => {
-    if (d.status === "WaitingForSchedule" || d.date !== expectedDate) return "график ещё не опубликован";
+    if (d.status === "WaitingForSchedule" || d.date !== expectedDate) return waitHint ? `график ещё не опубликован (${waitHint})` : "график ещё не опубликован";
     if (d.status === "EmergencyShutdowns") return "Yasno сейчас показывает «аварийные отключения» без часов, график не опубликован (проверьте сайт ДТЭК)";
     if (!hasSchedule(d)) return `график не опубликован (статус Yasno «${d.status}»)`;
     return d.off.length ? `света не будет ${d.off.map(range).join(", ")}` : "отключений нет";
   };
-  const days = keys.map((k) => data[k][which]);
+  const days = keys.map((k) => dayFor(data[k], which, expectedDate));
   const names = keys.map(groupName);
-  if (days.every((d) => same(d, days[0]))) return [`Свет ${when} (${groupsTitle(names)}): ${describe(days[0])}.`];
-  return keys.map((_, i) => `Свет ${when} (группа ${names[i]}): ${describe(days[i])}.`);
+  // сравниваем готовые тексты: два «график ещё не опубликован» с разной вчерашней начинкой — одна строка, а не две одинаковые
+  const texts = days.map(describe);
+  if (texts.every((t) => t === texts[0])) return [`Свет ${when} (${groupsTitle(names)}): ${texts[0]}.`];
+  return keys.map((_, i) => `Свет ${when} (группа ${names[i]}): ${texts[i]}.`);
 }
 
 /** Номер группы из настроек: «3» или «3.1»; null — не годится. */
@@ -201,7 +215,10 @@ export function checkSchedule(at: number, group: string, data: LightData, tz: st
 /** Опубликован ли график на «сегодня» или «завтра» для всех подгрупп группы (на нужную дату). */
 export function publishedFor(which: "today" | "tomorrow", group: string, data: LightData, expectedDate: string): boolean {
   const keys = groupsFor(group, data);
-  return keys.length > 0 && keys.every((k) => hasSchedule(data[k][which]) && data[k][which].date === expectedDate);
+  return keys.length > 0 && keys.every((k) => {
+    const d = dayFor(data[k], which, expectedDate);
+    return hasSchedule(d) && d.date === expectedDate;
+  });
 }
 
 /**
@@ -214,7 +231,7 @@ export function nowLine(now: number, group: string, data: LightData, tz: string)
   const minute = w.h * 60 + w.mi;
   const parts: { name: string; text: string }[] = [];
   for (const k of groupsFor(group, data)) {
-    const day = data[k].today;
+    const day = dayFor(data[k], "today", date);
     if (!hasSchedule(day) || day.date !== date) return null;
     const inside = day.off.find((s) => minute >= s.start && minute < s.end);
     const next = day.off.find((s) => s.start > minute);
@@ -234,12 +251,19 @@ export function nowLine(now: number, group: string, data: LightData, tz: string)
   return `Сейчас по графику: ${parts.map((p) => `${p.name} — ${p.text}`).join("; ")}.`;
 }
 
-/** Полный ответ «график света»: сегодня, «сейчас», завтра. Один вид для кнопки «Свет», команды /light и вопроса текстом в канале. */
+/** Пояснение к «завтра ещё не опубликован» в полном ответе: Yasno выкладывает завтрашний график вечером (обычно около 20:00, бывает позже), ночью и днём его нет. */
+export const TOMORROW_WAIT_HINT = "Yasno выкладывает завтрашний график вечером";
+
+/**
+ * Полный ответ «график света»: сегодня, «сейчас», завтра. Один вид для кнопки «Свет», команды /light и вопроса текстом в канале.
+ * Сутки считаются по календарю, а не по тому, «что уже вышло»: ночью после полуночи «сегодня» — это уже новые сутки (их график Yasno выложил
+ * накануне вечером), а «завтра» честно подписано «появится вечером», пока Yasno его не выложил.
+ */
 export function lightFullText(now: number, tz: string, group: string, data: LightData | null): string {
   if (!data) return "Не удалось получить график: Yasno не отвечает. Попробуйте позже.";
   const today = localDate(now, tz);
   const tomorrow = localDate(addDaysWall(now, 1, tz), tz);
-  return [...lightLines("today", group, data, today), nowLine(now, group, data, tz), ...lightLines("tomorrow", group, data, tomorrow)].filter(Boolean).join("\n");
+  return [...lightLines("today", group, data, today), nowLine(now, group, data, tz), ...lightLines("tomorrow", group, data, tomorrow, TOMORROW_WAIT_HINT)].filter(Boolean).join("\n");
 }
 
 /** «2026-11-08» -> «11.08.2026» (американский формат месяц.день.год: решение пользователя 2026-11-08). */
