@@ -15,6 +15,7 @@ import {
   NOTICE_LIMIT,
   STATUS_CODE,
   STATUS_LABEL,
+  answeredEp,
   clip,
   effective,
   episodePatch,
@@ -367,15 +368,15 @@ async function handleAsk(c: AnimeCtx, parts: string[]): Promise<Reply> {
   }
   if (what === "all") {
     const rows = await load(ids);
-    await c.repo.exec([...rows.map((a) => patchOp(a.id, { watched: effective(a, c.now).airedEp }, c.now)), ...touchOps()]);
-    return update(text(`Отмечено: ${rows.map((a) => `${a.title_ru} — ${effective(a, c.now).airedEp}-я`).join("; ")}.`));
+    await c.repo.exec([...rows.map((a) => patchOp(a.id, { watched: answeredEp(a, c.now) }, c.now)), ...touchOps()]);
+    return update(text(`Отмечено: ${rows.map((a) => `${a.title_ru} — ${answeredEp(a, c.now)}-я`).join("; ")}.`));
   }
   const one = Number(what);
   const a = (await load([one]))[0];
   if (!a) return update(text("Этот тайтл уже убран."));
-  await c.repo.exec([patchOp(a.id, { watched: effective(a, c.now).airedEp }, c.now), ...touchOps()]);
+  await c.repo.exec([patchOp(a.id, { watched: answeredEp(a, c.now) }, c.now), ...touchOps()]);
   const rest = await load(ids.filter((x) => x !== one));
-  if (!rest.length) return update(text(`Отмечено: ${a.title_ru} — ${effective(a, c.now).airedEp}-я.`));
+  if (!rest.length) return update(text(`Отмечено: ${a.title_ru} — ${answeredEp(a, c.now)}-я.`));
   const items = toItems(rest);
   return update({ ...askPickMessage(items, c.now, c.tz), content: `Отмечено: ${a.title_ru}.\n${askPickMessage(items, c.now, c.tz).content}` });
 }

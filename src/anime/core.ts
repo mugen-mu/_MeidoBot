@@ -68,6 +68,16 @@ export function statusPatch(a: Pick<Anime, "episodes">, status: AnimeStatus): { 
   return status === "done" && a.episodes ? { status, watched: a.episodes } : { status };
 }
 
+/**
+ * Серия, которую отмечает ответ «Посмотрел» на утренний вопрос «посмотрели?»: та, про которую спросили (`asked_ep` запоминается в момент вопроса),
+ * но не выше вышедшей. Не «последняя вышедшая сейчас»: пока человек смотрел, могла выйти следующая, о ней не спрашивали.
+ * Если с вопроса отметка уже догнала его (серию поставили на сайте, кнопкой «Серия +1») — не меняется: старая кнопка отметку не уменьшает и не двигает вперёд.
+ */
+export function answeredEp(a: Pick<Anime, "watched" | "asked_ep" | "aired_ep" | "next_ep" | "next_at" | "aired_at">, now: number): number {
+  if (a.asked_ep <= a.watched) return a.watched;
+  return Math.min(a.asked_ep, effective(a as Anime, now).airedEp);
+}
+
 /** Тайтлы «Смотрю», по которым идут уведомления: с включённым колокольчиком, первые 5 по порядку добавления. */
 export function noticeSet(rows: Anime[]): Anime[] {
   return rows.filter((a) => a.status === "watching" && a.notify === 1).sort((x, y) => x.id - y.id).slice(0, NOTICE_LIMIT);
