@@ -205,6 +205,20 @@ export function draftMessage(a: { occId: number; itemId: number; title: string; 
   };
 }
 
+/**
+ * «Прочитать позже»: вопрос про ссылку без времени. Один вопрос и три кнопки; адрес в тексте не показываем (чтобы Discord не разворачивал
+ * его карточкой), он лежит в деле и придёт вместе с напоминанием. Нажатия обрабатывают общие `when` и `nosd`.
+ */
+export function linkAskMessage(a: { occId: number; itemId: number; title: string; domain: string; note?: string | null; line?: string | null }): MessageBody {
+  const plain = `🔗 **${a.title}** (${a.domain}) — когда прочитать?${a.note ? `
+${a.note}` : ""} · #${a.itemId}`;
+  return {
+    content: voice(plain, a.line, plain),
+    allowed_mentions: { parse: [] },
+    components: [row(btn("Вечером", cid("when", a.occId, "eve")), btn("В субботу", cid("when", a.occId, "sat")), btn("Просто сохранить", cid("nosd", a.occId)))],
+  };
+}
+
 export function snoozeQuestionMessage(a: { occId: number; itemId: number; title: string; count: number; line?: string | null }): MessageBody {
   return {
     content: voice(`Откладываешь «${a.title}» в ${a.count}-й раз. Что делаем?`, a.line, `Откладываешь «${a.title}» в ${a.count}-й раз. Что делаем?`),
