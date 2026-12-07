@@ -18,7 +18,7 @@ import { maidEmbed, wantSprite } from "../personality/look.ts";
 import { parseStyle, styleToSettings } from "../personality/animeStyle.ts";
 import { glossaryReport, styleReport } from "../personality/styleReport.ts";
 import { SNOOZE_TEASE_AT, describeSpec, needsSnoozeQuestion, parseCustomSteps, parseSpec, type LadderSpec } from "../ladder.ts";
-import { fetchYasno, lightFullText, normalizeGroup } from "../light.ts";
+import { fetchYasno, lightFullText, parseGroupInput } from "../light.ts";
 import { newPowerKey, readPower } from "../power.ts";
 import { type AnimeCtx, handleAddModal, handleAnimeButton, handleEpModal } from "../anime/handlers.ts";
 import { listAnime } from "../anime/store.ts";
@@ -345,7 +345,7 @@ async function onCommand(c: C): Promise<Reply> {
 /** /power: ссылки для телефона. Видны только хозяину («только вам»); ключ не попадает ни в журнал, ни в чат. */
 /** /light: график отключений на сегодня и завтра для группы из настроек и «что сейчас». Запрос к Yasno — после ответа Discord (до 5 секунд). */
 async function lightCommand(c: C): Promise<Reply> {
-  if (!c.s.lightGroup) return eph("Группа света не задана: /settings → «Свет: группа…» → впишите номер (например, 3).");
+  if (!c.s.lightGroup) return eph("Группа света не задана: /settings → «Свет: группа…» → впишите номера групп ДТЕК (например, 15, 16).");
   return lightReply(c, (t) => plainMessage(t, true), { type: 5, data: { flags: 64 } });
 }
 
@@ -1259,9 +1259,9 @@ async function onModal(c: C): Promise<Reply> {
     case "m_light": {
       const t = str(v.get("group")).toLowerCase();
       if (t === "" || t === "выкл" || t === "off") return settingsUpdate(c, [setSetting("light", "off")], sec);
-      const g = normalizeGroup(t);
-      if (!g) return eph("Нужна группа вроде 3 или 3.1 (от 1 до 6) или слово «выкл».");
-      return settingsUpdate(c, [setSetting("light", g)], sec);
+      const g = parseGroupInput(t);
+      if ("error" in g) return eph(g.error);
+      return settingsUpdate(c, [setSetting("light", g.value)], sec);
     }
     case "m_water": {
       const t = str(v.get("words")).trim();

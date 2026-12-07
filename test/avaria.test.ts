@@ -19,6 +19,7 @@ import {
   waterHit,
 } from "../src/avaria.ts";
 import { setMeta } from "../src/db/repo.ts";
+import { lightSpec } from "../src/light.ts";
 import { applySignal, readPower } from "../src/power.ts";
 import { parsePassport, statusText } from "../src/sources.ts";
 import { parseTgChannel } from "../src/tgChannel.ts";
@@ -142,6 +143,40 @@ describe("канал аварийной службы: новая нумерац�
     expect(kind(F.CEK_QUEUE_1_2)).toBeNull(); // прежняя очередь ЦЕК 1.2 — чужая
     expect(kind(F.NEW_MAPPING)).toBeNull(); // объявление о соответствии номеров: часов нет, пересылать нечего
     expect(kind(F.NEW_DELAY_18_3_2, "5")).toBeNull(); // у очереди 5 это чужое
+  });
+
+  it("настройка списком номеров: группа 16 берётся (и посты про неё), 15 и 18 — как раньше, чужие — нет", () => {
+    const ids = (g: string) => lightSpec(g);
+    const hitOf = (html: string, g: string) => lightHit(textOf(html), ids(g).legacy, ids(g).ids)?.kind ?? null;
+    // «аварийные роботи по лінії груп ДТЕК 16 та 18 — м. Дніпро»: у хозяина с «g16» — своё, у «g15» — чужое
+    expect(hitOf(F.NEW_WORKS_16_AND_18, "g16")).toBe("group_works");
+    expect(hitOf(F.NEW_WORKS_16_AND_18, "g15,16,18")).toBe("group_works");
+    expect(hitOf(F.NEW_WORKS_16_AND_18, "g15")).toBeNull();
+    expect(hitOf(F.NEW_WORKS_16, "g16")).toBeNull(); // группа его, но Павлоград, не Днепр
+    expect(hitOf(F.NEW_OUTAGE_17_DNIPRO, "g16")).toBeNull();
+    // без прежнего имени у группы 16 «3.1» из ЦЕК-постов ей не принадлежит
+    expect(hitOf(F.GROUPS_CANCELLED, "g16")).toBeNull();
+    // строка списка «16.1 — …»: переименование без прежнего имени -> «группа 16 — …»
+    const list = lightHit(textOf(F.NEW_LIST), [], ["16"]);
+    expect(list?.kind).toBe("change");
+    expect(list?.lines).toEqual(["группа 16 — Світла немає: 01:00–07:30, 10:00–16:30, 19:00–24:00"]);
+  });
+
+  it("пост 07.12 «Зміни у графіку» со строками «Група N - …»: у «g15,16,18» в выдержке три строки, у прежней «3» — две", () => {
+    const p = posts([28426, NOW - MINUTE, F.CHANGE_TODAY_ALL_GROUPS])[0];
+    const old = lightHit(p.text, groupTokens("3"))!;
+    expect(old.lines).toEqual(["Група 15 - 13:00 — 19:30; 22:00 — 24:00.", "Група 18 - 16:00 — 22:30."]);
+    const spec = lightSpec("g15,16,18");
+    const hit = lightHit(p.text, spec.legacy, spec.ids)!;
+    expect(hit.kind).toBe("change");
+    expect(hit.lines).toEqual(["Група 15 - 13:00 — 19:30; 22:00 — 24:00.", "Група 16 - 13:00 — 19:30; 22:00 — 24:00.", "Група 18 - 16:00 — 22:30."]);
+    expect(lightMessage(p, hit, "g15,16,18", NOW, TZ)).toContain("график на сегодня изменился (группы 15 (3.1), 16 и 18 (3.2))");
+    expect(lightMessage(p, old, "3", NOW, TZ)).toContain("график на сегодня изменился (группы 3.1 и 3.2)");
+    // и через общий разбор ленты: настройка списком доходит сообщением с группой 16
+    const r = planAvaria({ last: 28000 }, [p], NOW, { ...CFG, group: "g16" }, null);
+    expect(r.notices).toHaveLength(1);
+    expect(r.notices[0].text).toContain("Група 16 - 13:00 — 19:30");
+    expect(r.notices[0].text).not.toContain("Група 15");
   });
 
   it("новый пост про группу 18 доходит сообщением; чужие группы того же дня молчат", () => {

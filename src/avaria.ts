@@ -4,7 +4,7 @@
 // что по тексту узнаётся как одно из перечисленных ниже, и только если оно про Днепр (или про очередь хозяина из настройки «Свет: группа»).
 // Бот ничего не пересказывает моделью: короткая выдержка (своя строка очереди, а не весь список) и ссылка на пост.
 // Публичная страница читается без входа через `tgChannel.ts`; один подзапрос раз в 10 минут. Сломался источник — виден на экране «Состояние».
-import { LEGACY_TO_NEW, groupName, subgroupsOf } from "./light.ts";
+import { LEGACY_TO_NEW, groupName, lightGroupShort, lightSpec, subgroupsOf } from "./light.ts";
 import { whenText } from "./sources.ts";
 import { type TgPost, fetchTgChannel } from "./tgChannel.ts";
 import { HOUR, MINUTE } from "./time/tz.ts";
@@ -134,11 +134,12 @@ export interface LightHit {
  * Что значит пост для света хозяина. null — не про нас (завтрашний график, списки улиц, чужие очереди, деньги, новости).
  * Порядок проверок важен: сначала «отменено», потом «экстренное», потом очередь хозяина.
  */
-export function lightHit(text: string, tokens: string[]): LightHit | null {
+export function lightHit(text: string, tokens: string[], extraIds: string[] = []): LightHit | null {
   const low = text.toLowerCase();
   // график на завтра (в том числе картинкой с подписью) — дело вечерней сводки по данным Yasno
   if (TOMORROW.test(low)) return null;
-  const ids = newIds(tokens);
+  // новые номера: из прежних имён очереди («3.1» -> 15) и названные в настройке прямо («16»: прежнего имени у неё может не быть)
+  const ids = [...new Set([...newIds(tokens), ...extraIds])];
   // список «N.1 — Світла немає» (новая нумерация) читаем отдельно: «3.1» в нём — не наша очередь, а новая группа 3
   const all = bodyLines(text);
   const listLines = all.filter((l) => NEW_LIST_LINE.test(l));
@@ -151,7 +152,7 @@ export function lightHit(text: string, tokens: string[]): LightHit | null {
   const nums = newNumbers(restLow);
   const mine = tokens.some((t) => hasToken(restLow, t)) || nums.some((n) => ids.includes(n)) || myList.length > 0;
   // чужая очередь: в посте названы очереди (прежние или новые номера), а хозяина среди них нет (и «всех» тоже нет)
-  const scoped = tokens.length > 0 && (ANY_TOKEN.test(restLow) || nums.length > 0 || listLines.length > 0) && !mine;
+  const scoped = (tokens.length > 0 || ids.length > 0) && (ANY_TOKEN.test(restLow) || nums.length > 0 || listLines.length > 0) && !mine;
   const ownLine = (l: string): boolean => tokens.some((t) => hasToken(l, t)) || newNumbers(l.toLowerCase()).some((n) => ids.includes(n));
   const lines = mine
     ? [
@@ -159,7 +160,8 @@ export function lightHit(text: string, tokens: string[]): LightHit | null {
         // строка нового списка: «15.1 — …» -> «3.1 (группа 15) — …», чтобы хозяин узнал свою очередь
         ...myList.map((l) => {
           const m = NEW_LIST_LINE.exec(l) as RegExpExecArray;
-          return tidy(l).replace(/^\d{1,2}\.\d/, `${groupName(`${m[1]}.1`)} (группа ${m[1]})`);
+          const old = groupName(`${m[1]}.1`);
+          return tidy(l).replace(/^\d{1,2}\.\d/, old === `${m[1]}.1` ? `группа ${m[1]}` : `${old} (группа ${m[1]})`);
         }),
       ]
     : [];
@@ -212,8 +214,7 @@ const HEAD: Record<LightKind, string> = {
 /** Сообщение в «почту»: заголовок с временем поста, выдержка цитатой, ссылка без предпросмотра. */
 export function lightMessage(p: TgPost, hit: LightHit, group: string, now: number, tz: string): string {
   const op = OPERATOR.exec(p.text)?.[1].toUpperCase();
-  const subs = subgroupsOf(group);
-  const mine = subs.length ? `группы ${subs.join(" и ")}` : `очередь ${group}`;
+  const mine = lightGroupShort(group);
   const grp = hit.kind === "change" || hit.kind === "queues_off" || hit.kind === "restore" ? ` (${mine})` : "";
   return [`⚡ **Свет · ${whenText(p.at, now, tz)} · ${HEAD[hit.kind]}${grp}${op ? ` · ${op}` : ""}**`, quote(lightExcerpt(p.text, hit)), `<${p.link}>`].join("\n");
 }
@@ -343,13 +344,13 @@ export function planAvaria(
   const sorted = [...posts].sort((a, b) => a.id - b.id);
   const maxId = sorted.length ? sorted[sorted.length - 1].id : state?.last ?? 0;
   const next: AvariaState = { last: Math.max(state?.last ?? 0, maxId), ...(state?.ping !== undefined ? { ping: state.ping } : {}) };
-  const tokens = groupTokens(cfg.group);
+  const spec = lightSpec(cfg.group);
   const items = sorted.flatMap((p): Item[] => {
     if (isWaterPost(p.text)) {
       const hit = waterHit(p, cfg.words);
       return hit ? [{ p, family: "water", hit }] : [];
     }
-    const hit = cfg.group ? lightHit(p.text, tokens) : null;
+    const hit = cfg.group ? lightHit(p.text, spec.legacy, spec.ids) : null;
     return hit ? [{ p, family: FAMILY[hit.kind], hit }] : [];
   });
   // «последний пост про свет» (для строки в сообщении «света нет») обновляем и на первом чтении

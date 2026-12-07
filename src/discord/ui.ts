@@ -1,6 +1,7 @@
 // Сообщения, кнопки и окна бота: тон нейтральный и короткий, всё по-русски.
 import { CHARACTER_LABELS, type Character, tired } from "../flavor.ts";
 import { type FirePlan, type LadderSpec, PRESET_LABELS, describeSpec } from "../ladder.ts";
+import { groupInputValue } from "../light.ts";
 import { type AppSettings } from "../settings.ts";
 import { describeRecipe, formatDate, formatWhen } from "../time/format.ts";
 import { QUICK_OPTIONS } from "../time/quick.ts";
@@ -556,7 +557,7 @@ export const dayWordsModal = (s: AppSettings) =>
 
 export const lightModal = (s: AppSettings) =>
   modal("m_light", "График света", [
-    textLabel("Очередь (3 = обе: 3.1 и 3.2; «выкл» — нет)", "group", { value: s.lightGroup ?? "выкл", max: 10 }),
+    textLabel("Группы ДТЕК, номера с сайта (1–18) через запятую; «выкл» — нет", "group", { value: s.lightGroup ? groupInputValue(s.lightGroup) : "выкл", placeholder: "15, 16, 18", max: 40 }),
   ]);
 
 export const waterModal = (s: AppSettings) =>

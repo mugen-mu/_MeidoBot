@@ -540,7 +540,7 @@ ${n.text}` } : n;
           if (isLightQuestion(m.content) && !detectSecret(m.content).secret && room2(YASNO_ATTEMPTS + 4)) {
             report.intake++;
             let text: string;
-            if (!s.lightGroup) text = "Группа света не задана: /settings → «Свет: группа…» → впишите номер (например, 3).";
+            if (!s.lightGroup) text = "Группа света не задана: /settings → «Свет: группа…» → впишите номера групп ДТЕК (например, 15, 16).";
             else {
               text = lightFullText(now, s.tz, s.lightGroup, await readYasno());
             }

@@ -98,35 +98,114 @@ export function subgroupsOf(group: string | null): string[] {
 /** Новая нумерация: в данных есть группа с номером больше шести (прежних очередей было 1–6). */
 export const isNewScheme = (data: LightData): boolean => Object.keys(data).some((k) => Number.parseInt(k, 10) > 6);
 
-/** Ключи Yasno для групп хозяина, в порядке подгрупп (3.1, потом 3.2); отсутствующие в данных пропускаются. */
-export function groupsFor(group: string, data: LightData): string[] {
+/** Сколько групп в новой нумерации ДТЕК (с 28.11.2026). */
+export const NEW_GROUP_COUNT = 18;
+
+/**
+ * Группы хозяина из настройки «Свет: группа». Два вида записи:
+ *  — список новых номеров ДТЕК: «g15,16,18» (так пишет экран настроек; номера как на сайте ДТЕК, 1–18, любые, хоть одна);
+ *  — прежняя запись «3», «3.1», «3.2» — очередь 3 целиком, то есть группы 15 и 18 (решение 2026-11-28); живёт, пока хозяин не перепишет настройку.
+ * `ids` — новые номера («15»), `legacy` — прежние имена тех из них, что известны («3.1»): по ним читаются старые посты канала и старые ключи Yasno.
+ */
+export interface LightSpec {
+  ids: string[];
+  legacy: string[];
+  /** список новых номеров (true) или прежняя запись (false) */
+  explicit: boolean;
+}
+
+export function lightSpec(group: string | null): LightSpec {
+  const list = /^g(\d{1,2}(?:,\d{1,2})*)$/.exec((group ?? "").trim());
+  if (list) {
+    const nums = [...new Set(list[1].split(",").map(Number))].filter((n) => n >= 1 && n <= NEW_GROUP_COUNT).sort((a, b) => a - b);
+    const ids = nums.map(String);
+    return { ids, legacy: ids.map((n) => NEW_TO_LEGACY[`${n}.1`]).filter((n): n is string => !!n), explicit: true };
+  }
   const subs = subgroupsOf(group);
+  return { ids: subs.map((s) => LEGACY_TO_NEW[s]).filter((n): n is string => !!n), legacy: subs, explicit: false };
+}
+
+const INPUT_HINT = `Нужны номера групп ДТЕК от 1 до ${NEW_GROUP_COUNT} через запятую, например 15, 16, 18, или слово «выкл».`;
+
+/**
+ * Ввод хозяина в «Свет: группа» -> значение настройки. Номера новые, как на сайте ДТЕК, через запятую или пробел: «16», «15, 16, 18».
+ * Прежние имена с известным соответствием переводятся («3.1» -> 15, «3.2» -> 18); неизвестные — ошибка с подсказкой, угадывать не будем.
+ */
+export function parseGroupInput(text: string): { value: string } | { error: string } {
+  const tokens = text
+    .toLowerCase()
+    .replace(/груп\p{L}*|№/gu, " ")
+    .replace(/(?<![\p{L}\d])(?:и|та|і|й)(?![\p{L}\d])/gu, " ")
+    .split(/[\s,;]+/)
+    .filter(Boolean);
+  const ids = new Set<number>();
+  for (const t of tokens) {
+    if (/^\d{1,2}$/.test(t)) {
+      const n = Number(t);
+      if (n < 1 || n > NEW_GROUP_COUNT) return { error: `Группы в новой нумерации ДТЕК — от 1 до ${NEW_GROUP_COUNT}, а «${t}» не подходит.` };
+      ids.add(n);
+    } else if (/^[1-6]\.[12]$/.test(t)) {
+      const n = LEGACY_TO_NEW[t];
+      if (!n) return { error: `Для очереди ${t} новый номер группы я не знаю: впишите номер, который показывает сайт ДТЕК (от 1 до ${NEW_GROUP_COUNT}).` };
+      ids.add(Number(n));
+    } else return { error: `Не поняла «${t}». ${INPUT_HINT}` };
+  }
+  if (ids.size === 0) return { error: INPUT_HINT };
+  return { value: `g${[...ids].sort((a, b) => a - b).join(",")}` };
+}
+
+/** Что показать в поле ввода: номера групп новой нумерации через запятую («15, 18»; прежняя запись «3» раскрывается в «15, 18»). */
+export const groupInputValue = (group: string | null): string => lightSpec(group).ids.join(", ");
+
+/** Ключи Yasno для групп хозяина (по порядку подгрупп 3.1, 3.2 или по возрастанию номеров); отсутствующие в данных пропускаются. */
+export function groupsFor(group: string, data: LightData): string[] {
+  const spec = lightSpec(group);
   // не разобралось (мусор в старых настройках): как раньше, по ключу и по префиксу
-  if (subs.length === 0) {
+  if (!spec.explicit && spec.legacy.length === 0) {
     return Object.keys(data)
       .filter((g) => g === group || g.startsWith(`${group}.`))
       .sort();
   }
-  if (isNewScheme(data)) {
-    return subs
-      .map((s) => LEGACY_TO_NEW[s])
-      .filter((n): n is string => !!n)
-      .map((n) => `${n}.1`)
-      .filter((k) => k in data);
-  }
-  return subs.filter((s) => s in data);
+  if (isNewScheme(data)) return spec.ids.map((n) => `${n}.1`).filter((k) => k in data);
+  return spec.legacy.filter((s) => s in data);
 }
 
-/** Как показать настройку «Свет: группа» в экранах: «группа 3 (3.1 и 3.2)» — видно, что проверяются обе. */
+/**
+ * Имя группы в тексте для хозяина. Новая нумерация: ключ -> прежнее имя, если оно известно («15.1» -> «3.1»), иначе просто номер
+ * («16.1» -> «16», при `newScheme`). Прежние ключи как есть.
+ */
+export const groupName = (key: string, newScheme = false): string => NEW_TO_LEGACY[key] ?? (newScheme ? key.replace(/\.1$/, "") : key);
+
+/** Имя группы с прежним именем в скобках, когда оно известно: «15 (3.1)», «16». Для записи списком номеров. */
+const numberedName = (key: string): string => {
+  const n = key.replace(/\.1$/, "");
+  const old = NEW_TO_LEGACY[key];
+  return old ? `${n} (${old})` : n;
+};
+
+/** Как называть группы хозяина в сообщениях: по прежней записи — «3.1», по списку номеров — «15 (3.1)». */
+export function groupNamer(group: string, data: LightData): (key: string) => string {
+  const nw = isNewScheme(data);
+  return lightSpec(group).explicit && nw ? numberedName : (k) => groupName(k, nw);
+}
+
+/** «группы 3.1 и 3.2», «группы 15 (3.1), 16 и 18 (3.2)», «группа 16». */
+const groupsTitle = (names: string[]): string => (names.length > 1 ? `группы ${names.slice(0, -1).join(", ")} и ${names[names.length - 1]}` : `группа ${names[0]}`);
+
+/** Как показать настройку «Свет: группа» в экранах: «группа 3 (3.1 и 3.2)» (прежняя запись) или «группы 15 (3.1), 16 и 18 (3.2)» (список номеров). */
 export function lightGroupLabel(group: string): string {
+  const spec = lightSpec(group);
+  if (spec.explicit) return spec.ids.length ? groupsTitle(spec.ids.map((n) => numberedName(`${n}.1`))) : "группы не заданы";
   const subs = subgroupsOf(group);
   return subs.length ? `группа ${subs[0].split(".")[0]} (${subs.join(" и ")})` : `группа ${group}`;
 }
 
-/** Имя группы в тексте для хозяина: ключ новой нумерации -> прежнее имя («15.1» -> «3.1»), прежние ключи как есть. */
-export const groupName = (key: string): string => NEW_TO_LEGACY[key] ?? key;
-
-const groupsTitle = (names: string[]): string => (names.length > 1 ? `группы ${names.join(" и ")}` : `группа ${names[0]}`);
+/** То же для заголовка сообщения канала: прежняя запись — «группы 3.1 и 3.2», список номеров — как в экранах; не разобралось — «очередь …». */
+export function lightGroupShort(group: string): string {
+  const spec = lightSpec(group);
+  if (spec.explicit) return lightGroupLabel(group);
+  return spec.legacy.length ? `группы ${spec.legacy.join(" и ")}` : `очередь ${group}`;
+}
 
 /**
  * День группы для нужной даты. Обычно это «today» / «tomorrow» из ответа Yasno, но сразу после полуночи Yasno может ещё не переключить
@@ -150,7 +229,7 @@ const range = (s: { start: number; end: number }) => `${fmtHHMM(s.start)}–${fm
 export function lightLines(which: "today" | "tomorrow", group: string, data: LightData, expectedDate: string, waitHint?: string): string[] {
   const keys = groupsFor(group, data);
   const when = which === "today" ? "сегодня" : "завтра";
-  if (keys.length === 0) return [`График света: группа ${group} не найдена (проверьте номер в /settings).`];
+  if (keys.length === 0) return [`График света: группа ${lightSpec(group).explicit ? lightSpec(group).ids.join(", ") : group} не найдена (проверьте номер в /settings).`];
   const describe = (d: LightDay): string => {
     if (d.status === "WaitingForSchedule" || d.date !== expectedDate) return waitHint ? `график ещё не опубликован (${waitHint})` : "график ещё не опубликован";
     if (d.status === "EmergencyShutdowns") return "Yasno сейчас показывает «аварийные отключения» без часов, график не опубликован (проверьте сайт ДТЭК)";
@@ -158,17 +237,12 @@ export function lightLines(which: "today" | "tomorrow", group: string, data: Lig
     return d.off.length ? `света не будет ${d.off.map(range).join(", ")}` : "отключений нет";
   };
   const days = keys.map((k) => dayFor(data[k], which, expectedDate));
-  const names = keys.map(groupName);
+  const nameOf = groupNamer(group, data);
+  const names = keys.map(nameOf);
   // сравниваем готовые тексты: два «график ещё не опубликован» с разной вчерашней начинкой — одна строка, а не две одинаковые
   const texts = days.map(describe);
   if (texts.every((t) => t === texts[0])) return [`Свет ${when} (${groupsTitle(names)}): ${texts[0]}.`];
   return keys.map((_, i) => `Свет ${when} (группа ${names[i]}): ${texts[i]}.`);
-}
-
-/** Номер группы из настроек: «3» или «3.1»; null — не годится. */
-export function normalizeGroup(text: string): string | null {
-  const t = text.trim().replace(",", ".");
-  return /^[1-6](\.[12])?$/.test(t) ? t : null;
 }
 
 export interface ScheduleCheck {
@@ -209,7 +283,8 @@ export function checkSchedule(at: number, group: string, data: LightData, tz: st
   if (results.length === 0 || results.every((r) => r.verdict === "unknown")) return { verdict: "unknown" };
   const first = results[0];
   if (results.every((r) => r.verdict === first.verdict && r.range === first.range)) return first;
-  return { verdict: "mixed", parts: results.map((r, i) => ({ name: groupName(keys[i]), ...r })) };
+  const nameOf = groupNamer(group, data);
+  return { verdict: "mixed", parts: results.map((r, i) => ({ name: nameOf(keys[i]), ...r })) };
 }
 
 /** Опубликован ли график на «сегодня» или «завтра» для всех подгрупп группы (на нужную дату). */
@@ -230,13 +305,14 @@ export function nowLine(now: number, group: string, data: LightData, tz: string)
   const date = `${w.y}-${String(w.mo).padStart(2, "0")}-${String(w.d).padStart(2, "0")}`;
   const minute = w.h * 60 + w.mi;
   const parts: { name: string; text: string }[] = [];
+  const nameOf = groupNamer(group, data);
   for (const k of groupsFor(group, data)) {
     const day = dayFor(data[k], "today", date);
     if (!hasSchedule(day) || day.date !== date) return null;
     const inside = day.off.find((s) => minute >= s.start && minute < s.end);
     const next = day.off.find((s) => s.start > minute);
     parts.push({
-      name: groupName(k),
+      name: nameOf(k),
       text: inside
         ? `света нет, включат около ${fmtHHMM(inside.end)}`
         : next
@@ -294,9 +370,10 @@ export function tomorrowDigest(group: string, data: LightData, tomorrowIso: stri
   const head = which === "today" ? TODAY_HEADS[seed % TODAY_HEADS.length](a, usDate(tomorrowIso)) : DIGEST_HEADS[seed](a, usDate(tomorrowIso));
   const keys = groupsFor(group, data);
   const days = keys.map((k) => data[k][which]);
+  const nameOf = groupNamer(group, data);
   const text = (d: LightDay) => (d.off.length ? `Света не будет ${d.off.map(range).join(", ")}.` : "Отключений не будет.");
   const body = days.every((d) => same(d, days[0]))
     ? [text(days[0])]
-    : keys.map((k, i) => `Группа ${groupName(k)}: ${text(days[i]).charAt(0).toLowerCase()}${text(days[i]).slice(1)}`);
+    : keys.map((k, i) => `Группа ${nameOf(k)}: ${text(days[i]).charAt(0).toLowerCase()}${text(days[i]).slice(1)}`);
   return [head, ...body].join("\n");
 }

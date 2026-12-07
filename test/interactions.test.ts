@@ -3,6 +3,7 @@ import { COMMANDS } from "../src/discord/commands.ts";
 import { type Interaction, handleInteraction, modalValues } from "../src/discord/interactions.ts";
 import { verifySignature } from "../src/discord/verify.ts";
 import worker, { type Env } from "../src/worker.ts";
+import { setSetting } from "../src/db/repo.ts";
 import { MINUTE } from "../src/time/tz.ts";
 import { FakeD1 } from "./d1shim.ts";
 import { NOW, kyiv } from "./helpers.ts";
@@ -366,16 +367,27 @@ describe("настройки", () => {
     expect((await w.settings()).intake).not.toContain(`dm-${OWNER}`);
   });
 
-  it("график света: окно, группа, «выкл», неверное значение", async () => {
+  it("график света: окно, номера групп ДТЕК списком, «выкл», неверное значение", async () => {
     expect((await cmd("settings")).data.content).toContain("свет: выкл");
     expect((await click("mn:md:lt:m")).type).toBe(9);
-    expect((await submit("m_light", { group: "3" })).data.content).toContain("свет: группа 3");
-    expect((await w.settings()).lightGroup).toBe("3");
-    expect((await submit("m_light", { group: "3,1" })).data.content).toContain("группа 3 (3.1 и 3.2)"); // подгруппа не сужает: проверяются обе
-    expect((await submit("m_light", { group: "9" })).data.content).toContain("Нужна группа");
-    expect((await w.settings()).lightGroup).toBe("3.1");
+    expect((await submit("m_light", { group: "15, 16, 18" })).data.content).toContain("свет: группы 15 (3.1), 16 и 18 (3.2)");
+    expect((await w.settings()).lightGroup).toBe("g15,16,18");
+    expect((await submit("m_light", { group: "16" })).data.content).toContain("свет: группа 16");
+    expect((await w.settings()).lightGroup).toBe("g16");
+    expect((await submit("m_light", { group: "3.1, 3.2" })).data.content).toContain("группы 15 (3.1) и 18 (3.2)"); // прежние имена переводятся в новые номера
+    expect((await w.settings()).lightGroup).toBe("g15,18");
+    expect(JSON.stringify((await click("mn:md:lt:m")).data)).toContain('"value":"15, 18"'); // поле показывает номера, а не внутреннюю запись
+    expect((await submit("m_light", { group: "19" })).data.content).toContain("от 1 до 18");
+    expect((await submit("m_light", { group: "4.2" })).data.content).toContain("не знаю");
+    expect((await w.settings()).lightGroup).toBe("g15,18"); // ошибка ввода ничего не меняет
     expect((await submit("m_light", { group: "выкл" })).data.content).toContain("свет: выкл");
     expect((await w.settings()).lightGroup).toBeNull();
+  });
+
+  it("график света: прежняя запись «3» продолжает работать и раскрывается в 15 и 18", async () => {
+    await w.repo().exec([setSetting("light", "3")]);
+    expect((await cmd("settings")).data.content).toContain("свет: группа 3 (3.1 и 3.2)");
+    expect(JSON.stringify((await click("mn:md:lt:m")).data)).toContain('"value":"15, 18"');
   });
 
   it("вода: слова места — окно, подсказка, «выкл», слишком короткие слова", async () => {
