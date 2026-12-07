@@ -59,6 +59,7 @@ import { NO_REPEAT, normalizeEvery, parseInput, parseWhen, parseWhenRepeat } fro
 import { quickDue } from "../time/quick.ts";
 import { DAY, MINUTE, fmtHHMM, nextTimeOfDay, parseHHMM, wallOf } from "../time/tz.ts";
 import { type Annual, calendarListText } from "../calendar.ts";
+import { EXPORT_MAX_BYTES, buildExport, exportCaption } from "../export.ts";
 import { LIGHT_ASK_BUTTON_PREFIX } from "../lightAsk.ts";
 import {
   type ListFilter,
@@ -737,6 +738,20 @@ async function snoozeTo(c: C, occ: OccView, target: number, resetCount = false):
   return update(snoozedMessage({ occId: occ.id, title: occ.title, whenText: formatWhen(target, c.now, c.s.tz), itemId: occ.item_id, line: await react(c, occ.snooze_count + 1 >= SNOOZE_TEASE_AT ? "snooze_5" : "snoozed", occ) }));
 }
 
+/** «Копия дел»: собрать файл и отправить в личку хозяина; возвращает текст для ответа на кнопку (только в личку: каналы сервера для этого не годятся). */
+export const EXPORT_FAIL_TEXT = "Копию сделать не получилось. Дела целы. Если повторится, проверьте, что бот может писать вам в личные сообщения (на сервере: настройки конфиденциальности → «Личные сообщения от участников сервера»), и нажмите ещё раз.";
+async function exportToDm(c: C): Promise<string> {
+  try {
+    const res = await buildExport(c.repo, c.now, c.s.tz);
+    if (!res) return `Копия получилась больше ${Math.round(EXPORT_MAX_BYTES / 1024 / 1024)} МБ, Discord такой файл не принимает. Полную копию сделает компьютер (расписание «MeidoBot - backup» уже делает её раз в 14 дней).`;
+    const dm = (await c.api.createDm(c.owner)).id;
+    await c.api.postFile(dm, { content: exportCaption(res, c.now, c.s.tz), allowed_mentions: { parse: [] } }, { name: res.name, content: res.content });
+    return `**Копия отправлена** вам в личные сообщения: файл ${res.name}.\n${res.trimmed ? "Файл большой, поэтому закрытые дела в него не вошли. " : ""}Хранить его надо в надёжном месте: в нём ваши дела.`;
+  } catch {
+    return EXPORT_FAIL_TEXT;
+  }
+}
+
 /**
  * «Личка» (решение 2026-11-11): всё — напоминания, сводки и ввод дел — в личный чат с ботом.
  * Включая, запоминаем прежние каналы (мета `dm_backup`); выключая, возвращаем их как были. Каналы сервера бот не трогает и не удаляет.
@@ -953,6 +968,17 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
         (async () => {
           const got = await fetchWeather(c.fetchFn ?? fetch, c.now);
           const text = got.ok ? outsideNow(got.forecast, c.now) : "Сейчас получить не вышло: источник (Open-Meteo) не ответил. Попробуйте чуть позже.";
+          if (c.i.application_id) await c.api.editInteractionOriginal(c.i.application_id, c.i.token, infoMessage(text, `${pfx}:more`)).catch(() => undefined);
+        })(),
+      );
+      return panel ? { type: 5, data: { flags: 64 } } : { type: 6 };
+    }
+    case "ex": {
+      // «Копия дел» (⋯ Ещё): файл с делами уходит в личку; запрос и отправка — после ответа Discord, итог — правкой этого же сообщения
+      const pfx = panel ? "pn" : "mn";
+      c.defer(
+        (async () => {
+          const text = await exportToDm(c);
           if (c.i.application_id) await c.api.editInteractionOriginal(c.i.application_id, c.i.token, infoMessage(text, `${pfx}:more`)).catch(() => undefined);
         })(),
       );

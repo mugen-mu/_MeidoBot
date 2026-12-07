@@ -752,7 +752,7 @@ ${n.text}` } : n;
             const line = await recordedLine(mood, title, critical);
             return line ? { line, look: { mood: mood.state!.mood, voice: mood.lastVoice, origin, sprite: wantSprite(mood.rand) } } : null;
           };
-          const r = await createFromText({ repo, settings: s, now, ai, recorded: (title, critical) => recordedFor(title, critical), drafted: (title, critical) => (mood?.loaded ? reactionLine(mood, "draft", { title, critical }) : null) }, m.content, "channel", { at: messageTime(m, now) });
+          const r = await createFromText({ repo, settings: s, now, ai, fetchFn: room2(6) ? (((u: unknown, init?: RequestInit) => (repo.counter.spend(1), (d.fetchFn ?? fetch)(u as RequestInfo, init))) as unknown as typeof fetch) : undefined, recorded: (title, critical) => recordedFor(title, critical), drafted: (title, critical) => (mood?.loaded ? reactionLine(mood, "draft", { title, critical }) : null) }, m.content, "channel", { at: messageTime(m, now) });
           report.intake++;
           const reply =
             r.kind === "created"

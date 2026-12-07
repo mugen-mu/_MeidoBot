@@ -84,6 +84,16 @@ export class FakeDiscord implements DiscordApi {
     this.calls++;
     return { id: `dm-${userId}` };
   }
+  files: { channel: string; body: MessageBody; name: string; content: string }[] = [];
+  async postFile(channelId: string, body: MessageBody, file: { name: string; content: string }) {
+    this.calls++;
+    if (this.failPost && this.failPost.times > 0) {
+      this.failPost.times--;
+      throw new DiscordError(this.failPost.status, `Discord ${this.failPost.status}`, null);
+    }
+    this.files.push({ channel: channelId, body, name: file.name, content: file.content });
+    return { id: this.nextId(), channel_id: channelId };
+  }
   async editInteractionOriginal(appId: string, token: string, body: MessageBody) {
     this.calls++;
     this.originals.push({ appId, token, body });
