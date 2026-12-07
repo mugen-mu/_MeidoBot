@@ -3,8 +3,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setMeta, setSetting } from "../src/db/repo.ts";
 import { type Interaction, handleInteraction } from "../src/discord/interactions.ts";
+import { readSettings } from "../src/settings.ts";
 import { SITE_COOKIE } from "../src/web/auth.ts";
 import { type SiteCtx, handleSite } from "../src/web/handler.ts";
+import { settingsView } from "../src/web/settings.ts";
 import { DAY } from "../src/time/tz.ts";
 import { kyiv } from "./helpers.ts";
 import { OWNER, World } from "./world.ts";
@@ -187,9 +189,154 @@ describe("настройки на сайте: запись по разделам
     expect(allSettings()).toBe(before);
   });
 
-  it("неизвестный раздел и каналы бота: ошибка, каналы и личка с сайта не меняются", async () => {
+  it("неизвестный раздел и то, что остаётся в Discord (каналы, личка, приём): ошибка, ничего не меняется", async () => {
     const before = allSettings();
-    for (const section of ["channels", "ch_remind", "character", "", undefined]) expect((await save({ section, value: "x" })).status).toBe(400);
+    for (const section of ["channels", "ch_remind", "ch_bot", "dm", "intake", "default_time", "", undefined]) expect((await save({ section, value: "x" })).status).toBe(400);
     expect(allSettings()).toBe(before);
+  });
+});
+
+/** Окно Discord (`m_xxx`) с теми же полями, что у страницы, — чтобы сравнить записанное с обеих сторон. */
+async function discordModal(tag: string, fields: Record<string, string>): Promise<void> {
+  const pending: Promise<unknown>[] = [];
+  await handleInteraction(
+    { id: "1", token: "t", application_id: "a", guild_id: "g", channel_id: "c", member: { user: { id: OWNER } }, type: 5, data: { custom_id: `${tag}:mn:a`, components: Object.entries(fields).map(([id, value]) => ({ type: 18, component: { type: 4, custom_id: id, value } })) } } as Interaction,
+    { repo: w.repo(), api: w.discord, now: T, env: {}, defer: (p) => void pending.push(p) },
+  );
+  await Promise.all(pending);
+}
+
+describe("настройки на сайте: остальные настройки — чтение по умолчанию", () => {
+  it("у нового владельца все новые поля — стартовые значения бота", async () => {
+    // стартовые значения бота — по пустой базе (проверочный мир выключает часть из них: test/world.ts)
+    const s = settingsView(readSettings([]), T) as any;
+    const p = (await (await call("GET")).json()) as any;
+    expect(s.away.dayOffHours).toBe(4);
+    expect(s.words).toEqual({ morning: "09:00", evening: "19:00" });
+    expect(s.ladder).toMatchObject({ preset: "standard", custom: "" });
+    expect(s.thresholds).toMatchObject({ heat: 35, frost: -15, wind: 60, rain: 15 });
+    expect(s.thresholds.ranges.heat).toEqual([20, 55]);
+    expect(s.character).toEqual({ character: "maid", mood: true, live: true, dayVoice: true });
+    expect(s.style).toEqual({ level: 2, script: "cyrillic", sfx: "kana", honorifics: true, kaomoji: "auto", hints: false });
+    expect(s.digests).toEqual({ animePick: "12:00", reading: { dow: 6, at: "11:00" }, weeklyCopy: true });
+    expect(s.misc).toEqual({ llm: false, recent: false, sound: false });
+    expect(p.ladderPresets.map((x: any) => x.value)).toEqual(["soft", "standard", "strong"]);
+    expect(p.ladderPresets[1]).toMatchObject({ label: "Стандартно", steps: "0 10 20 40" });
+  });
+});
+
+describe("настройки на сайте: остальные настройки — запись", () => {
+  it("выходной на N часов: как /quiet; от 1 до 24, только число", async () => {
+    const r = await save({ section: "away", hours: 4 });
+    expect(r.settings.away.until).toBe(T + 4 * 60 * 60 * 1000);
+    expect((await w.settings()).awayUntil).toBe(T + 4 * 60 * 60 * 1000);
+    expect((await save({ section: "away", days: 0 })).settings.away.until).toBe(0);
+    const before = allSettings();
+    for (const hours of [0, 25, -1, 1.5, "4", null]) expect((await save({ section: "away", hours })).status).toBe(400);
+    expect(allSettings()).toBe(before);
+  });
+
+  it("«утром» и «вечером»: то же, что окно Discord; пусто — по умолчанию; кривое время ничего не пишет", async () => {
+    const r = await save({ section: "words", morning: "7:30", evening: "" });
+    expect(r.settings.words).toEqual({ morning: "07:30", evening: "19:00" });
+    expect([raw("time_morning"), raw("time_evening")]).toEqual(["07:30", ""]);
+    const site = allSettings();
+    await w.repo().exec([setSetting("time_morning", ""), setSetting("time_evening", "20:00")]);
+    await discordModal("m_dw", { morning: "7:30", evening: "" });
+    expect(allSettings()).toBe(site);
+    const before = allSettings();
+    for (const bad of [{ morning: "утро", evening: "" }, { morning: "", evening: "25:00" }, { morning: 7, evening: "" }, { evening: "" }]) expect((await save({ section: "words", ...bad })).status).toBe(400);
+    expect(allSettings()).toBe(before);
+  });
+
+  it("как часто напоминать: вариант или свои числа (как окно Discord), лишнее — ошибка", async () => {
+    expect((await save({ section: "ladder", preset: "strong" })).settings.ladder).toMatchObject({ preset: "strong", custom: "" });
+    expect(raw("default_ladder")).toBe('{"preset":"strong"}');
+    expect((await w.settings()).defaultLadder).toEqual({ preset: "strong" });
+    const r = await save({ section: "ladder", custom: "20, 10 5" });
+    expect(r.settings.ladder).toMatchObject({ preset: null, custom: "0 5 10 20" });
+    expect(r.settings.ladder.label).toContain("0, 5, 10, 20");
+    const site = allSettings();
+    await w.repo().exec([setSetting("default_ladder", '{"preset":"soft"}')]);
+    await discordModal("m_ladn", { nums: "20, 10 5" });
+    expect(allSettings()).toBe(site);
+    const before = allSettings();
+    for (const bad of [{ preset: "extreme" }, { custom: "abc" }, { custom: "" }, { custom: "0 2000" }, { custom: 5 }, {}]) expect((await save({ section: "ladder", ...bad })).status).toBe(400);
+    expect(allSettings()).toBe(before);
+  });
+
+  it("пороги погоды: четыре числа как в окне Discord; пустое — стартовое; вне предела или не число — ошибка", async () => {
+    const r = await save({ section: "thresholds", heat: "38", frost: "-20", wind: 70, rain: "20" });
+    expect(r.settings.thresholds).toMatchObject({ heat: 38, frost: -20, wind: 70, rain: 20 });
+    expect(raw("weather_th")).toBe("38 -20 70 20");
+    const site = allSettings();
+    await w.repo().exec([setSetting("weather_th", "30 -10 50 10")]);
+    await discordModal("m_wth", { heat: "38", frost: "-20", wind: "70", rain: "20" });
+    expect(allSettings()).toBe(site);
+    expect((await save({ section: "thresholds", heat: "", frost: "", wind: "", rain: "" })).settings.thresholds).toMatchObject({ heat: 35, frost: -15, wind: 60, rain: 15 });
+    const before = allSettings();
+    for (const bad of [{ heat: "100" }, { frost: "5" }, { wind: "abc" }, { rain: "1" }, { heat: null }, { heat: undefined }]) {
+      expect((await save({ section: "thresholds", heat: "35", frost: "-15", wind: "60", rain: "15", ...bad })).status).toBe(400);
+    }
+    expect(allSettings()).toBe(before);
+  });
+
+  it("характер: вид, настроение, живые реплики, образы дня; бот читает записанное; непонятное — ошибка", async () => {
+    const r = await save({ section: "character", character: "neutral", mood: false, live: false, dayVoice: false });
+    expect(r.settings.character).toEqual({ character: "neutral", mood: false, live: false, dayVoice: false });
+    expect(await w.settings()).toMatchObject({ character: "neutral", moodOn: false, liveOn: false, dayVoiceOn: false });
+    expect((await save({ section: "character", character: "maid", mood: true, live: true, dayVoice: true })).settings.character.character).toBe("maid");
+    const before = allSettings();
+    for (const bad of [{ character: "robot" }, { mood: "yes" }, { live: 1 }, { dayVoice: null }, { character: undefined }]) {
+      expect((await save({ section: "character", character: "maid", mood: true, live: true, dayVoice: true, ...bad })).status).toBe(400);
+    }
+    expect(allSettings()).toBe(before);
+  });
+
+  it("стиль речи: уровень, письмо, манга-звуки, каомодзи, обращения, подсказки; непонятное — ошибка", async () => {
+    const style = { level: 3, script: "mixed", sfx: "cyrillic", honorifics: false, kaomoji: "on", hints: true };
+    expect((await save({ section: "style", ...style })).settings.style).toEqual(style);
+    expect((await w.settings()).style).toEqual(style);
+    const before = allSettings();
+    for (const bad of [{ level: 4 }, { level: "2" }, { script: "klingon" }, { sfx: "loud" }, { kaomoji: "always" }, { honorifics: "yes" }, { hints: null }, { level: undefined }]) {
+      expect((await save({ section: "style", ...style, ...bad })).status).toBe(400);
+    }
+    expect(allSettings()).toBe(before);
+  });
+
+  it("раз в неделю: подборка аниме, чтение (как окно Discord), копия дел; выкл; кривое — ошибка", async () => {
+    const r = await save({ section: "digests", animePick: "18:00", reading: { dow: 7, at: "10:30" }, weeklyCopy: false });
+    expect(r.settings.digests).toEqual({ animePick: "18:00", reading: { dow: 7, at: "10:30" }, weeklyCopy: false });
+    expect([raw("anime_pick"), raw("reading"), raw("weekly_copy")]).toEqual(["18:00", "7@10:30", "off"]);
+    expect(await w.settings()).toMatchObject({ animePick: 18 * 60, reading: { dow: 7, at: 10 * 60 + 30 }, weeklyCopy: false });
+    const site = allSettings();
+    await w.repo().exec([setSetting("reading", "6@11:00")]);
+    await discordModal("m_read", { when: "воскресенье 10:30" });
+    expect(raw("reading")).toBe("7@10:30");
+    expect(allSettings()).toBe(site);
+    const off = await save({ section: "digests", animePick: "", reading: null, weeklyCopy: true });
+    expect(off.settings.digests).toEqual({ animePick: null, reading: null, weeklyCopy: true });
+    expect([raw("anime_pick"), raw("reading"), raw("weekly_copy")]).toEqual(["off", "off", "on"]);
+    const before = allSettings();
+    const ok = { animePick: "12:00", reading: { dow: 6, at: "11:00" }, weeklyCopy: true };
+    for (const bad of [{ animePick: "25:00" }, { animePick: 12 }, { animePick: undefined }, { reading: { dow: 8, at: "11:00" } }, { reading: { dow: 6, at: "" } }, { reading: "суббота" }, { weeklyCopy: "да" }]) {
+      expect((await save({ section: "digests", ...ok, ...bad })).status).toBe(400);
+    }
+    expect(allSettings()).toBe(before);
+  });
+
+  it("прочее: понимание моделью, недавние дела, звук для всего; не логические значения — ошибка", async () => {
+    expect((await save({ section: "misc", llm: true, recent: true, sound: true })).settings.misc).toEqual({ llm: true, recent: true, sound: true });
+    expect(await w.settings()).toMatchObject({ llmOn: true, recentOn: true, soundAll: true });
+    const before = allSettings();
+    for (const bad of [{ llm: "1" }, { recent: 1 }, { sound: null }, { llm: undefined }]) expect((await save({ section: "misc", llm: true, recent: true, sound: true, ...bad })).status).toBe(400);
+    expect(allSettings()).toBe(before);
+  });
+});
+
+describe("настройки на сайте: страница", () => {
+  it("в странице есть карточки новых разделов и пометка о том, что осталось в Discord", async () => {
+    const html = await (await handleSite(new Request(`${ORIGIN}/site`, { headers: { cookie: `${SITE_COOKIE}=${cookie}` } }), ctx(T))).text();
+    for (const mark of ["dayWordsCard", "ladderCard", "thresholdsCard", "characterCard", "styleCard", "digestsCard", "miscCard", "Выходной на ", "остались только каналы"]) expect(html).toContain(mark);
   });
 });

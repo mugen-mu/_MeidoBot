@@ -1,6 +1,6 @@
 // Проверка значений настроек, общая для окон Discord (`discord/interactions.ts`) и страницы настроек на сайте (`web/settings.ts`):
 // одни и те же правила в обоих местах, поэтому значение, записанное с сайта, бот читает так же, как записанное в Discord.
-import { DAY, fmtHHMM, parseHHMM } from "./time/tz.ts";
+import { DAY, HOUR, fmtHHMM, parseHHMM } from "./time/tz.ts";
 
 /** Самый долгий отъезд, дней (как в окне «Я в отъезде»). */
 export const AWAY_MAX_DAYS = 90;
@@ -51,6 +51,12 @@ export function quietTimes(from: string, to: string): { from: string; to: string
 
 /** Отъезд: число дней 0..90 (0 — выключить). */
 export const validAwayDays = (days: number): boolean => Number.isInteger(days) && days >= 0 && days <= AWAY_MAX_DAYS;
+
+/** «Выходной на N часов» (кнопка рядом с отъездом): от 1 до 24 часов. */
+export const validDayOffHours = (hours: number): boolean => Number.isInteger(hours) && hours >= 1 && hours <= 24;
+
+/** Значение `away_until` для «выходного на N часов». */
+export const dayOffUntil = (hours: number, now: number): number => now + hours * HOUR;
 
 /** Значение `away_until`: «до какого момента молчать»; 0 — не в отъезде. */
 export const awayUntil = (days: number, now: number): number => (days > 0 ? now + days * DAY : 0);

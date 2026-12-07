@@ -471,6 +471,8 @@ export function warnDue(a: { on: boolean; today: string; doneDay: string | undef
 
 const RANGES: Record<keyof WeatherThresholds, [number, number]> = { heat: [20, 55], frost: [-60, 0], wind: [20, 200], rain: [5, 300] };
 const ORDER: (keyof WeatherThresholds)[] = ["heat", "frost", "wind", "rain"];
+/** Допустимые пределы порогов (для подсказок на странице настроек). */
+export const THRESHOLD_RANGES: Readonly<Record<keyof WeatherThresholds, readonly [number, number]>> = RANGES;
 
 export function parseThresholds(raw: string | undefined | null): WeatherThresholds {
   const def = WEATHER_CONFIG.thresholds;
