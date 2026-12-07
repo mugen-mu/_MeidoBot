@@ -50,6 +50,7 @@ import {
   unfreezeOps,
 } from "../service.ts";
 import { type AppSettings, DM_BACKUP_KEY, dmAllOn, rainModeOf, timeOpts } from "../settings.ts";
+import { AWAY_MAX_DAYS, awayUntil, quietTimes, timeOrOff, validAwayDays, validTimeZone, weeklyFromText } from "../settingsInput.ts";
 import { nextRainMode } from "../rain.ts";
 import { WEATHER_FAIL_REPLY, fetchWeather, outsideNow, thresholdsFromFields, serializeThresholds } from "../weather.ts";
 import { nextPickAt } from "../anime/pickGenres.ts";
@@ -160,7 +161,6 @@ const update = (body: MessageBody): Reply => ({ type: 7, data: { embeds: [], ...
 const quietText = (c: { meta: Map<string, string>; now: number; s: AppSettings }): string | null =>
   isQuietNow(c.meta.get(QUIET_META_KEY), c.now) ? formatWhen(Number(c.meta.get(QUIET_META_KEY)), c.now, c.s.tz) : null;
 
-const WD_BY_NAME: Record<string, number> = { понедельник: 1, вторник: 2, среда: 3, четверг: 4, пятница: 5, суббота: 6, воскресенье: 7 };
 
 export async function handleInteraction(i: Interaction, ctx: HandlerCtx): Promise<Reply> {
   if (i.type === 1) return { type: 1 };
@@ -478,7 +478,7 @@ async function setAway(c: C, days: number): Promise<string> {
     await c.repo.exec([setSetting("away_until", "0")]);
     return "Режим «я в отъезде» выключен.";
   }
-  const until = c.now + days * DAY;
+  const until = awayUntil(days, c.now);
   await c.repo.exec([setSetting("away_until", String(until))]);
   return `Бот молчит до ${formatWhen(until, c.now, c.s.tz)}. При возвращении придёт одна сводка.`;
 }
@@ -1228,16 +1228,15 @@ async function onModal(c: C): Promise<Reply> {
     case "m_split":
       return nav(await splitSubmit(c, id, v));
     case "m_quiet": {
-      const from = parseHHMM(str(v.get("from")));
-      const to = parseHHMM(str(v.get("to")));
-      if (from === null || to === null) return eph("Время нужно в виде ЧЧ:ММ, например 23:00.");
-      return settingsUpdate(c, [setSetting("quiet_from", fmtHHMM(from)), setSetting("quiet_to", fmtHHMM(to))], sec);
+      const q = quietTimes(str(v.get("from")), str(v.get("to")));
+      if (!q) return eph("Время нужно в виде ЧЧ:ММ, например 23:00.");
+      return settingsUpdate(c, [setSetting("quiet_from", q.from), setSetting("quiet_to", q.to)], sec);
     }
     case "m_summ":
       return summSubmit(c, v, sec);
     case "m_away": {
       const days = Number(str(v.get("days")));
-      if (!Number.isInteger(days) || days < 0 || days > 90) return eph("Нужно число дней от 0 до 90.");
+      if (!validAwayDays(days)) return eph(`Нужно число дней от 0 до ${AWAY_MAX_DAYS}.`);
       await setAway(c, days);
       return settingsUpdate(c, [], sec);
     }
@@ -1406,32 +1405,20 @@ async function splitSubmit(c: C, id: string, v: Map<string, string | string[]>):
 async function summSubmit(c: C, v: Map<string, string | string[]>, sec?: Section): Promise<Reply> {
   const ops: Op[] = [];
   const errors: string[] = [];
-  const timeOrOff = (raw: string, label: string, key: string) => {
-    const t = raw.toLowerCase();
-    if (t === "" || t === "выкл" || t === "off") return void ops.push(setSetting(key, "off"));
-    const m = parseHHMM(raw);
-    if (m === null) return void errors.push(`${label}: нужно ЧЧ:ММ или «выкл»`);
-    ops.push(setSetting(key, fmtHHMM(m)));
+  const timeOrOffOp = (raw: string, label: string, key: string) => {
+    const value = timeOrOff(raw);
+    if (value === null) return void errors.push(`${label}: нужно ЧЧ:ММ или «выкл»`);
+    ops.push(setSetting(key, value));
   };
-  timeOrOff(str(v.get("morning")), "Утренняя сводка", "summary_morning");
-  timeOrOff(str(v.get("evening")), "Вечерняя сводка", "summary_evening");
-  const weekly = str(v.get("weekly")).toLowerCase();
-  if (weekly === "" || weekly === "выкл" || weekly === "off") ops.push(setSetting("weekly", "off"));
-  else {
-    const m = /^(\S+)\s+(\d{1,2}[:.]\d{2})$/.exec(weekly);
-    const dow = m && Object.hasOwn(WD_BY_NAME, m[1]) ? WD_BY_NAME[m[1]] : undefined; // hasOwn: «constructor» не должно стать днём недели
-    const at = m ? parseHHMM(m[2]) : null;
-    if (dow && at !== null) ops.push(setSetting("weekly", `${dow}@${fmtHHMM(at)}`));
-    else errors.push("Итоги недели: например «воскресенье 19:00» или «выкл»");
-  }
+  timeOrOffOp(str(v.get("morning")), "Утренняя сводка", "summary_morning");
+  timeOrOffOp(str(v.get("evening")), "Вечерняя сводка", "summary_evening");
+  const weekly = weeklyFromText(str(v.get("weekly")));
+  if (weekly === null) errors.push("Итоги недели: например «воскресенье 19:00» или «выкл»");
+  else ops.push(setSetting("weekly", weekly));
   const tz = str(v.get("tz"));
   if (tz) {
-    try {
-      new Intl.DateTimeFormat("en", { timeZone: tz });
-      ops.push(setSetting("tz", tz));
-    } catch {
-      errors.push("Часовой пояс: нужно название вроде Europe/Kyiv");
-    }
+    if (validTimeZone(tz)) ops.push(setSetting("tz", tz));
+    else errors.push("Часовой пояс: нужно название вроде Europe/Kyiv");
   }
   if (errors.length) return eph(errors.join("\n"));
   return settingsUpdate(c, ops, sec);

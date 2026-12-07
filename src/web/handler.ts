@@ -6,11 +6,13 @@
 //   POST /site/api/anime/N  и /site/api/reading/N — отметка (JSON {op, …}), ответ — свежая карточка
 //   GET  /site/api/tasks    дела (открытые и замороженные); POST /site/api/tasks — добавить дело
 //   POST /site/api/task/N   действие над делом по номеру срабатывания: done, snooze, edit, delete, stop, unfreeze
+//   GET  /site/api/settings настройки бота (сводки, тишина, отъезд, свет, вода, газ, дождь и погода); POST — записать один раздел (`settings.ts`)
 // Пароль лежит только в секрете Cloudflare `SITE_PASSWORD`; без него сайта нет (404).
 import type { Repo } from "../db/repo.ts";
 import { appPage, loginPage, pageCsp } from "./page.ts";
 import { ATTEMPT_INTERVAL_MS, SITE_COOKIE, attemptLogin, cookieHeader, deviceKnown, forgetDevice, readCookie } from "./auth.ts";
 import { applyAnime, applyReading, loadAll } from "./data.ts";
+import { applySettings, settingsPayload } from "./settings.ts";
 import { addTask, applyTask, loadTasks } from "./tasks.ts";
 
 export interface SiteCtx {
@@ -38,7 +40,7 @@ function html(render: (nonce: string) => string, status = 200, extra: Record<str
 }
 
 /** Вкладки страницы: ссылка от бота может вести на любую («/site#tasks»), вход возвращает на неё. */
-const TABS = ["tasks", "anime", "manga", "ranobe"];
+const TABS = ["tasks", "anime", "manga", "ranobe", "settings"];
 
 const minutes = (ms: number): number => Math.max(1, Math.ceil(ms / 60_000));
 const plural = (n: number): string => (n % 10 === 1 && n % 100 !== 11 ? "минуту" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "минуты" : "минут");
@@ -104,10 +106,12 @@ export async function handleSite(request: Request, c: SiteCtx): Promise<Response
     return json(await loadAll(c.repo, c.now, settings.tz));
   }
   if (path === "/site/api/tasks" && request.method === "GET") return json(await loadTasks(c.repo, c.now, settings.tz));
+  if (path === "/site/api/settings" && request.method === "GET") return json(settingsPayload(settings, c.now));
 
   const m = /^\/site\/api\/(anime|reading|task)\/(\d{1,9})$/.exec(path);
   const isAdd = path === "/site/api/tasks";
-  if ((!m && !isAdd) || !post) return NOT_FOUND();
+  const isSettings = path === "/site/api/settings";
+  if ((!m && !isAdd && !isSettings) || !post) return NOT_FOUND();
   if (foreignOrigin(request, url) || !(request.headers.get("content-type") ?? "").includes("application/json")) return json({ error: "Запрос не принят." }, 403);
   let body: Record<string, unknown>;
   try {
@@ -116,6 +120,10 @@ export async function handleSite(request: Request, c: SiteCtx): Promise<Response
     body = parsed as Record<string, unknown>;
   } catch {
     return json({ error: "Не поняла запрос." }, 400);
+  }
+  if (isSettings) {
+    const r = await applySettings({ repo: c.repo, now: c.now, settings }, body);
+    return "error" in r ? json(r, 400) : json(r);
   }
   const tctx = { repo: c.repo, now: c.now, settings, ownerId: meta.get("owner_id") ?? c.ownerId ?? null };
   if (isAdd) {

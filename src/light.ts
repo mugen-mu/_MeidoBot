@@ -176,6 +176,9 @@ export function groupsFor(group: string, data: LightData): string[] {
  */
 export const groupName = (key: string, newScheme = false): string => NEW_TO_LEGACY[key] ?? (newScheme ? key.replace(/\.1$/, "") : key);
 
+/** Прежнее имя группы новой нумерации («15» -> «3.1»), если известно. */
+export const legacyNameOf = (id: string): string | null => NEW_TO_LEGACY[`${id}.1`] ?? null;
+
 /** Имя группы с прежним именем в скобках, когда оно известно: «15 (3.1)», «16». Для записи списком номеров. */
 const numberedName = (key: string): string => {
   const n = key.replace(/\.1$/, "");

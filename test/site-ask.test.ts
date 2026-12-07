@@ -97,6 +97,13 @@ describe("siteAskMessage: ответ", () => {
     expect(siteTabOf("ссылка на список аниме")).toBe("anime");
     expect(siteTabOf("где список манги")).toBe("manga");
     expect(siteTabOf("где мой список ранобэ")).toBe("ranobe");
+    expect(siteTabOf("ссылка на настройки")).toBe("settings");
+    expect(isSiteQuestion("ссылка на настройки")).toBe(true);
+    expect(isSiteQuestion("где настройки на сайте")).toBe(true);
+    expect(isSiteQuestion("настройки")).toBe(false); // одно слово без «ссылка» или «сайт» — не просьба
+    const st = siteAskMessage("https://x.workers.dev/site", true, "ссылка на настройки");
+    expect(st.content).toContain("<https://x.workers.dev/site#settings>");
+    expect((st.components![0].components[0] as any).label).toBe("🌐 Настройки на сайте");
     expect(siteTabOf("где мой список")).toBeNull();
     expect(siteTabOf("сайт")).toBeNull();
     const t = siteAskMessage("https://x.workers.dev/site", true, "ссылка на дела");

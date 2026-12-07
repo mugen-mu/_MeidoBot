@@ -2,6 +2,8 @@
 // отдаёт Worker, и только после входа (`handler.ts`). Скрипт и стили — с одноразовой меткой (nonce) в заголовке защиты (CSP).
 // Тексты на странице подставляются через textContent (не innerHTML): названия тайтлов из базы не могут стать кодом.
 
+import { SETTINGS_CSS, SETTINGS_JS } from "./settingsPage.ts";
+
 const BASE_CSS = String.raw`
 /* Стандартный стиль (решение Ihor 2026-12-01): палитры Akari Paper (светлая) и Ember (тёмная), выбор по теме устройства.
    Имена здесь: card = panel, chip = sel, line = border, accent-t = accent-on, accent-x = accent-text, ok-x = ok-text, bad = danger. */
@@ -79,7 +81,7 @@ footer{padding:0 12px 28px;text-align:center}
 .opt.danger{border-color:var(--bad);color:var(--bad)}
 .opt.danger.on{background:var(--bad);color:var(--bad-t)}
 .hint{margin:0 0 8px;color:var(--muted);font-size:13px}
-`;
+${SETTINGS_CSS}`;
 
 const LOGIN_CSS = String.raw`
 body{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
@@ -101,7 +103,7 @@ const APP_JS = String.raw`
   var READ_ST = [["reading", "Читаю"], ["waiting", "Жду продолжения"], ["planned", "В планах"], ["done", "Дочитал"], ["dropped", "Бросил"]];
   var LIKES = [[2, "🔥", "В восторге"], [1, "❤", "Понравилось"], [-1, "😐", "Так себе"], [-2, "👎", "Не зашло"]];
   var LIKE_ICON = { "2": "🔥", "1": "❤", "-1": "😐", "-2": "👎" };
-  var TABS = [["tasks", "Дела"], ["anime", "Аниме"], ["manga", "Манга"], ["ranobe", "Ранобэ"]];
+  var TABS = [["tasks", "Дела"], ["anime", "Аниме"], ["manga", "Манга"], ["ranobe", "Ранобэ"], ["settings", "⚙"]];
   var TASK_FILTERS = [["hot", "Висит"], ["today", "Сегодня"], ["week", "Неделя"], ["none", "Без срока"], ["all", "Все"], ["frozen", "Заморожено"]];
   var PAGE = 60;
   var data = { anime: [], reading: [], tasks: null, listLoaded: false };
@@ -159,7 +161,7 @@ const APP_JS = String.raw`
   function restoreUi() {
     try {
       var s = JSON.parse(localStorage.getItem("meido_ui") || "null");
-      if (s && s.status && ["tasks", "anime", "manga", "ranobe"].indexOf(s.tab) >= 0) {
+      if (s && s.status && ["tasks", "anime", "manga", "ranobe", "settings"].indexOf(s.tab) >= 0) {
         ui.tab = s.tab;
         for (var k in ui.status) if (typeof s.status[k] === "string") ui.status[k] = s.status[k];
         if (typeof s.tf === "string") ui.tf = s.tf;
@@ -167,7 +169,7 @@ const APP_JS = String.raw`
     } catch (e) { /* нет сохранённого */ }
     // ссылка от бота может вести сразу на нужную вкладку: /site#tasks
     var h = (location.hash || "").replace("#", "");
-    if (["tasks", "anime", "manga", "ranobe"].indexOf(h) >= 0) ui.tab = h;
+    if (["tasks", "anime", "manga", "ranobe", "settings"].indexOf(h) >= 0) ui.tab = h;
   }
 
   // ---------- данные ----------
@@ -553,15 +555,18 @@ const APP_JS = String.raw`
     if (rows.length > ui.limit) more.appendChild(btn("Показать ещё (" + (rows.length - ui.limit) + ")", "showmore", function () { ui.limit += PAGE; render(); }));
   }
 
+${SETTINGS_JS}
   // ---------- вид ----------
   function renderTabs() {
     var box = $("tabs");
     box.textContent = "";
     TABS.forEach(function (t) {
-      var n = t[0] === "tasks" ? (tasksReady() ? data.tasks.open.length : "") : !data.listLoaded ? "" : t[0] === "anime" ? data.anime.length : data.reading.filter(function (r) { return r.kind === t[0]; }).length;
-      var b = btn(t[1], "tab" + (ui.tab === t[0] ? " on" : ""), function () {
+      var n = t[0] === "settings" ? "" : t[0] === "tasks" ? (tasksReady() ? data.tasks.open.length : "") : !data.listLoaded ? "" : t[0] === "anime" ? data.anime.length : data.reading.filter(function (r) { return r.kind === t[0]; }).length;
+      var b = btn(t[1], "tab" + (t[0] === "settings" ? " gear" : "") + (ui.tab === t[0] ? " on" : ""), function () {
         ui.tab = t[0]; ui.open = null; ui.snooze = null; ui.limit = PAGE; saveUi(); render();
+        if (t[0] === "settings" && !sdata) loadSettings().catch(function (e) { toast(e.message); });
       });
+      if (t[0] === "settings") b.setAttribute("aria-label", "Настройки");
       b.appendChild(el("small", "", String(n)));
       box.appendChild(b);
     });
@@ -585,6 +590,10 @@ const APP_JS = String.raw`
   }
   function render() {
     renderTabs();
+    var settingsTab = ui.tab === "settings";
+    $("q").style.display = settingsTab ? "none" : "";
+    $("chips").style.display = settingsTab ? "none" : "";
+    if (settingsTab) { renderSettings(); return; }
     if (ui.tab === "tasks") { renderTasks(); return; }
     var items = tabItems();
     renderChips(items);
@@ -610,6 +619,7 @@ const APP_JS = String.raw`
     api("GET", "/site/api/tasks").then(function (res) { data.tasks = res; render(); }).catch(function (e) {
       if (ui.tab === "tasks") { $("list").textContent = ""; $("list").appendChild(el("div", "empty", e.message)); }
     });
+    if (ui.tab === "settings") loadSettings().catch(function (e) { $("list").textContent = ""; $("list").appendChild(el("div", "empty", e.message)); });
     api("GET", "/site/api/list").then(function (res) {
       data.anime = res.anime;
       data.reading = res.reading;

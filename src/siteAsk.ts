@@ -13,6 +13,7 @@ const FILLER = new Set([
   ...ASK_COMMON,
   "где", "куда", "мой", "моя", "моё", "мое", "мои", "моего", "мою", "моей", "мне", "нужна", "нужен", "нужно", "открой", "открыть", "зайти", "войти", "этот", "эту", "ту", "тот",
   "список", "списка", "списку", "списки", "списков", "списком", "аниме", "тайтлы", "тайтлов", "манга", "манги", "мангу", "ранобэ", "ранобе", "чтение", "чтения", "чтению", "отметок", "отметки",
+  "настройки", "настроек", "настройкам", "настройками", "настройках", "настройка",
   "отмечать", "отметить", "тыкать", "дел", "делами", "делам", "делах", "задачи", "задач", "задачам", "задачами", "задачах", "задача", "посмотреть", "смотреть", "почитать", "читать", "своё", "свое", "свой", "всё", "все",
 ]);
 
@@ -34,10 +35,11 @@ export function isSiteQuestion(text: string): boolean {
 }
 
 /** Какую вкладку сайта просят: «ссылка на дела» — дела, «на список аниме» — аниме и т. д.; null — без уточнения (откроется последняя). */
-export type SiteTab = "tasks" | "anime" | "manga" | "ranobe";
+export type SiteTab = "tasks" | "anime" | "manga" | "ranobe" | "settings";
 export function siteTabOf(text: string): SiteTab | null {
   const ws = askWords(text);
   if (ws.some((w) => /^(?:дела|дел|делами|делам|делах|задачи|задач|задачам|задачами|задачах|задача)$/u.test(w))) return "tasks";
+  if (ws.some((w) => /^(?:настройки|настроек|настройкам|настройками|настройках|настройка)$/u.test(w))) return "settings";
   if (ws.includes("аниме")) return "anime";
   if (ws.some((w) => /^(?:манга|манги|мангу)$/u.test(w))) return "manga";
   if (ws.some((w) => /^(?:ранобэ|ранобе)$/u.test(w))) return "ranobe";
@@ -55,10 +57,10 @@ export function siteAskMessage(url: string | null, siteOn: boolean, original: st
   }
   const tab = siteTabOf(original);
   const link = tab ? `${url}#${tab}` : url;
-  const what = tab === "tasks" ? "Ваши дела" : tab ? "Ваш список" : "Дела и списки (аниме, манга, ранобэ)";
+  const what = tab === "tasks" ? "Ваши дела" : tab === "settings" ? "Настройки бота" : tab ? "Ваш список" : "Дела и списки (аниме, манга, ранобэ)";
   return {
     content: `${what} на сайте: <${link}>\nПароль спросит один раз на новом устройстве, потом запомнит.`,
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: tab === "tasks" ? "🌐 Дела на сайте" : "🌐 Список на сайте", url: link }, button] }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: tab === "tasks" ? "🌐 Дела на сайте" : tab === "settings" ? "🌐 Настройки на сайте" : "🌐 Список на сайте", url: link }, button] }],
     allowed_mentions: { parse: [] },
   };
 }
