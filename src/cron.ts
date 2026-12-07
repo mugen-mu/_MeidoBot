@@ -98,6 +98,7 @@ import {
   fetchRain, logStamp, parseRainOutbox, parseRainState, planRain, serializeRainState,
 } from "./rain.ts";
 import { MINUTE, addDaysWall, localDate, nextTimeOfDay, wallOf } from "./time/tz.ts";
+import { runWeeklyCopy } from "./weeklyCopy.ts";
 
 export const RESERVE = 3;
 export const MAX_SENDS = 35;
@@ -1406,6 +1407,13 @@ ${n.text}` } : n;
           }
         }
       }
+    }
+
+    // 2б5в. еженедельная копия дел (2026-12-07): воскресенье после «утра» (или понедельник, если воскресенье пропущено) — файл в личку, раз в неделю
+    {
+      const wc = await runWeeklyCopy({ repo, api, now, s, meta, owner, away, minuteOfDay, room: room2 });
+      ops2.push(...wc.ops);
+      report.notes.push(...wc.notes);
     }
 
     // 2б6. аниме: ночное обновление расписания и утреннее «посмотрели?»

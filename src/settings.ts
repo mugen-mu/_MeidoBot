@@ -79,6 +79,8 @@ export interface AppSettings {
   pickAvoid: GenreKey[];
   /** субботнее сообщение про чтение (манга и ранобэ, src/reading): день недели 1..7 и время; null = выкл. По умолчанию суббота 11:00 (слова Ihor: «раз в неделю, по субботам») */
   reading: { dow: number; at: number } | null;
+  /** еженедельная копия дел: по воскресеньям в «утро» бот сам присылает в личку файл (src/weeklyCopy.ts); вкл по умолчанию (слово Ihor 2026-12-07) */
+  weeklyCopy: boolean;
 }
 
 /** Ключ меты с копией каналов до включения «Личка» (по нему выключение возвращает всё как было). */
@@ -97,7 +99,7 @@ export const SETTING_KEYS = [
   "tz", "default_ladder", "default_time", "quiet_enabled", "quiet_from", "quiet_to", "away_until",
   "summary_morning", "summary_evening", "weekly", "ch_remind", "ch_bot", "ch_today", "ch_forum", "ch_archive", "intake", "light", "water", "gas", "character", "mood_on", "day_voice",
   "style_level", "style_script", "style_sfx", "style_honorifics", "style_kaomoji", "hints_on", "llm_on", "live_on", "birthday",
-  "time_morning", "time_evening", "recent_on", "sound_all", "chores", "rain", "weather", "weather_warn", "weather_th", "anime_pick", "pick_genres", "pick_avoid", "reading",
+  "time_morning", "time_evening", "recent_on", "sound_all", "chores", "rain", "weather", "weather_warn", "weather_th", "anime_pick", "pick_genres", "pick_avoid", "reading", "weekly_copy",
 ] as const;
 
 function minutes(v: string | undefined, fallback: number | null): number | null {
@@ -173,6 +175,7 @@ export function readSettings(rows: { key: string; value: string }[]): AppSetting
     pickGenres: parseGenreList(m.get("pick_genres"), DEFAULT_LIKES),
     pickAvoid: parseGenreList(m.get("pick_avoid"), DEFAULT_AVOID),
     reading,
+    weeklyCopy: m.get("weekly_copy") !== "off",
   };
 }
 

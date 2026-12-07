@@ -305,8 +305,8 @@ export async function buildExport(repo: Repo, now: number, tz: string, maxBytes 
   return makeExport(await readRaw(repo), now, tz, maxBytes);
 }
 
-/** Подпись к файлу в личке и ответ на кнопку: сколько чего. */
-export function exportCaption(r: ExportResult, now: number, tz: string): string {
+/** Подпись к файлу в личке и ответ на кнопку: сколько чего. `weekly` — файл пришёл сам, по воскресеньям: в подпись добавлено, как это выключить. */
+export function exportCaption(r: ExportResult, now: number, tz: string, weekly = false): string {
   const c = r.counts;
   const parts = [`дел ${c.дела}`];
   if (c.повторяющиеся) parts.push(`из них повторяющихся ${c.повторяющиеся}`);
@@ -315,9 +315,10 @@ export function exportCaption(r: ExportResult, now: number, tz: string): string 
   if (c.календарь) parts.push(`дат в календаре ${c.календарь}`);
   const sizeKb = Math.max(1, Math.round(r.bytes / 1024));
   return [
-    `**Копия дел** на ${localIso(now, tz).replace("T", ", ").slice(0, 17)}`,
+    `**${weekly ? "Копия дел на воскресенье" : "Копия дел"}** на ${localIso(now, tz).replace("T", ", ").slice(0, 17)}`,
     `В файле: ${parts.join(", ")} (${sizeKb} КБ).`,
     r.trimmed ? "Файл получился слишком большим для Discord, поэтому закрытые дела в него не вошли." : "",
     "Это обычный текстовый файл, его откроет любой редактор. Храните в надёжном месте: в нём ваши дела. Паролей, ключей и журнала событий в файле нет.",
+    weekly ? "Такая копия приходит сама каждое воскресенье утром. Выключить: /settings → «⋯ Ещё» → «Еженедельная копия»." : "",
   ].filter(Boolean).join("\n");
 }

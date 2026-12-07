@@ -1105,6 +1105,9 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
         case "wxw":
           ops.push(setSetting("weather_warn", c.s.weatherWarn ? "off" : "on"));
           break;
+        case "wc":
+          ops.push(setSetting("weekly_copy", c.s.weeklyCopy ? "off" : "on"));
+          break;
         case "pk": {
           const at = nextPickAt(c.s.animePick);
           ops.push(setSetting("anime_pick", at === null ? "off" : fmtHHMM(at)));

@@ -429,6 +429,7 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
           `Погода (Днепр, Open-Meteo): в утренней сводке ${onOff(s.weatherOn)}; предупреждения ${onOff(s.weatherWarn)} — ${describeThresholds(s.weatherTh)}. Предупреждение приходит не чаще раза в сутки и не в тихие часы. Что на улице сейчас — «Меню» → «Ещё» → «Что на улице».`,
           `Подборка аниме по субботам: ${s.animePick === null ? "выкл" : `вкл, суббота ${fmtHHMM(s.animePick)}`}. Одно сообщение в неделю: что вышло и не посмотрено, что-то из «В планах», новинки сезона, похожее на любимое и сюрприз (не в тихие часы). Кнопка перебирает время: 12:00, 18:00, выкл.`,
           `Чтение (манга и ранобэ): ${describeReading(s)}. Раз в неделю бот пишет, что вышло и накопилось по тому, что вы читаете; не в тихие часы. Список — спросите «что я читаю».`,
+          `Еженедельная копия дел: ${onOff(s.weeklyCopy)}. По воскресеньям утром бот сам присылает в личные сообщения файл с делами (такой же, как по кнопке «Копия дел»); не в тихие часы, в отъезде не шлёт.`,
         ].join("\n"),
         [
           row(
@@ -451,6 +452,7 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
           row(
             btn(s.animePick === null ? "Подборка аниме: выкл" : `Подборка аниме: сб ${fmtHHMM(s.animePick)}`, "mn:tg:pk:a", s.animePick === null ? 2 : 3),
             btn(`Чтение: ${shortReading(s)}`, "mn:md:rd:a", s.reading ? 3 : 2),
+            btn(`Еженедельная копия: ${onOff(s.weeklyCopy)}`, "mn:tg:wc:a", s.weeklyCopy ? 3 : 2),
           ),
           back,
         ],

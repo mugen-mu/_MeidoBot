@@ -75,6 +75,7 @@ export class World {
     ops.push(setSetting("weather", "off"), setSetting("weather_warn", "off")); // прогноз погоды (src/weather.ts) включают только его тесты: иначе старые тесты считали бы лишние запросы
     ops.push(setSetting("rain", "off")); // дождь (src/rain.ts) включают только его тесты: иначе старые тесты считали бы лишние запросы
     ops.push(setSetting("anime_pick", "off")); // субботняя подборка аниме (NOW по умолчанию — суббота 12:00, как раз её время): включают только её тесты
+    ops.push(setSetting("weekly_copy", "off")); // еженедельная копия дел (src/weeklyCopy.ts, воскресенье после «утра»): включает только её тест, иначе воскресные тесты считали бы лишние подзапросы
     for (const [k, v] of Object.entries(opts.settings ?? {})) ops.push(setSetting(k, v));
     await this.repo().exec(ops);
   }
