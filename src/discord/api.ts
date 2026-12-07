@@ -13,15 +13,16 @@ import {
 const BASE = "https://discord.com/api/v10";
 
 export function createDiscordApi(token: string, fetchFn: typeof fetch = fetch): DiscordApi {
-  async function call(method: string, path: string, body?: unknown, opts: { okStatuses?: number[] } = {}): Promise<unknown> {
+  async function call(method: string, path: string, body?: unknown, opts: { okStatuses?: number[]; form?: FormData } = {}): Promise<unknown> {
+    // с файлом тело — multipart: заголовок типа с границей ставит сам fetch
     const res = await fetchFn(`${BASE}${path}`, {
       method,
       headers: {
         authorization: `Bot ${token}`,
-        "content-type": "application/json",
+        ...(opts.form ? {} : { "content-type": "application/json" }),
         "user-agent": "MeidoBot (personal, 0.1)",
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: opts.form ?? (body === undefined ? undefined : JSON.stringify(body)),
     });
     if (res.ok || opts.okStatuses?.includes(res.status)) {
       if (res.status === 204 || res.status === 404) return null;
@@ -71,6 +72,12 @@ export function createDiscordApi(token: string, fetchFn: typeof fetch = fetch): 
     async createDm(userId): Promise<{ id: string }> {
       return (await call("POST", "/users/@me/channels", { recipient_id: userId })) as { id: string };
     },
+    async postFile(channelId, body, file): Promise<SentMessage> {
+      const form = new FormData();
+      form.append("payload_json", JSON.stringify({ ...body, attachments: [{ id: 0, filename: file.name }] }));
+      form.append("files[0]", new Blob([file.content], { type: "application/json" }), file.name);
+      return (await call("POST", `/channels/${channelId}/messages`, undefined, { form })) as SentMessage;
+    },
     async editInteractionOriginal(appId, interactionToken, body: MessageBody): Promise<void> {
       await call("PATCH", `/webhooks/${appId}/${interactionToken}/messages/@original`, body);
     },
@@ -95,6 +102,7 @@ export function countedApi(api: DiscordApi, counter: Counter): DiscordApi {
     listGuildChannels: wrap(api.listGuildChannels.bind(api)),
     createChannel: wrap(api.createChannel.bind(api)),
     createDm: wrap(api.createDm.bind(api)),
+    postFile: wrap(api.postFile.bind(api)),
     editInteractionOriginal: wrap(api.editInteractionOriginal.bind(api)),
   };
 }
