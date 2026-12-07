@@ -52,6 +52,9 @@ export class World {
   /** Open-Meteo (прогноз, src/weather.ts: запрос с `daily=`): ответ-объект; функция — по текущему времени; null — не отвечает; Error — сбой сети */
   weather: unknown | ((now: number) => unknown) | Error | null = null;
   weatherFetches = 0;
+  /** страницы для «Прочитать позже» (html по адресу); null — не отвечает; адрес запрашивали — в pageFetches */
+  pages: Record<string, string | null> = {};
+  pageFetches: string[] = [];
   /** строки журнала, которые cron передал через log */
   logs: string[] = [];
   /** привязка модели (env.AI) для запуска cron; по умолчанию нет */
@@ -72,6 +75,7 @@ export class World {
     ops.push(setSetting("weather", "off"), setSetting("weather_warn", "off")); // прогноз погоды (src/weather.ts) включают только его тесты: иначе старые тесты считали бы лишние запросы
     ops.push(setSetting("rain", "off")); // дождь (src/rain.ts) включают только его тесты: иначе старые тесты считали бы лишние запросы
     ops.push(setSetting("anime_pick", "off")); // субботняя подборка аниме (NOW по умолчанию — суббота 12:00, как раз её время): включают только её тесты
+    ops.push(setSetting("weekly_copy", "off")); // еженедельная копия дел (src/weeklyCopy.ts, воскресенье после «утра»): включает только её тест, иначе воскресные тесты считали бы лишние подзапросы
     for (const [k, v] of Object.entries(opts.settings ?? {})) ops.push(setSetting(k, v));
     await this.repo().exec(ops);
   }
@@ -104,6 +108,11 @@ export class World {
         return this.water === null ? new Response("down", { status: 503 }) : Response.json(this.water);
       }
       const url = String(typeof input === "string" ? input : (input as { url?: string; href?: string })?.url ?? (input as { href?: string })?.href);
+      if (url in this.pages) {
+        this.pageFetches.push(url);
+        const page = this.pages[url];
+        return page === null ? new Response("down", { status: 503 }) : new Response(page, { headers: { "content-type": "text/html; charset=utf-8" } });
+      }
       if (url.includes("open-meteo") && url.includes("daily=")) {
         this.weatherFetches++;
         const r = typeof this.weather === "function" ? (this.weather as (n: number) => unknown)(now) : this.weather;

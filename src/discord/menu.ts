@@ -85,12 +85,13 @@ export function homeMessage(st: HomeStats): MessageBody {
 /**
  * «Ещё»: то, что нужно реже (настроение горничной, настройки). Свет — на главном экране (с 2026-11-09).
  * «🧊 Заморожено N» (этап 3) появляется, только когда есть что возвращать, — на виду экранов кнопок не прибавилось.
+ * «📤 Копия дел» (2026-12-07): бот присылает файл с копией дел в личные сообщения; кнопка спрятана здесь, на виду — те же пять команд и три кнопки.
  * «🌐 Список на сайте» (2026-11-29) — ссылка на сайт-трекер; есть, только когда на сайте задан пароль. Кнопка спрятана здесь, на виду — те же пять команд и три кнопки.
  */
 export function moreMessage(prefix: "mn" | "pn" = "mn", frozen = 0, siteLink: string | null = null): MessageBody {
   return body("**Ещё**", [
     row(btn("🎭 Настроение", `${prefix}:mo`), btn("⚙ Настройки", `${prefix}:st`), btn("🩺 Состояние", `${prefix}:ss`), ...(frozen > 0 ? [btn(`🧊 Заморожено ${frozen}`, `${prefix}:ls:z:0`)] : [])),
-    row(btn("📆 Календарь", `${prefix}:cal`), btn("⛅ Что на улице", `${prefix}:wx`), ...(siteLink ? [{ type: 2 as const, style: 5 as const, label: "🌐 Список на сайте", url: siteLink }] : []), btn("🏠 Меню", `${prefix}:home`)),
+    row(btn("📆 Календарь", `${prefix}:cal`), btn("⛅ Что на улице", `${prefix}:wx`), btn("📤 Копия дел", `${prefix}:ex`), ...(siteLink ? [{ type: 2 as const, style: 5 as const, label: "🌐 Список на сайте", url: siteLink }] : []), btn("🏠 Меню", `${prefix}:home`)),
   ]);
 }
 
@@ -428,6 +429,7 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
           `Погода (Днепр, Open-Meteo): в утренней сводке ${onOff(s.weatherOn)}; предупреждения ${onOff(s.weatherWarn)} — ${describeThresholds(s.weatherTh)}. Предупреждение приходит не чаще раза в сутки и не в тихие часы. Что на улице сейчас — «Меню» → «Ещё» → «Что на улице».`,
           `Подборка аниме по субботам: ${s.animePick === null ? "выкл" : `вкл, суббота ${fmtHHMM(s.animePick)}`}. Одно сообщение в неделю: что вышло и не посмотрено, что-то из «В планах», новинки сезона, похожее на любимое и сюрприз (не в тихие часы). Кнопка перебирает время: 12:00, 18:00, выкл.`,
           `Чтение (манга и ранобэ): ${describeReading(s)}. Раз в неделю бот пишет, что вышло и накопилось по тому, что вы читаете; не в тихие часы. Список — спросите «что я читаю».`,
+          `Еженедельная копия дел: ${onOff(s.weeklyCopy)}. По воскресеньям утром бот сам присылает в личные сообщения файл с делами (такой же, как по кнопке «Копия дел»); не в тихие часы, в отъезде не шлёт.`,
         ].join("\n"),
         [
           row(
@@ -450,6 +452,7 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
           row(
             btn(s.animePick === null ? "Подборка аниме: выкл" : `Подборка аниме: сб ${fmtHHMM(s.animePick)}`, "mn:tg:pk:a", s.animePick === null ? 2 : 3),
             btn(`Чтение: ${shortReading(s)}`, "mn:md:rd:a", s.reading ? 3 : 2),
+            btn(`Еженедельная копия: ${onOff(s.weeklyCopy)}`, "mn:tg:wc:a", s.weeklyCopy ? 3 : 2),
           ),
           back,
         ],

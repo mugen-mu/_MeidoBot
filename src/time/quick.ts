@@ -42,6 +42,12 @@ export function quickDue(key: string, now: number, tz: string, morning = 9 * 60,
     }
     case "wk":
       return at(addDaysWall(now, 7, tz), morning);
+    case "sat": {
+      // «В субботу» (вопрос про ссылку «Прочитать позже»): ближайшая суббота утром; в субботу после «утра» — следующая. В список быстрых вариантов не входит
+      const wd = wallOf(now, tz).wd;
+      const t = at(addDaysWall(now, (6 - wd + 7) % 7, tz), morning);
+      return t > now ? t : at(addDaysWall(now, ((6 - wd + 7) % 7) + 7, tz), morning);
+    }
     default:
       return null;
   }

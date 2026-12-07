@@ -1,7 +1,7 @@
 // Приём дела из текста: общий путь для /remind, /every, меню сообщения и обычного текста в канале «бот».
 import type { Repo } from "./db/repo.ts";
 import type { Source } from "./db/types.ts";
-import { type Look, confirmMessage, draftMessage } from "./discord/ui.ts";
+import { type Look, confirmMessage, draftMessage, linkAskMessage } from "./discord/ui.ts";
 import type { MessageBody } from "./discord/types.ts";
 import { describeSpec } from "./ladder.ts";
 import { newItemOps } from "./service.ts";
@@ -10,6 +10,7 @@ import { type AppSettings, timeOpts } from "./settings.ts";
 import { type AiBinding, understandPhrase } from "./llm.ts";
 import { describeLead, describeRecipe, formatWhen } from "./time/format.ts";
 import { parseInput } from "./time/parse.ts";
+import { domainOf, fetchPageTitle, readLaterLink } from "./readLater.ts";
 
 export interface CreateCtx {
   repo: Repo;
@@ -22,6 +23,8 @@ export interface CreateCtx {
   /** реплика горничной к подтверждению: вызывается с названием и «критично»; null — без реплики */
   /** реплика Хару под черновиком «когда напомнить?» (этап 2б); null — без реплики */
   drafted?: (title: string, critical: boolean) => Promise<string | null> | string | null;
+  /** запрос страницы для названия ссылки («Прочитать позже»); нет — название заменяет домен. Вызывающий сам считает подзапросы */
+  fetchFn?: typeof fetch;
   recorded?: (title: string, critical: boolean) => Promise<{ line: string; look: Look | null } | null> | { line: string; look: Look | null } | null;
 }
 
@@ -30,6 +33,7 @@ export type CreateResult =
   | { kind: "secret" }
   | { kind: "empty" }
   | { kind: "empty_series" }
+  | { kind: "bad_date"; reply: string }
   | { kind: "not_recurring" };
 
 /**
@@ -54,7 +58,28 @@ export async function createFromText(
   // Секрет не сохраняем, не разбираем и не пишем в журнал (DESIGN §10).
   if (detectSecret(text).secret) return { kind: "secret" };
   const at = opts.at ?? now;
+  // «Прочитать позже»: одна ссылка без времени (и не повтор через /every) — дело-ссылка, бот спрашивает «когда прочитать?»
+  const link = opts.requireRecurring ? null : readLaterLink(text, { now: at, ...timeOpts(settings) });
+  if (link) {
+    const page = ctx.fetchFn ? await fetchPageTitle(ctx.fetchFn, link.url) : null;
+    const domain = domainOf(link.url);
+    const title = page ?? (link.rest ? (link.rest.length > 120 ? `${link.rest.slice(0, 119).trimEnd()}…` : link.rest) : domain);
+    // в пояснении: комментарий хозяина (если он не стал названием) и сама ссылка — она придёт в напоминании
+    const comment = page && link.rest ? `${link.rest}
+` : "";
+    const body = `${opts.body ? `${opts.body}
+` : ""}${comment}${link.url}`;
+    const parsedLink = { title, due: null, past: false, recipe: null, leadDays: [], critical: false, timer: false, seriesEmpty: false };
+    const { ops, mainIndex } = newItemOps({ parsed: parsedLink, source, settings, now, body, kind: "link" });
+    const res = await repo.exec(ops);
+    const itemId = Number(res[0].meta.last_row_id);
+    const occId = Number(res[mainIndex].meta.last_row_id);
+    const line = (await ctx.drafted?.(title, false)) ?? null;
+    return { kind: "created", itemId, occId, draft: true, message: linkAskMessage({ occId, itemId, title, domain, line }) };
+  }
   let parsed = parseInput(text, { now: at, ...timeOpts(settings) });
+  // дата, которой нет в календаре («30 февраля», «02.30»): ничего не записываем и не подставляем ближайшую, а спрашиваем число
+  if (parsed.badDate) return { kind: "bad_date", reply: badDateReply(parsed.badDate) };
   // Запасной путь: обычный разбор не нашёл время и повтор — спрашиваем модель (если включена); любой сбой = как раньше.
   let viaModel = false;
   if (settings.llmOn && ctx.ai && parsed.title && parsed.due === null && !parsed.recipe && !parsed.timer && !opts.requireRecurring && !parsed.seriesEmpty) {
@@ -111,6 +136,12 @@ export async function createFromText(
 export const MODEL_NOTE = "Время поняла по смыслу (языковая модель). Если не так — «Изменить».";
 export const SECRET_REPLY =
   "Похоже на пароль, ключ или номер карты. Бот такое не сохраняет и не записывает. Храните в менеджере паролей (например, Bitwarden), а здесь напишите без значения.";
+const MONTH_IN = ["", "январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
+/** «В феврале нет 30-го числа — какого числа напомнить?» (для 29 февраля в невисокосный год — с годом). */
+export function badDateReply(b: { y: number; mo: number; d: number }): string {
+  const year = b.mo === 2 && b.d === 29 ? ` ${b.y} года` : "";
+  return `В ${MONTH_IN[b.mo]}${year} нет ${b.d}-го числа — какого числа напомнить? Напишите дело ещё раз с верной датой.`;
+}
 export const EMPTY_REPLY = "О чём напомнить? Например: «завтра в 10 купить хлеб».";
 export const NOT_RECURRING_REPLY = "Не поняла повтор. Пример: «каждые 20 минут проверить плиту до 23:00» или «каждый месяц 20-го оплатить ФОП».";
 export const EMPTY_SERIES_REPLY = "Этот повтор уже закончился до первого срабатывания (проверьте «до …»).";

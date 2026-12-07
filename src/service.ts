@@ -10,7 +10,7 @@ import {
   op,
   updateOcc,
 } from "./db/repo.ts";
-import { OPEN_STATES, type OccView, type Op, type Source } from "./db/types.ts";
+import { type ItemKind, OPEN_STATES, type OccView, type Op, type Source } from "./db/types.ts";
 import type { Parsed } from "./time/parse.ts";
 import { MINUTE } from "./time/tz.ts";
 
@@ -23,6 +23,8 @@ export interface NewItemInput {
   now: number;
   ladder?: LadderSpec | null;
   body?: string | null;
+  /** вид дела; по умолчанию напоминание (таймер — по разбору); «ссылка» — «Прочитать позже» */
+  kind?: ItemKind;
 }
 
 /**
@@ -34,7 +36,7 @@ export function newItemOps(i: NewItemInput): { ops: Op[]; mainIndex: number } {
   const ops: Op[] = [
     op(
       `INSERT INTO items (kind, title, body, created_at, source, ladder, critical, weight) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      parsed.timer ? "timer" : "reminder",
+      i.kind ?? (parsed.timer ? "timer" : "reminder"),
       parsed.title,
       i.body ?? null,
       now,

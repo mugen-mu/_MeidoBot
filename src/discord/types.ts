@@ -112,6 +112,8 @@ export interface DiscordApi {
   listGuildChannels(guildId: string): Promise<GuildChannel[]>;
   createChannel(guildId: string, body: { name: string; type: number; topic?: string }): Promise<{ id: string }>;
   createDm(userId: string): Promise<{ id: string }>;
+  /** Сообщение с файлом-вложением (multipart): копия дел в личку. Размер файла проверяет вызывающий. */
+  postFile(channelId: string, body: MessageBody, file: { name: string; content: string }): Promise<SentMessage>;
   /** Правка ответа на команду после «отложенного» ответа. */
   editInteractionOriginal(appId: string, token: string, body: MessageBody): Promise<void>;
 }

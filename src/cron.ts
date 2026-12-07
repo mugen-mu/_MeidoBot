@@ -98,6 +98,7 @@ import {
   fetchRain, logStamp, parseRainOutbox, parseRainState, planRain, serializeRainState,
 } from "./rain.ts";
 import { MINUTE, addDaysWall, localDate, nextTimeOfDay, wallOf } from "./time/tz.ts";
+import { runWeeklyCopy } from "./weeklyCopy.ts";
 
 export const RESERVE = 3;
 export const MAX_SENDS = 35;
@@ -752,12 +753,12 @@ ${n.text}` } : n;
             const line = await recordedLine(mood, title, critical);
             return line ? { line, look: { mood: mood.state!.mood, voice: mood.lastVoice, origin, sprite: wantSprite(mood.rand) } } : null;
           };
-          const r = await createFromText({ repo, settings: s, now, ai, recorded: (title, critical) => recordedFor(title, critical), drafted: (title, critical) => (mood?.loaded ? reactionLine(mood, "draft", { title, critical }) : null) }, m.content, "channel", { at: messageTime(m, now) });
+          const r = await createFromText({ repo, settings: s, now, ai, fetchFn: room2(6) ? (((u: unknown, init?: RequestInit) => (repo.counter.spend(1), (d.fetchFn ?? fetch)(u as RequestInfo, init))) as unknown as typeof fetch) : undefined, recorded: (title, critical) => recordedFor(title, critical), drafted: (title, critical) => (mood?.loaded ? reactionLine(mood, "draft", { title, critical }) : null) }, m.content, "channel", { at: messageTime(m, now) });
           report.intake++;
           const reply =
             r.kind === "created"
               ? r.message
-              : { content: r.kind === "secret" ? SECRET_REPLY : r.kind === "empty" ? EMPTY_REPLY : EMPTY_SERIES_REPLY, allowed_mentions: { parse: [] } };
+              : { content: r.kind === "secret" ? SECRET_REPLY : r.kind === "empty" ? EMPTY_REPLY : r.kind === "bad_date" ? r.reply : EMPTY_SERIES_REPLY, allowed_mentions: { parse: [] } };
           if (r.kind === "secret") ops2.push(event(now, "secret_seen", null, "intake"));
           try {
             const sent = await api.postMessage(ch, reply);
@@ -813,7 +814,7 @@ ${n.text}` } : n;
       ops2.push(setMeta("last_freeze", today));
     }
 
-    // 2а2. дела-сопровождение (этап 4, A9, A10): копия базы раз в месяц, зависимости и модели раз в квартал, ключи раз в год.
+    // 2а2. дела-сопровождение (этап 4, A9, A10): зависимости и модели раз в квартал, ключи раз в год (копии базы среди них нет с 2026-12-07).
     // Обычные дела: приходят в «почту» вечером, не исчезают без «Готово». Прежнее такое же дело ещё открыто — новое не копится.
     if (owner && s.choresOn && !away && minuteOfDay >= 10 * 60 && meta.get("chores_day") !== today && room2(5)) {
       let all = true;
@@ -1406,6 +1407,13 @@ ${n.text}` } : n;
           }
         }
       }
+    }
+
+    // 2б5в. еженедельная копия дел (2026-12-07): воскресенье после «утра» (или понедельник, если воскресенье пропущено) — файл в личку, раз в неделю
+    {
+      const wc = await runWeeklyCopy({ repo, api, now, s, meta, owner, away, minuteOfDay, room: room2 });
+      ops2.push(...wc.ops);
+      report.notes.push(...wc.notes);
     }
 
     // 2б6. аниме: ночное обновление расписания и утреннее «посмотрели?»

@@ -43,6 +43,8 @@ export interface Parsed {
   timer: boolean;
   /** повтор распознан, но завершился до первого срабатывания */
   seriesEmpty: boolean;
+  /** названа дата, которой нет в календаре («30 февраля», «02.30», «31 апреля»): срок не ставим, спрашиваем число заново (только у разовых дел) */
+  badDate?: { y: number; mo: number; d: number };
 }
 
 const B = "(?<![\\p{L}\\p{N}])";
@@ -298,6 +300,38 @@ function extractDate(w: Work, now: number, tz: string, allowWeekday = true): Dat
   return null;
 }
 
+const MONTH_STEMS: [string, number][] = [
+  ["январ", 1], ["феврал", 2], ["март", 3], ["апрел", 4], ["ма[йя]", 5], ["июн", 6], ["июл", 7], ["август", 8], ["сентябр", 9], ["октябр", 10], ["ноябр", 11], ["декабр", 12],
+];
+
+/**
+ * Дата, которой не бывает: «30 февраля», «31 апреля», «02.30», «2.29.2027» (месяц.день.год, как и везде).
+ * Раньше такую дату тихо прижимали к концу месяца (28 февраля); для разового дела лучше переспросить. Год не назван — берём ближайший, в который дата ещё впереди.
+ */
+function findBadDate(s: string, now: number, tz: string): { y: number; mo: number; d: number } | null {
+  const nw = wallOf(now, tz);
+  const today = civilDay(nw.y, nw.mo, nw.d);
+  const check = (mo: number, d: number, year: number | null): { y: number; mo: number; d: number } | null => {
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    let y = year ?? nw.y;
+    if (year === null && civilDay(y, mo, Math.min(d, daysInMonth(y, mo))) < today) y += 1;
+    return d > daysInMonth(y, mo) ? { y, mo, d } : null;
+  };
+  const num = /(?<![\d.:])(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?![\d:])/g;
+  for (const m of s.matchAll(num)) {
+    const y = m[3] ? Number(m[3]) : null;
+    const bad = check(Number(m[1]), Number(m[2]), y === null ? null : y < 100 ? y + 2000 : y);
+    if (bad) return bad;
+  }
+  for (const [stem, mo] of MONTH_STEMS) {
+    for (const m of s.matchAll(rx(`${B}(\\d{1,2})\\s+${stem}\\p{L}*(?:\\s+(\\d{4})(?![\\d:]))?`, "giu"))) {
+      const bad = check(mo, Number(m[1]), m[2] ? Number(m[2]) : null);
+      if (bad) return bad;
+    }
+  }
+  return null;
+}
+
 function resolveMoment(
   date: DatePart | null,
   timeMin: number | null,
@@ -523,6 +557,9 @@ export function parseInput(text: string, opts: ParseOptions): Parsed {
   const durationDue = draft ? null : extractDuration(w, now, tz);
 
   const timeMin = extractTime(w, words);
+  // дата, которой нет в календаре: у разового дела срок не ставим (дальше бот переспросит число); у повторов («каждое 31-е») правила свои.
+  // Проверка после времени: «в 2.30» — это время, а не 30 февраля.
+  const badDate = draft ? null : findBadDate(w.s, now, tz);
   const date = extractDate(w, now, tz);
 
   let due: number | null = null;
@@ -572,14 +609,15 @@ export function parseInput(text: string, opts: ParseOptions): Parsed {
 
   return {
     title: cleanTitle(w.s),
-    due,
-    past,
+    due: badDate ? null : due,
+    past: badDate ? false : past,
     recipe,
     leadDays: [...new Set(leadDays)].filter((n) => n > 0 && n <= MAX_LEAD_DAYS).sort((a, b) => b - a),
     critical,
     ...(weight ? { weight } : {}),
     timer: recipe !== null && (recipe.freq === "minutes" || recipe.freq === "hours"),
     seriesEmpty,
+    ...(badDate ? { badDate } : {}),
   };
 }
 
