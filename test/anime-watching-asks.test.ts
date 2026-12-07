@@ -39,10 +39,10 @@ const asks = () => w.discord.posted.filter((p) => p.channel === CH_REMIND && p.b
 const btnIds = (p: { body: { components?: { components: { custom_id?: string }[] }[] } }) => (p.body.components ?? []).flatMap((r) => r.components.map((c) => c.custom_id));
 
 /** Тайтл «Смотрю» как в базе: отметка серии, вышедшая серия (по сохранённому расписанию), следующая серия. */
-function add(id: number, o: { watched: number; asked?: number; aired?: number; nextEp?: number | null; nextAt?: number | null; notify?: number; status?: string; title?: string }): void {
+function add(id: number, o: { watched: number; asked?: number; aired?: number; nextEp?: number | null; nextAt?: number | null; notify?: number; status?: string; title?: string; moved?: number; addedAt?: number }): void {
   w.d1.sqlite.exec(
-    `INSERT INTO anime (id, mal_id, title_ru, status, watched, episodes, src_status, next_ep, next_at, aired_ep, asked_ep, notify, added_at, updated_at)
-     VALUES (${id}, ${1000 + id}, '${o.title ?? `Тайтл ${id}`}', '${o.status ?? "watching"}', ${o.watched}, 24, 'RELEASING', ${o.nextEp ?? "NULL"}, ${o.nextAt ?? "NULL"}, ${o.aired ?? 0}, ${o.asked ?? o.watched}, ${o.notify ?? 1}, 0, 0)`,
+    `INSERT INTO anime (id, mal_id, title_ru, status, watched, episodes, src_status, next_ep, next_at, aired_ep, asked_ep, notify, added_at, updated_at, last_move_at)
+     VALUES (${id}, ${1000 + id}, '${o.title ?? `Тайтл ${id}`}', '${o.status ?? "watching"}', ${o.watched}, 24, 'RELEASING', ${o.nextEp ?? "NULL"}, ${o.nextAt ?? "NULL"}, ${o.aired ?? 0}, ${o.asked ?? o.watched}, ${o.notify ?? 1}, ${o.addedAt ?? 0}, 0, ${o.moved ?? "NULL"})`,
   );
 }
 /** Календарь Shikimori: у тайтла вышло `aired` серий, следующая — `aired + 1` в момент `nextAt`. */
@@ -187,16 +187,64 @@ describe("«Смотрю»: вопрос «посмотрели?» про выш
     expect(row(1).asked_ep).toBe(4);
   });
 
-  it("уведомления только по первым пяти тайтлам «Смотрю» (по порядку добавления): шестой в вопрос не попадает и не спрашивается (решение Ihor; вопрос вкуса — в отчёте)", async () => {
-    for (let id = 1; id <= 6; id++) add(id, { watched: 5, aired: 5, nextEp: 6, nextAt: T(13, 19) });
-    w.shikiCalendar = [1, 2, 3, 4, 5, 6].map((id) => cal(id, 6, T(20, 19)));
+  it("уведомления по пяти САМЫМ НЕДАВНИМ тайтлам «Смотрю»: из четырнадцати берутся пять, которые двигали последними (решение Ihor 2026-12-07), остальные не спрашиваются", async () => {
+    const recent = [3, 6, 9, 12, 14]; // отметки серий по ним ставили последними
+    for (let id = 1; id <= 14; id++) add(id, { watched: 5, aired: 5, nextEp: 6, nextAt: T(13, 19), moved: recent.includes(id) ? T(10, id) : T(2, id) });
+    w.shikiCalendar = Array.from({ length: 14 }, (_, i) => cal(i + 1, 6, T(20, 19)));
     await day(14);
     const text = asks()[0].body.content as string;
-    expect(text.split("\n").filter((l) => l.startsWith("▸"))).toHaveLength(5);
-    expect(text).not.toContain("Тайтл 6");
-    expect(row(6).asked_ep).toBe(5);
+    const lines = text.split("\n").filter((l) => l.startsWith("▸"));
+    expect(lines).toHaveLength(5);
+    for (const id of recent) expect(text).toContain(`Тайтл ${id}`);
+    for (const id of [1, 2, 4, 5, 7, 8, 10, 11, 13]) expect(row(id).asked_ep, `тайтл ${id}`).toBe(5);
+    for (const id of recent) expect(row(id).asked_ep, `тайтл ${id}`).toBe(6);
     await day(15);
     expect(asks()).toHaveLength(1);
+  });
+
+  it("четыре тайтла, которые раньше выпадали (номера 6–9 из первых пяти по номеру), теперь спрашиваются, если они недавние", async () => {
+    // как у владельца: четырнадцать тайтлов, четыре из них поставили вручную 2026-11-30 (последнее движение — тогда), остальные давно
+    for (let id = 1; id <= 13; id++) add(id, { watched: 8, aired: 8, nextEp: 9, nextAt: T(13, 19), moved: id >= 10 ? T(1, 12) : T(1, 1) - id * DAY });
+    add(14, { watched: 8, aired: 8, nextEp: 9, nextAt: T(13, 19), moved: T(5, 12) });
+    w.shikiCalendar = Array.from({ length: 14 }, (_, i) => cal(i + 1, 9, T(20, 19)));
+    await day(14);
+    const text = asks()[0].body.content as string;
+    for (const id of [10, 11, 12, 13, 14]) expect(text, `тайтл ${id}`).toContain(`Тайтл ${id}`);
+    expect(text.split("\n").filter((l) => l.startsWith("▸"))).toHaveLength(5);
+  });
+
+  it("отметка серии поднимает тайтл в пятёрку: на следующее утро спрашивают про него, а самый давний выходит", async () => {
+    for (let id = 1; id <= 6; id++) add(id, { watched: 5, aired: 5, nextEp: 6, nextAt: T(13, 19), moved: T(2, id) });
+    w.shikiCalendar = Array.from({ length: 6 }, (_, i) => cal(i + 1, 6, T(20, 19)));
+    await day(14);
+    expect((asks()[0].body.content as string)).not.toContain("Тайтл 1"); // самый давний — шестой по недавности
+    expect(row(1).asked_ep).toBe(5);
+    // хозяин отмечает 5-ю серию тайтла 1 (кнопкой «Серия +1» на сайте — запись с last_move_at) и 6-я у него ещё не отмечена
+    w.d1.sqlite.exec(`UPDATE anime SET last_move_at = ${T(14, 20)} WHERE id = 1`);
+    for (let id = 2; id <= 6; id++) w.d1.sqlite.exec(`UPDATE anime SET watched = 6, asked_ep = 6 WHERE id = ${id}`);
+    w.shikiCalendar = Array.from({ length: 6 }, (_, i) => cal(i + 1, 7, T(27, 19)));
+    await day(15);
+    expect(asks()).toHaveLength(2);
+    const second = asks()[1].body.content as string;
+    expect(second).toContain("Тайтл 1");
+  });
+
+  it("одинаковое время (список загружен разом, тайтлы не двигали): новее тот, у кого номер больше; колокольчик выключен — тайтл не считается", async () => {
+    for (let id = 1; id <= 7; id++) add(id, { watched: 5, aired: 5, nextEp: 6, nextAt: T(13, 19), notify: id === 7 ? 0 : 1 });
+    w.shikiCalendar = Array.from({ length: 7 }, (_, i) => cal(i + 1, 6, T(20, 19)));
+    await day(14);
+    const text = asks()[0].body.content as string;
+    for (const id of [2, 3, 4, 5, 6]) expect(text).toContain(`Тайтл ${id}`);
+    expect(text).not.toContain("Тайтл 1");
+    expect(text).not.toContain("Тайтл 7");
+  });
+
+  it("две серии вышли между утрами — вопрос по-прежнему одной строкой про последнюю («11-я»), формулировка не менялась", async () => {
+    add(1, { watched: 9, aired: 9, nextEp: 10, nextAt: T(12, 19) });
+    w.shikiCalendar = [cal(1, 11, T(20, 19))];
+    await day(14);
+    expect(asks()[0].body.content).toContain("**Тайтл 1** — 11-я");
+    expect(asks()[0].body.content).not.toContain("10-я");
   });
 
   it("не спрашивает про тайтлы без «колокольчика» и вне «Смотрю» (в планах, бросил, просмотрено)", async () => {

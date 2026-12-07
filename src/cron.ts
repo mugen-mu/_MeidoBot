@@ -757,7 +757,7 @@ ${n.text}` } : n;
           const reply =
             r.kind === "created"
               ? r.message
-              : { content: r.kind === "secret" ? SECRET_REPLY : r.kind === "empty" ? EMPTY_REPLY : EMPTY_SERIES_REPLY, allowed_mentions: { parse: [] } };
+              : { content: r.kind === "secret" ? SECRET_REPLY : r.kind === "empty" ? EMPTY_REPLY : r.kind === "bad_date" ? r.reply : EMPTY_SERIES_REPLY, allowed_mentions: { parse: [] } };
           if (r.kind === "secret") ops2.push(event(now, "secret_seen", null, "intake"));
           try {
             const sent = await api.postMessage(ch, reply);
@@ -813,7 +813,7 @@ ${n.text}` } : n;
       ops2.push(setMeta("last_freeze", today));
     }
 
-    // 2а2. дела-сопровождение (этап 4, A9, A10): копия базы раз в месяц, зависимости и модели раз в квартал, ключи раз в год.
+    // 2а2. дела-сопровождение (этап 4, A9, A10): зависимости и модели раз в квартал, ключи раз в год (копии базы среди них нет с 2026-12-07).
     // Обычные дела: приходят в «почту» вечером, не исчезают без «Готово». Прежнее такое же дело ещё открыто — новое не копится.
     if (owner && s.choresOn && !away && minuteOfDay >= 10 * 60 && meta.get("chores_day") !== today && room2(5)) {
       let all = true;

@@ -153,31 +153,30 @@ describe("закреплённый текст «если бот молчит»",
 describe("дела-сопровождение: расписание", () => {
   const due = (now: number, recorded: Record<string, string> = {}) => choresDue(now, TZ, (k) => recorded[k]).map((c) => c.id);
 
-  it("четыре дела: копия базы — ежемесячно, зависимости и модели — раз в квартал, ключи — раз в год", () => {
-    expect(CHORES.map((c) => c.id)).toEqual(["backup", "deps", "models", "keys"]);
+  it("три дела: зависимости и модели — раз в квартал, ключи — раз в год (копии базы среди них нет)", () => {
+    expect(CHORES.map((c) => c.id)).toEqual(["deps", "models", "keys"]);
     for (const c of CHORES) {
       expect(c.title.length).toBeGreaterThan(5);
       expect(c.body.length).toBeGreaterThan(20);
     }
   });
 
-  it("ноябрь: только копия (с 1-го числа); записанный период второй раз не заводится", () => {
-    expect(due(T(7, 12))).toEqual(["backup"]);
-    expect(due(T(7, 12), { "chore:backup": "2026-11" })).toEqual([]);
-    expect(due(T(1, 12), {})).toEqual(["backup"]);
-    expect(due(T(1, 12), { "chore:backup": "2026-10" })).toEqual(["backup"]);
+  it("ноябрь: ничего (копия базы больше не заводится); записанный период второй раз не заводится", () => {
+    expect(due(T(7, 12))).toEqual([]);
+    expect(due(T(1, 12), {})).toEqual([]);
+    expect(due(T(1, 12), { "chore:backup": "2026-10" })).toEqual([]); // старая запись в мете ничего не оживляет
   });
 
   it("квартал: зависимости с 8-го, модели с 15-го января, апреля, июля, октября; ключи — с 22 января", () => {
     const oct = (d: number) => kyiv(2026, 10, d, 12, 0);
-    expect(due(oct(7), { "chore:backup": "2026-10" })).toEqual([]);
-    expect(due(oct(8), { "chore:backup": "2026-10" })).toEqual(["deps"]);
-    expect(due(oct(15), { "chore:backup": "2026-10", "chore:deps": "2026-10" })).toEqual(["models"]);
+    expect(due(oct(7), {})).toEqual([]);
+    expect(due(oct(8), {})).toEqual(["deps"]);
+    expect(due(oct(15), { "chore:deps": "2026-10" })).toEqual(["models"]);
     const jan = (d: number) => kyiv(2027, 1, d, 12, 0);
-    const done = { "chore:backup": "2027-01", "chore:deps": "2027-01", "chore:models": "2027-01" };
+    const done = { "chore:deps": "2027-01", "chore:models": "2027-01" };
     expect(due(jan(21), done)).toEqual([]);
     expect(due(jan(22), done)).toEqual(["keys"]);
-    expect(due(kyiv(2027, 2, 22, 12, 0), { ...done, "chore:backup": "2027-02" })).toEqual([]);
+    expect(due(kyiv(2027, 2, 22, 12, 0), done)).toEqual([]);
   });
 });
 
@@ -419,55 +418,64 @@ describe("cron: дела-сопровождение заводятся сами"
     await w.seed({ today: true, intake: true, settings: { chores: "1", water: "off", summary_morning: "off", summary_evening: "off", weekly: "off" } });
   });
   const items = (title: string) => w.d1.q<{ id: number }>("SELECT id FROM items WHERE title = ?", title);
-  const BACKUP = CHORES.find((c) => c.id === "backup")!.title;
+  // первое по расписанию дело — «Проверить обновления бота» (с 8-го числа января, апреля, июля, октября); копия базы больше не заводится (решение владельца 2026-12-07)
+  const DEPS = CHORES.find((c) => c.id === "deps")!.title;
+  const O = (d: number, h: number, mi = 0) => kyiv(2026, 10, d, h, mi);
+  const JAN = (d: number, h: number, mi = 0) => kyiv(2027, 1, d, h, mi);
 
-  it("после 10:00 заводит «копию базы» на вечер того же дня; дальше в этот месяц — ничего", async () => {
-    await w.run(T(7, 9, 55));
-    expect(items(BACKUP)).toHaveLength(0); // рано
-    await w.run(T(7, 10, 5));
-    const it = items(BACKUP);
+  it("после 10:00 заводит дело на вечер того же дня; дальше в этот период — ничего", async () => {
+    await w.run(O(8, 9, 55));
+    expect(items(DEPS)).toHaveLength(0); // рано
+    await w.run(O(8, 10, 5));
+    const it = items(DEPS);
     expect(it).toHaveLength(1);
     const occ = w.d1.q<{ state: string; due_at: number; next_fire_at: number }>("SELECT * FROM occurrences WHERE item_id = ?", it[0].id)[0];
     expect(occ.state).toBe("planned");
-    expect(occ.due_at).toBe(T(7, 18, 0));
-    expect(meta("chore:backup")).toBe("2026-11");
-    await w.run(T(7, 10, 6));
-    await w.run(T(8, 10, 5));
-    expect(items(BACKUP)).toHaveLength(1);
+    expect(occ.due_at).toBe(O(8, 18, 0));
+    expect(meta("chore:deps")).toBe("2026-10");
+    await w.run(O(8, 10, 6));
+    await w.run(O(9, 10, 5));
+    expect(items(DEPS)).toHaveLength(1);
   });
 
   it("напоминает как обычное дело: в 18:00 приходит в «почту» и не исчезает без «Готово»", async () => {
-    await w.run(T(7, 10, 5));
-    await w.run(T(7, 18, 0));
-    const m = remind().filter((p) => p.body.content?.includes(BACKUP));
+    await w.run(O(8, 10, 5));
+    await w.run(O(8, 18, 0));
+    const m = remind().filter((p) => p.body.content?.includes(DEPS));
     expect(m.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("предыдущее ещё не закрыто — новое в следующем месяце не копится, период всё равно помечен", async () => {
-    await w.run(T(7, 10, 5));
-    await w.run(kyiv(2026, 12, 1, 10, 5));
-    expect(items(BACKUP)).toHaveLength(1);
-    expect(meta("chore:backup")).toBe("2026-12");
+  it("предыдущее ещё не закрыто — новое в следующий период не копится, период всё равно помечен", async () => {
+    await w.run(O(8, 10, 5));
+    await w.run(JAN(8, 10, 5));
+    expect(items(DEPS)).toHaveLength(1);
+    expect(meta("chore:deps")).toBe("2027-01");
   });
 
-  it("предыдущее закрыто («Готово») — в следующем месяце заводится новое", async () => {
-    await w.run(T(7, 10, 5));
-    w.d1.sqlite.exec(`UPDATE occurrences SET state = 'done', closed_at = ${T(7, 18, 5)}, closed_reason = 'done', next_fire_at = NULL`);
-    await w.run(kyiv(2026, 12, 1, 10, 5));
-    expect(items(BACKUP)).toHaveLength(2);
+  it("предыдущее закрыто («Готово») — в следующий период заводится новое", async () => {
+    await w.run(O(8, 10, 5));
+    w.d1.sqlite.exec(`UPDATE occurrences SET state = 'done', closed_at = ${O(8, 18, 5)}, closed_reason = 'done', next_fire_at = NULL`);
+    await w.run(JAN(8, 10, 5));
+    expect(items(DEPS)).toHaveLength(2);
   });
 
   it("в режиме «я в отъезде» не заводит; после возвращения — заведёт", async () => {
-    await w.repo().exec([setSetting("away_until", String(T(9, 12, 0)))]);
-    await w.run(T(7, 10, 5));
-    expect(items(BACKUP)).toHaveLength(0);
-    await w.run(T(9, 12, 5));
-    await w.run(T(9, 12, 6));
-    await w.run(T(10, 10, 5));
-    expect(items(BACKUP)).toHaveLength(1);
+    await w.repo().exec([setSetting("away_until", String(O(10, 12, 0)))]);
+    await w.run(O(8, 10, 5));
+    expect(items(DEPS)).toHaveLength(0);
+    await w.run(O(10, 12, 5));
+    await w.run(O(10, 12, 6));
+    await w.run(O(11, 10, 5));
+    expect(items(DEPS)).toHaveLength(1);
   });
 
-  it("в январе вместе с копией: зависимости и модели (с 8-го и 15-го), ключи — с 22-го", async () => {
+  it("копия базы больше не заводится ни в какой месяц (автокопия на ПК, решение владельца 2026-12-07)", async () => {
+    for (const at of [T(7, 10, 5), T(8, 10, 5), kyiv(2026, 12, 1, 10, 5), JAN(8, 10, 5)]) await w.run(at);
+    expect(w.d1.q("SELECT 1 FROM items WHERE title LIKE '%копи%'")).toHaveLength(0);
+    expect(meta("chore:backup")).toBeUndefined();
+  });
+
+  it("в январе: зависимости и модели (с 8-го и 15-го), ключи — с 22-го", async () => {
     const run = (d: number) => w.run(kyiv(2027, 1, d, 10, 5));
     await run(8);
     await run(15);
@@ -476,7 +484,7 @@ describe("cron: дела-сопровождение заводятся сами"
   });
 
   it("бюджет подзапросов: заведение дел укладывается в запас запуска", async () => {
-    const r = await w.run(T(7, 10, 5));
+    const r = await w.run(JAN(22, 10, 5));
     expect(r.subrequests).toBeLessThanOrEqual(15);
   });
 });

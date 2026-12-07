@@ -36,7 +36,7 @@ export interface Anime {
   start_asked: number;
 }
 
-/** До скольких тайтлов в «Смотрю» бот присылает уведомления (решение Ihor: «можно больше, но уведомления только по первым 5»). */
+/** До скольких тайтлов в «Смотрю» бот присылает уведомления (решение Ihor 2026-11-09: «можно больше, но уведомления только по пяти»; какие именно пять — `noticeSet`). */
 export const NOTICE_LIMIT = 5;
 
 export const STATUS_CODE: Record<AnimeStatus, string> = { watching: "w", planned: "p", done: "d", dropped: "x" };
@@ -78,9 +78,19 @@ export function answeredEp(a: Pick<Anime, "watched" | "asked_ep" | "aired_ep" | 
   return Math.min(a.asked_ep, effective(a as Anime, now).airedEp);
 }
 
-/** Тайтлы «Смотрю», по которым идут уведомления: с включённым колокольчиком, первые 5 по порядку добавления. */
+/**
+ * Тайтлы «Смотрю», по которым идут уведомления: с включённым колокольчиком, пять САМЫХ НЕДАВНИХ.
+ * Недавность — последнее движение хозяина по тайтлу: отметка серии или смена статуса (`last_move_at`, его ставят и «Серия +1», и сайт, и фраза «посмотрел»),
+ * а у тайтла, который не двигали, — время добавления (`added_at`); берётся большее из двух. `updated_at` не годится: его каждую ночь меняет обновление расписания.
+ * Одинаковое время (загрузка списка одним запросом) — новее тот, у кого номер больше. Решение Ihor 2026-12-07 (раньше были первые пять по номеру).
+ */
 export function noticeSet(rows: Anime[]): Anime[] {
-  return rows.filter((a) => a.status === "watching" && a.notify === 1).sort((x, y) => x.id - y.id).slice(0, NOTICE_LIMIT);
+  const recency = (a: Anime): number => Math.max(a.last_move_at ?? 0, a.added_at);
+  return rows
+    .filter((a) => a.status === "watching" && a.notify === 1)
+    .sort((x, y) => recency(y) - recency(x) || y.id - x.id)
+    .slice(0, NOTICE_LIMIT)
+    .sort((x, y) => x.id - y.id); // в вопросах и сводках — по порядку номеров, как и раньше
 }
 
 // ---------- время ----------

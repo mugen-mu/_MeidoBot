@@ -30,6 +30,7 @@ export type CreateResult =
   | { kind: "secret" }
   | { kind: "empty" }
   | { kind: "empty_series" }
+  | { kind: "bad_date"; reply: string }
   | { kind: "not_recurring" };
 
 /**
@@ -55,6 +56,8 @@ export async function createFromText(
   if (detectSecret(text).secret) return { kind: "secret" };
   const at = opts.at ?? now;
   let parsed = parseInput(text, { now: at, ...timeOpts(settings) });
+  // дата, которой нет в календаре («30 февраля», «02.30»): ничего не записываем и не подставляем ближайшую, а спрашиваем число
+  if (parsed.badDate) return { kind: "bad_date", reply: badDateReply(parsed.badDate) };
   // Запасной путь: обычный разбор не нашёл время и повтор — спрашиваем модель (если включена); любой сбой = как раньше.
   let viaModel = false;
   if (settings.llmOn && ctx.ai && parsed.title && parsed.due === null && !parsed.recipe && !parsed.timer && !opts.requireRecurring && !parsed.seriesEmpty) {
@@ -111,6 +114,12 @@ export async function createFromText(
 export const MODEL_NOTE = "Время поняла по смыслу (языковая модель). Если не так — «Изменить».";
 export const SECRET_REPLY =
   "Похоже на пароль, ключ или номер карты. Бот такое не сохраняет и не записывает. Храните в менеджере паролей (например, Bitwarden), а здесь напишите без значения.";
+const MONTH_IN = ["", "январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
+/** «В феврале нет 30-го числа — какого числа напомнить?» (для 29 февраля в невисокосный год — с годом). */
+export function badDateReply(b: { y: number; mo: number; d: number }): string {
+  const year = b.mo === 2 && b.d === 29 ? ` ${b.y} года` : "";
+  return `В ${MONTH_IN[b.mo]}${year} нет ${b.d}-го числа — какого числа напомнить? Напишите дело ещё раз с верной датой.`;
+}
 export const EMPTY_REPLY = "О чём напомнить? Например: «завтра в 10 купить хлеб».";
 export const NOT_RECURRING_REPLY = "Не поняла повтор. Пример: «каждые 20 минут проверить плиту до 23:00» или «каждый месяц 20-го оплатить ФОП».";
 export const EMPTY_SERIES_REPLY = "Этот повтор уже закончился до первого срабатывания (проверьте «до …»).";

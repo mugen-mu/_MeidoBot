@@ -469,8 +469,15 @@ async function handleStart(c: AnimeCtx, parts: string[]): Promise<Reply> {
     return update(text(`Убрала ${name} из планов.`));
   }
   if (parts[3] !== "w") return update(text(`Хорошо, ${name} остаётся в планах.`));
+  const before = noticeSet(await listAnime(c.repo));
   await c.repo.exec([patchOp(a.id, { status: "watching", notify: 1, start_asked: 1 }, c.now), ...weekTouch()]);
-  const rows = (await listAnime(c.repo)).map((r) => (r.id === a.id ? { ...r, status: "watching" as const, notify: 1 } : r));
-  const noticed = noticeSet(rows).some((r) => r.id === a.id);
-  return update(text(`Записала: ${name} — смотрю. ${noticed ? "Буду сообщать о новых сериях." : `Уведомления идут только по первым ${NOTICE_LIMIT} тайтлам, этот пока без них.`}`));
+  const after = noticeSet((await listAnime(c.repo)).map((r) => (r.id === a.id ? { ...r, status: "watching" as const, notify: 1 } : r)));
+  // уведомления идут по пяти самым недавним тайтлам: новый встал в пятёрку — кто-то из прежних мог выйти из неё, об этом честно говорим
+  const pushed = before.filter((r) => !after.some((x) => x.id === r.id));
+  const tail = !after.some((r) => r.id === a.id)
+    ? `Уведомления идут только по ${NOTICE_LIMIT} самым недавним тайтлам, этот пока без них.`
+    : pushed.length
+      ? `Буду сообщать о новых сериях. Уведомления идут по ${NOTICE_LIMIT} самым недавним тайтлам, поэтому «${pushed[0].title_ru}» пока без них (отметите в нём серию — вернётся).`
+      : "Буду сообщать о новых сериях.";
+  return update(text(`Записала: ${name} — смотрю. ${tail}`));
 }

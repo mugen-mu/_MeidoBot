@@ -380,7 +380,7 @@ describe("начало сезона", () => {
     expect(rows()).toHaveLength(0);
   });
 
-  it("шестой тайтл «Смотрю» — честно сказать, что уведомлений по нему не будет", async () => {
+  it("новый тайтл «Смотрю» встаёт в пятёрку самых недавних; вытесненного называем честно", async () => {
     w.d1.sqlite.exec("DELETE FROM anime");
     for (let i = 20; i < 25; i++) {
       w.d1.sqlite.exec(`INSERT INTO anime (mal_id, title_ru, status, watched, added_at, updated_at) VALUES (${i}, 'Т${i}', 'watching', 1, 0, 0)`);
@@ -388,7 +388,9 @@ describe("начало сезона", () => {
     w.d1.sqlite.exec(`INSERT INTO anime (mal_id, title_ru, status, watched, added_at, updated_at) VALUES (10, 'Шестой', 'planned', 0, 0, 0)`);
     nowCall = T(16, 9, 10);
     const r = await click(`an:ss:${rows().find((x) => x.mal_id === 10)!.id}:w`);
-    expect(r.data.content).toContain("только по первым 5");
+    expect(r.data.content).toContain("Буду сообщать о новых сериях");
+    expect(r.data.content).toContain("самым недавним тайтлам");
+    expect(r.data.content).toContain("«Т20» пока без них"); // у пяти прежних одинаковое время, вытесняется тот, у кого номер меньше
   });
 
   it("в «Я в отъезде» сообщения нет, день не сгорает: после возвращения напишет", async () => {

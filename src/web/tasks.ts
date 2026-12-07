@@ -117,6 +117,7 @@ export async function addTask(c: TaskCtx, body: Record<string, unknown>): Promis
   if (r.kind === "empty") return bad(EMPTY_REPLY);
   if (r.kind === "empty_series") return bad(EMPTY_SERIES_REPLY);
   if (r.kind === "not_recurring") return bad(NOT_RECURRING_REPLY);
+  if (r.kind === "bad_date") return bad(r.reply);
   const occ = await c.repo.getOcc(r.occId);
   return occ ? { task: taskView(occ, c.now, c.settings.tz), draft: r.draft } : bad("Записала, но не смогла показать: обновите страницу.");
 }

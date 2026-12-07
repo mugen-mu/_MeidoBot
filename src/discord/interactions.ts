@@ -267,6 +267,8 @@ async function createReply(
       return eph(EMPTY_REPLY);
     case "not_recurring":
       return eph(NOT_RECURRING_REPLY);
+    case "bad_date":
+      return eph(r.reply);
     default:
       return eph(EMPTY_SERIES_REPLY);
   }
