@@ -105,6 +105,8 @@ const APP_JS = String.raw`
   var LIKE_ICON = { "2": "🔥", "1": "❤", "-1": "😐", "-2": "👎" };
   var TABS = [["tasks", "Дела"], ["anime", "Аниме"], ["manga", "Манга"], ["ranobe", "Ранобэ"], ["settings", "⚙"]];
   var TASK_FILTERS = [["hot", "Висит"], ["today", "Сегодня"], ["week", "Неделя"], ["none", "Без срока"], ["all", "Все"], ["frozen", "Заморожено"]];
+  // что сказать в пустом списке (вкладка видна, только если в ней что-то есть, но подсказка нужна, например, после удаления последней записи)
+  var EMPTY_HINT = { anime: "Напишите боту в Discord, например: «смотрю Блич».", manga: "Напишите боту в Discord, например: «бот читаю мангу Берсерк».", ranobe: "Напишите боту в Discord, например: «бот читаю ранобэ Overlord»." };
   var PAGE = 60;
   var data = { anime: [], reading: [], tasks: null, listLoaded: false };
   var ui = { tab: "tasks", status: { anime: "watching", manga: "reading", ranobe: "reading" }, q: "", open: null, limit: PAGE, tf: null, adding: false, snooze: null, confirm: null };
@@ -548,7 +550,7 @@ const APP_JS = String.raw`
     if (ui.adding) list.appendChild(addForm());
     var rows = taskRows();
     if (!rows.length) {
-      list.appendChild(el("div", "empty", ui.q ? "Ничего не нашла по этому запросу." : cur === "hot" ? "Ничего не висит." : cur === "today" ? "На сегодня дел нет." : cur === "week" ? "На неделю дел нет." : cur === "none" ? "Дел без срока нет." : cur === "frozen" ? "Замороженных дел нет." : "Открытых дел нет."));
+      list.appendChild(el("div", "empty", ui.q ? "Ничего не нашла по этому запросу." : cur === "hot" ? "Ничего не висит." : cur === "today" ? "На сегодня дел нет." : cur === "week" ? "На неделю дел нет." : cur === "none" ? "Дел без срока нет." : cur === "frozen" ? "Замороженных дел нет." : "Открытых дел нет. Нажмите «＋ Добавить дело» или напишите боту в Discord: «завтра в 10 купить хлеб»."));
       return;
     }
     rows.slice(0, ui.limit).forEach(function (t) { list.appendChild(taskCard(t)); });
@@ -557,10 +559,17 @@ const APP_JS = String.raw`
 
 ${SETTINGS_JS}
   // ---------- вид ----------
+  // Аниме, манга и ранобэ показываем, когда в них есть записи (решение 2026-12-09); пока список грузится, видна только открытая сейчас вкладка.
+  function readCount(kind) { return kind === "anime" ? data.anime.length : data.reading.filter(function (r) { return r.kind === kind; }).length; }
+  function tabVisible(key) {
+    if (key === "tasks" || key === "settings") return true;
+    return data.listLoaded ? readCount(key) > 0 : ui.tab === key;
+  }
   function renderTabs() {
     var box = $("tabs");
     box.textContent = "";
     TABS.forEach(function (t) {
+      if (!tabVisible(t[0])) return;
       var n = t[0] === "settings" ? "" : t[0] === "tasks" ? (tasksReady() ? data.tasks.open.length : "") : !data.listLoaded ? "" : t[0] === "anime" ? data.anime.length : data.reading.filter(function (r) { return r.kind === t[0]; }).length;
       var b = btn(t[1], "tab" + (t[0] === "settings" ? " gear" : "") + (ui.tab === t[0] ? " on" : ""), function () {
         ui.tab = t[0]; ui.open = null; ui.snooze = null; ui.limit = PAGE; saveUi(); render();
@@ -589,12 +598,14 @@ ${SETTINGS_JS}
     return x.title.toLowerCase().indexOf(q) >= 0 || (x.orig || "").toLowerCase().indexOf(q) >= 0;
   }
   function render() {
+    if (!tabVisible(ui.tab)) { ui.tab = "tasks"; ui.open = null; saveUi(); }
     renderTabs();
     var settingsTab = ui.tab === "settings";
     $("q").style.display = settingsTab ? "none" : "";
     $("chips").style.display = settingsTab ? "none" : "";
     if (settingsTab) { renderSettings(); return; }
     if (ui.tab === "tasks") { renderTasks(); return; }
+    if (!data.listLoaded) { $("chips").textContent = ""; $("list").textContent = "Загружаю…"; $("more").textContent = ""; return; }
     var items = tabItems();
     renderChips(items);
     var list = $("list");
@@ -603,7 +614,7 @@ ${SETTINGS_JS}
     more.textContent = "";
     var shown = items.filter(matches);
     if (!shown.length) {
-      list.appendChild(el("div", "empty", ui.q ? "Ничего не нашла по этому запросу." : "Здесь пока пусто."));
+      list.appendChild(el("div", "empty", ui.q ? "Ничего не нашла по этому запросу." : items.length ? "В этом статусе пока пусто. Выберите другой статус сверху." : "Здесь пока пусто. " + EMPTY_HINT[ui.tab]));
       return;
     }
     shown.slice(0, ui.limit).forEach(function (x) { list.appendChild(ui.tab === "anime" ? animeCard(x) : readCard(x)); });
@@ -654,8 +665,8 @@ export const pageCsp = (nonce: string): string =>
 
 /** Форма пароля: единственное, что видит тот, кто не входил. `error` — готовый текст («Неверный пароль…»). */
 export function loginPage(nonce: string, error?: string): string {
-  return `${HEAD(nonce, "Мэйдо — вход", LOGIN_CSS)}<body><form method="post" action="/site/login" autocomplete="on"><input type="hidden" name="tab" id="tab" value="">
-<h1>Мэйдо</h1><p>Введите пароль. На этом устройстве я запомню вас, и в следующий раз спрашивать не буду.</p>
+  return `${HEAD(nonce, "Meido — вход", LOGIN_CSS)}<body><form method="post" action="/site/login" autocomplete="on"><input type="hidden" name="tab" id="tab" value="">
+<h1>Meido</h1><p>Введите пароль. На этом устройстве я запомню вас, и в следующий раз спрашивать не буду.</p>
 <label class="f" for="pw">Пароль</label>
 <input id="pw" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required autofocus>
 <label class="show"><input id="show" type="checkbox"> Показать пароль</label>
@@ -665,8 +676,8 @@ export function loginPage(nonce: string, error?: string): string {
 
 /** Сам список: данные приходят отдельным запросом (`/site/api/list`), поэтому в самой странице личного нет. */
 export function appPage(nonce: string): string {
-  return `${HEAD(nonce, "Мэйдо — дела и списки", APP_CSS)}<body>
-<header class="top"><div class="wrap"><h1>Мэйдо</h1><nav id="tabs" class="tabs" aria-label="Раздел"></nav></div></header>
+  return `${HEAD(nonce, "Meido — дела и списки", APP_CSS)}<body>
+<header class="top"><div class="wrap"><h1>Meido</h1><nav id="tabs" class="tabs" aria-label="Раздел"></nav></div></header>
 <main class="wrap"><div id="chips" class="chips" aria-label="Статус"></div><input id="q" type="search" placeholder="Поиск по названию" enterkeyhint="search" autocomplete="off"><div id="list"></div><div id="more"></div></main>
 <footer><form method="post" action="/site/logout"><button class="link" type="submit">Выйти на этом устройстве</button></form></footer>
 <div id="toast" role="status" aria-live="polite"></div>

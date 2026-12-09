@@ -92,13 +92,9 @@ describe("команды стиля", () => {
     const s = await click("mn:s:s");
     expect(s.data.content).toContain("подсказки перевода: выкл");
     expect(JSON.stringify(s.data.components)).not.toContain("mn:tg:hi");
-    const more = await click("mn:s:a");
-    expect(more.data.content).toContain("Подсказки перевода: выкл");
-    const on = await click("mn:tg:hi:a");
-    expect(on.data.content).toContain("Подсказки перевода: вкл");
+    await click("mn:tg:hi:a"); // кнопки в Discord больше нет (M3, 2026-12-09): переключатель на сайте; обработчик жив для старых сообщений
     expect((await w.settings()).style.hints).toBe(true);
-    const off = await click("mn:tg:hi:a");
-    expect(off.data.content).toContain("Подсказки перевода: выкл");
+    await click("mn:tg:hi:a");
     expect((await w.settings()).style.hints).toBe(false);
   });
 

@@ -63,7 +63,7 @@ describe("настроение: выключено по умолчанию", () 
   });
 
   it("переключатель в /settings включает и выключает; в окне видна строка", async () => {
-    expect((await cmd("settings")).data.content).toContain("настроение выкл");
+    expect((await w.settings()).moodOn).toBe(false);
     expect((await click("mn:tg:mo:c")).data.content).toContain("Настроение горничной: вкл");
     expect((await w.settings()).moodOn).toBe(true);
     expect((await click("mn:tg:mo:c")).data.content).toContain("Настроение горничной: выкл");

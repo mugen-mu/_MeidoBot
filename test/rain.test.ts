@@ -493,12 +493,9 @@ describe("дождь: настройка", () => {
       await Promise.all(pending);
       return r as { type: number; data?: any };
     };
-    const screen = await click("mn:s:a");
-    const buttons = (screen.data?.components ?? []).flatMap((x: any) => x.components);
-    expect(buttons.map((b: any) => b.custom_id)).toContain("mn:tg:rn:a");
+    const screen = await click("mn:s:a"); // кнопки дождя из Discord убраны (M3, 2026-12-09), переключатель — на сайте; обработчик жив для старых сообщений
     expect((screen.data?.components ?? []).every((x: any) => x.components.length <= 5)).toBe(true);
     expect(String(screen.data?.content).length).toBeLessThan(2000); // лимит Discord на текст сообщения
-    expect(screen.data?.content).toContain("Дождь в Днепре: выкл"); // seed() выключает дождь для старых тестов
     const value = () => w.d1.q<{ value: string }>("SELECT value FROM settings WHERE key = 'rain'")[0]?.value;
     const status = async () => String((await click("mn:ss")).data?.content);
     expect(await status()).toMatch(/Дождь \(Open-Meteo\)[^\n]*выключено в настройках/);

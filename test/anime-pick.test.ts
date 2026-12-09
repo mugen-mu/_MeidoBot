@@ -570,16 +570,10 @@ describe("подборка: кнопка в «⋯ Ещё»", () => {
     for (let i = 0; i < 4; i++) {
       const r = await call("mn:tg:pk:a");
       seen.push((await w.settings()).animePick);
-      const btns = r.data.components.flatMap((row) => row.components);
-      expect(btns.some((b) => b.custom_id === "mn:tg:pk:a")).toBe(true);
       for (const row of r.data.components) expect(row.components.length).toBeLessThanOrEqual(5);
-      expect(r.data.content).toContain("Подборка аниме по субботам:");
       expect(r.data.content.length).toBeLessThanOrEqual(2000); // предел Discord для одного сообщения
     }
-    expect(seen).toEqual([18 * 60, null, 12 * 60, 18 * 60]); // стартовое значение в этом тесте — 12:00
-    const off = await call("mn:tg:pk:a");
-    expect(off.data.content).toContain("Подборка аниме по субботам: выкл");
-    expect(off.data.components.flatMap((r) => r.components).find((b) => b.custom_id === "mn:tg:pk:a")?.label).toBe("Подборка аниме: выкл");
+    expect(seen).toEqual([18 * 60, null, 12 * 60, 18 * 60]); // стартовое значение в этом тесте — 12:00; кнопка в Discord убрана (M3), обработчик жив для старых сообщений
   });
 });
 

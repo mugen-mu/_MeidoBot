@@ -6,7 +6,6 @@ export const SETTINGS_CSS = String.raw`
 .tab.gear{flex:none;width:52px;font-size:20px;padding:0}
 .sh{margin:0 0 4px;font-size:16px;font-weight:700}
 .sg{margin:22px 4px 8px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.sjump{margin:0 0 4px}
 .srow{display:flex;align-items:center;gap:8px;margin-top:8px}
 .srow .opt{flex:1 1 auto}
 .srow input[type=time],.srow select,.stext{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
@@ -31,6 +30,7 @@ export const SETTINGS_CSS = String.raw`
 export const SETTINGS_JS = String.raw`
   // ---------- настройки ----------
   var sdata = null; // ответ сервера: { settings, weekdays, rainModes, hints, ladderPresets }
+  var moreOpen = false; // раскрыто ли «Ещё настройки»
   var sd = {};      // черновики карточек: введённое не пропадает, пока не нажато «Сохранить»
 
   function draftsFrom(s) {
@@ -345,25 +345,26 @@ export const SETTINGS_JS = String.raw`
     $("chips").textContent = "";
     if (!sdata) { list.textContent = "Загружаю…"; return; }
     var S = sdata.settings;
+    // «Основное» — четыре карточки, которые нужны почти всем; остальные десять — под «Ещё» (решение 2026-12-09). Раскрытое запоминается до закрытия страницы.
+    var main = [summCard(S), ladderCard(S), quietCard(), awayCard(S)];
     var groups = [
-      ["Напоминания", [summCard(S), dayWordsCard(S), ladderCard(S), quietCard(), awayCard(S)]],
+      ["Напоминания", [dayWordsCard(S)]],
       ["Свет и погода", [lightCard(S), wordsCard("water", "Вода: слова места", sdata.hints.water), wordsCard("gas", "Газ: слова адреса", sdata.hints.gas), weatherCard(S), thresholdsCard(S)]],
       ["Хару", [characterCard(S), styleCard(S)]],
       ["Раз в неделю", [digestsCard(S)]],
       ["Прочее", [miscCard(S)]]
     ];
-    var jump = el("div", "row sjump");
-    var heads = [];
-    groups.forEach(function (g, i) {
-      var h = el("h3", "sg", g[0]);
-      heads.push(h);
-      jump.appendChild(btn(g[0], "opt", function () { heads[i].scrollIntoView({ behavior: "smooth", block: "start" }); }));
-    });
-    add(list, jump);
-    groups.forEach(function (g, i) {
-      add(list, heads[i]);
-      g[1].forEach(function (card) { list.appendChild(card); });
-    });
-    add(list, el("p", "hint", "В Discord (/settings) остались только каналы и приём сообщений, личка, ссылки для телефона, слова Хару и сброс настроения."));
+    var extra = 0;
+    groups.forEach(function (g) { extra += g[1].length; });
+    add(list, el("h3", "sg", "Основное"));
+    main.forEach(function (card) { list.appendChild(card); });
+    list.appendChild(btn((moreOpen ? "Скрыть остальное" : "Ещё настройки (" + extra + ")"), "opt" + (moreOpen ? " on" : ""), function () { moreOpen = !moreOpen; render(); }));
+    if (moreOpen) {
+      groups.forEach(function (g) {
+        add(list, el("h3", "sg", g[0]));
+        g[1].forEach(function (card) { list.appendChild(card); });
+      });
+    }
+    add(list, el("p", "hint", "В Discord (/settings) остались только тишина, личка, ссылки для телефона, слова Хару и сброс настроения."));
   }
 `;

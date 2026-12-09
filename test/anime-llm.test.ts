@@ -215,11 +215,9 @@ describe("сверка названия со списком", () => {
 });
 
 describe("меню настроек", () => {
-  it("«⋯ Ещё»: подпись про аниме-фразы, всё помещается в сообщение Discord", () => {
+  it("«⋯ Ещё»: модель теперь на сайте (M3), всё помещается в сообщение Discord", () => {
     const b = sectionMessage(settings, "a", NOW, false);
-    expect(b.content).toContain("Понимание фраз моделью: выкл.");
-    expect(b.content).toContain("про аниме");
-    expect(b.content).toContain("поняла по смыслу");
+    expect(b.content).toContain("на сайте");
     expect((b.content ?? "").length).toBeLessThan(2000);
   });
 });

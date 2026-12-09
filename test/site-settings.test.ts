@@ -337,6 +337,6 @@ describe("настройки на сайте: остальные настрой�
 describe("настройки на сайте: страница", () => {
   it("в странице есть карточки новых разделов и пометка о том, что осталось в Discord", async () => {
     const html = await (await handleSite(new Request(`${ORIGIN}/site`, { headers: { cookie: `${SITE_COOKIE}=${cookie}` } }), ctx(T))).text();
-    for (const mark of ["dayWordsCard", "ladderCard", "thresholdsCard", "characterCard", "styleCard", "digestsCard", "miscCard", "Выходной на ", "остались только каналы"]) expect(html).toContain(mark);
+    for (const mark of ["dayWordsCard", "ladderCard", "thresholdsCard", "characterCard", "styleCard", "digestsCard", "miscCard", "Выходной на ", "Ещё настройки", "Основное"]) expect(html).toContain(mark);
   });
 });

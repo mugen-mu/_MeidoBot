@@ -218,20 +218,17 @@ describe("еженедельная копия: переключатель в «�
   it("по умолчанию включена; кнопка в «Ещё» без нового ряда (не больше пяти рядов и пяти кнопок в ряду), текст не длиннее лимита Discord", () => {
     expect(readSettings([]).weeklyCopy).toBe(true);
     expect(readSettings([{ key: "weekly_copy", value: "off" }]).weeklyCopy).toBe(false);
-    const m = sectionMessage(readSettings([]), "a", SUN, false);
-    expect(labels(m)).toContain("Еженедельная копия: вкл");
-    expect(m.content).toContain("Еженедельная копия");
+    const m = sectionMessage(readSettings([]), "a", SUN, false); // кнопки в Discord больше нет (M3, 2026-12-09): переключатель на сайте
+    expect(labels(m)).not.toContain("Еженедельная копия: вкл");
     expect((m.components ?? []).length).toBeLessThanOrEqual(5);
     for (const r of m.components ?? []) expect(r.components.length).toBeLessThanOrEqual(5);
     expect((m.content ?? "").length).toBeLessThanOrEqual(2000);
   });
 
   it("нажатие выключает и включает обратно", async () => {
-    const off = await click("mn:tg:wc:a");
-    expect(JSON.stringify(off)).toContain("Еженедельная копия: выкл");
+    await click("mn:tg:wc:a");
     expect((await w.settings()).weeklyCopy).toBe(false);
-    const on = await click("mn:tg:wc:a");
-    expect(JSON.stringify(on)).toContain("Еженедельная копия: вкл");
+    await click("mn:tg:wc:a");
     expect((await w.settings()).weeklyCopy).toBe(true);
   });
 });

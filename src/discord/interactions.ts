@@ -345,7 +345,7 @@ async function onCommand(c: C): Promise<Reply> {
 /** /power: ссылки для телефона. Видны только хозяину («только вам»); ключ не попадает ни в журнал, ни в чат. */
 /** /light: график отключений на сегодня и завтра для группы из настроек и «что сейчас». Запрос к Yasno — после ответа Discord (до 5 секунд). */
 async function lightCommand(c: C): Promise<Reply> {
-  if (!c.s.lightGroup) return eph("Группа света не задана: /settings → «Свет: группа…» → впишите номера групп ДТЕК (например, 15, 16).");
+  if (!c.s.lightGroup) return eph("Группа света не задана: впишите номера групп ДТЕК на сайте (вкладка «⚙»; ссылка — «ссылка на настройки»), например 15, 16.");
   return lightReply(c, (t) => plainMessage(t, true), { type: 5, data: { flags: 64 } });
 }
 
@@ -402,7 +402,7 @@ async function powerCommand(c: C, forceReset = false): Promise<Reply> {
             "Адрес записи для Teiden (ПК присылает сюда остаток зарядной станции, когда нет света; бот показывает его в сообщении «Света нет»):",
             `${base}/power/${writeKey}/pc`,
           ]),
-      "Ключи в ссылках — как пароль: никому не показывайте и не пересылайте. Если ссылка утекла — ⚙ Настройки → Сводки и свет → «Новый ключ ссылок» (заменит все четыре адреса), и впишите новые в приложение на телефоне и в Teiden.",
+      "Ключи в ссылках — как пароль: никому не показывайте и не пересылайте. Если ссылка утекла — /settings → «⋯ Ещё» → «Новый ключ ссылок» (заменит все четыре адреса), и впишите новые в приложение на телефоне и в Teiden.",
       state,
     ].join("\n"),
   );
@@ -463,7 +463,7 @@ async function setup(c: C): Promise<Reply> {
           setSetting("intake", JSON.stringify([...intake])),
           setMeta("guild_id", guildId),
         ]);
-        text = `Готово. Каналы: <#${ids["почта"]}> (почта: напоминания и сводки), <#${ids["бот"]}> (пишите сюда обычным текстом).${created.length ? ` Создано: ${created.join(", ")}.` : " Все каналы уже были."}${tired(c.s.character, "setupDone") ? `\n-# ${tired(c.s.character, "setupDone")}` : ""}`;
+        text = `Готово. Каналы: <#${ids["почта"]}> (почта: напоминания и сводки), <#${ids["бот"]}> (пишите сюда обычным текстом).${created.length ? ` Создано: ${created.join(", ")}.` : " Все каналы уже были."}\nПопробуйте прямо сейчас: напишите в «бот» «завтра в 10 купить хлеб». Что я ещё умею — спросите «помощь».\n-# Хару — горничная, которая говорит за Meido.${tired(c.s.character, "setupDone") ? `\n-# ${tired(c.s.character, "setupDone")}` : ""}`;
       } catch {
         text = "Не получилось создать каналы. Проверьте, что у бота есть право «Управлять каналами», и повторите /setup.";
       }
@@ -543,7 +543,7 @@ async function styleCommand(c: C): Promise<Reply> {
 /** /hints: подсказки перевода в скобках — включить, выключить или показать. */
 async function hintsCommand(c: C): Promise<Reply> {
   const mode = opt(c, "mode");
-  if (mode === undefined) return eph(`Подсказки перевода: ${c.s.style.hints ? "включены" : "выключены"}. Они показываются первые 2 раза у каждого слова. Менять: ⚙ Настройки → Ещё → «Подсказки перевода».`);
+  if (mode === undefined) return eph(`Подсказки перевода: ${c.s.style.hints ? "включены" : "выключены"}. Они показываются первые 2 раза у каждого слова. Менять: на сайте, вкладка «⚙» → «Ещё настройки» → «Стиль речи».`);
   await c.repo.exec([setSetting("hints_on", mode === "on" ? "1" : "0")]);
   return eph(mode === "on" ? "Подсказки перевода включены: новые слова будут с переводом в скобках (первые 2 раза)." : "Подсказки перевода выключены. Слова остаются в ⚙ Настройки → Ещё → «Слова Хару».");
 }
@@ -561,8 +561,11 @@ async function quiet(c: C, hours: string | number | undefined): Promise<string> 
 }
 
 async function settingsReply(c: C): Promise<Reply> {
-  return msg({ ...settingsHomeMessage(c.s, c.now), flags: 64 });
+  return msg({ ...settingsHomeMessage(c.s, c.now, siteSettingsLink(c)), flags: 64 });
 }
+
+/** Адрес вкладки «⚙» на сайте; null — сайт не включён или адрес бота ещё не известен. */
+const siteSettingsLink = (c: C): string | null => (c.env.siteOn && c.env.origin ? `${siteUrl(c.env.origin)}#settings` : null);
 
 const dmOn = async (c: C): Promise<boolean> => dmAllOn(c.s, c.meta);
 
@@ -826,7 +829,7 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
   const sectionScreen = async (sec: Section, cfg?: { settings: AppSettings; meta: Map<string, string> }): Promise<Reply> => {
     const s = cfg?.settings ?? c.s;
     const dm = cfg ? dmAllOn(s, cfg.meta) : await dmOn(c);
-    return show(sectionMessage(s, sec, c.now, dm));
+    return show(sectionMessage(s, sec, c.now, dm, siteSettingsLink(c)));
   };
 
   switch (route) {
@@ -939,7 +942,7 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
     case "an":
       return show(animeListMessage(await listAnime(c.repo), "watching", 0, c.now, c.s.tz, c.s.character, c.rand));
     case "lt": {
-      if (!c.s.lightGroup) return show(resultMessage("Группа света не задана: ⚙ Настройки → 📰 Сводки и свет → «Свет: группа…»."));
+      if (!c.s.lightGroup) return show(resultMessage("Группа света не задана: впишите номера групп ДТЕК на сайте (вкладка «⚙»; ссылка — «ссылка на настройки»)."));
       // долгий запрос к Yasno: сначала «ждём», потом правка этого же сообщения
       return lightReply(c, (t) => resultMessage(t), panel ? { type: 5, data: { flags: 64 } } : { type: 6 });
     }
@@ -1041,7 +1044,7 @@ async function onMenu(c: C, parts: string[], values: string[]): Promise<Reply> {
       return sectionScreen("s", await c.repo.loadConfig());
     }
     case "st":
-      return show(settingsHomeMessage(c.s, c.now));
+      return show(settingsHomeMessage(c.s, c.now, siteSettingsLink(c)));
     case "s":
       return sectionScreen(isSection(arg[0] ?? "") ? (arg[0] as Section) : "q");
     case "tg": {
@@ -1302,7 +1305,7 @@ async function settingsUpdate(c: C, ops: Op[], sec?: Section): Promise<Reply> {
   if (ops.length) await c.repo.exec(ops);
   const cfg = await c.repo.loadConfig();
   const dmOnNow = dmAllOn(cfg.settings, cfg.meta);
-  return update(sec ? sectionMessage(cfg.settings, sec, c.now, dmOnNow) : settingsHomeMessage(cfg.settings, c.now));
+  return update(sec ? sectionMessage(cfg.settings, sec, c.now, dmOnNow, siteSettingsLink(c)) : settingsHomeMessage(cfg.settings, c.now, siteSettingsLink(c)));
 }
 
 async function editSubmit(c: C, id: string, v: Map<string, string | string[]>): Promise<Reply> {

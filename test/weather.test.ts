@@ -673,13 +673,13 @@ describe("погода: «⋯ Ещё» и кнопка «Что на улице�
   const ids = (r: { data?: any }) => rows(r).flatMap((x) => x.components.map((c) => c.custom_id));
   const val = (k: string) => w.d1.q<{ value: string }>("SELECT value FROM settings WHERE key = ?", k)[0]?.value;
 
-  it("в «⋯ Ещё» настроек: три кнопки погоды в одном ряду, рядов не больше пяти, текст короче 2000", async () => {
+  it("в «⋯ Ещё» настроек погоды нет (M3, 2026-12-09: она на сайте), рядов не больше пяти, текст короче 2000", async () => {
     const r = await click("mn:s:a");
-    expect(ids(r)).toEqual(expect.arrayContaining(["mn:tg:wx:a", "mn:tg:wxw:a", "mn:md:wth:a"]));
+    expect(ids(r)).not.toContain("mn:tg:wx:a");
     expect(rows(r).length).toBeLessThanOrEqual(5);
     expect(rows(r).every((x) => x.components.length <= 5)).toBe(true);
     expect(String(r.data?.content).length).toBeLessThan(2000);
-    expect(r.data?.content).toContain("Погода (Днепр, Open-Meteo): в утренней сводке вкл; предупреждения вкл");
+    expect(r.data?.content).toContain("на сайте");
   });
 
   it("кнопки «Погода в сводке» и «Предупреждения» переключают вкл ⇄ выкл", async () => {

@@ -66,7 +66,7 @@ describe("/light: просмотр графика", () => {
 
   it("группа не задана: подсказка, как включить", async () => {
     const { r } = await light();
-    expect(r.data?.content).toContain("/settings");
+    expect(r.data?.content).toContain("на сайте");
     expect(r.data?.flags).toBe(64);
   });
 

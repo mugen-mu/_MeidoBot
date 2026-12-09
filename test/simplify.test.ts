@@ -148,7 +148,7 @@ describe("настройки: выключатели сводок и «Ещё»"
 
   it("раздел «Ещё»: слова Хару, сброс настроения с подтверждением, ссылки для телефона", async () => {
     const more = await click("mn:s:a");
-    expect(ids(more)).toEqual(expect.arrayContaining(["mn:tg:llm:a", "mn:tg:dm:a", "mn:gl", "mn:rs"]));
+    expect(ids(more)).toEqual(expect.arrayContaining(["mn:tg:dm:a", "mn:pw", "mn:gl", "mn:rs"]));
     const gl = await click("mn:gl");
     expect(gl.type).toBe(7);
     expect(gl.data.content).toContain("Хару");
@@ -163,10 +163,11 @@ describe("настройки: выключатели сводок и «Ещё»"
     expect(ids(sm)).toContain("mn:pw");
   });
 
-  it("главный экран настроек: пять разделов, «Как часто напоминать» вместо «Настойчивости»", async () => {
+  it("главный экран настроек: тишина и «Ещё», остальное на сайте (M3, 2026-12-09)", async () => {
     const r = await click("mn:st");
-    expect(labels(r)).toEqual(["🌙 Тишина", "📰 Сводки и коммуналка", "🔁 Как часто напоминать", "🎭 Характер", "⋯ Ещё", "🏠 Меню"]);
+    expect(labels(r)).toEqual(["🌙 Тишина", "⋯ Ещё", "🏠 Меню"]);
     expect(r.data.content).not.toContain("Настойчивость");
+    expect(r.data.content).toContain("на сайте");
   });
 });
 

@@ -3,9 +3,7 @@
 // `pn:…` (постоянная панель в канале «бот»: нажатие открывает такой же экран отдельным сообщением «только вам»).
 import { CHARACTER_LABELS } from "../flavor.ts";
 import { PRESET_LABELS, describeSpec } from "../ladder.ts";
-import { type AppSettings, rainModeOf } from "../settings.ts";
-import { RAIN_CONFIG, rainModeWord } from "../rain.ts";
-import { describeThresholds } from "../weather.ts";
+import { type AppSettings } from "../settings.ts";
 import { describeRecipe, formatWhen } from "../time/format.ts";
 import { MINUTE, fmtHHMM, startOfDay } from "../time/tz.ts";
 import type { OccView } from "../db/types.ts";
@@ -15,9 +13,8 @@ import { isTail } from "../tail.ts";
 import { lightGroupLabel } from "../light.ts";
 import { GAS_WORDS_HINT } from "../gas.ts";
 import { WATER_WORDS_HINT } from "../water.ts";
-import { describeReading, shortReading } from "../reading/ui.ts";
 import { describeWeekly, selectLabel, textLabel, modal } from "./ui.ts";
-import type { ActionRow, Button, MessageBody, StringSelect } from "./types.ts";
+import type { ActionRow, Button, LinkButton, MessageBody, StringSelect } from "./types.ts";
 
 const btn = (label: string, id: string, style: Button["style"] = 2, disabled = false): Button => ({
   type: 2,
@@ -269,20 +266,18 @@ export const isSection = (s: string): s is Section => s === "q" || s === "m" || 
 
 const onOff = (v: boolean) => (v ? "вкл" : "выкл");
 
-export function settingsHomeMessage(s: AppSettings, now: number): MessageBody {
+/** Главный экран `/settings`: самое нужное в Discord, всё остальное — на сайте (вкладка «⚙»; решение владельца 2026-12-09, M3). `siteLink` — адрес вкладки, если сайт включён. */
+export function settingsHomeMessage(s: AppSettings, now: number, siteLink: string | null = null): MessageBody {
   const away = s.awayUntil > now ? `до ${formatWhen(s.awayUntil, now, s.tz)}` : "нет";
   const text = [
     "**Настройки**",
+    siteLink ? "Все настройки — на сайте, там удобнее: сводки, как часто напоминать, свет, погода, характер Хару и остальное." : "Все настройки — на сайте: напишите боту «ссылка на настройки».",
     `🌙 Тишина: тихие часы ${onOff(s.quietEnabled)} (${fmtHHMM(s.quietFrom)}–${fmtHHMM(s.quietTo)}), отъезд: ${away}`,
-    `📰 Сводки и коммуналка: утром ${s.morning === null ? "выкл" : fmtHHMM(s.morning)}, вечером ${s.evening === null ? "выкл" : fmtHHMM(s.evening)}; свет: ${s.lightGroup ? lightGroupLabel(s.lightGroup) : "выкл"}; вода: ${s.waterWords.length ? "вкл" : "выкл"}; газ: ${s.gasWords.length ? "вкл" : "выкл"}`,
-    `🔁 Как часто напоминать: ${describeSpec(s.defaultLadder)}`,
-    `🎭 Характер: ${CHARACTER_LABELS[s.character]}; настроение ${onOff(s.moodOn)}`,
   ].join("\n");
-  return body(text, [
-    row(btn("🌙 Тишина", "mn:s:q"), btn("📰 Сводки и коммуналка", "mn:s:m"), btn("🔁 Как часто напоминать", "mn:s:l"), btn("🎭 Характер", "mn:s:c"), btn("⋯ Ещё", "mn:s:a")),
-    row(btn("🏠 Меню", "mn:home")),
-  ]);
+  return body(text, [row(...(siteLink ? [siteButton("🌐 Настройки на сайте", siteLink)] : []), btn("🌙 Тишина", "mn:s:q"), btn("⋯ Ещё", "mn:s:a")), row(btn("🏠 Меню", "mn:home"))]);
 }
+
+const siteButton = (label: string, url: string): LinkButton => ({ type: 2, style: 5, label, url });
 
 const SFX_NEXT = { kana: "cyrillic", cyrillic: "off", off: "kana" } as const;
 const KAO_NEXT = { auto: "on", on: "off", off: "auto" } as const;
@@ -291,7 +286,7 @@ export const nextKaomoji = (v: keyof typeof KAO_NEXT) => KAO_NEXT[v];
 const SFX_WORD = { kana: "кана", cyrillic: "кириллица", off: "выкл" };
 const KAO_WORD = { auto: "на уровне 3", on: "вкл", off: "выкл" };
 
-export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: boolean): MessageBody {
+export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: boolean, siteLink: string | null = null): MessageBody {
   const back = row(btn("◀ Настройки", "mn:st"), btn("🏠 Меню", "mn:home"));
   switch (sec) {
     case "q": {
@@ -418,42 +413,21 @@ export function sectionMessage(s: AppSettings, sec: Section, now: number, dmOn: 
       return body(
         [
           "**⋯ Ещё**",
-          `Понимание фраз моделью: ${onOff(s.llmOn)}. Если бот не понял время, он спросит языковую модель; такую запись стоит проверить. Так же модель разбирает фразы про аниме, которые не узнали правила («Фрирен на 9 из 10», «досмотрел Блич»): под записью будет пометка «поняла по смыслу». Расходует бесплатную норму моделей; когда она на исходе (70%), бот молча обходится без неё.`,
           dmOn
             ? "Личка: вкл. Напоминания, сводки и запись дел — всё здесь, в личных сообщениях; каналы сервера бот не читает."
             : `Личка: выкл. Всё идёт в каналы сервера (канал «бот»: ${s.chBot ? "заведён" : "не создан, /setup"}). Включите — и всё переедет в личные сообщения.`,
-          `Недавние дела в «Добавить»: ${onOff(s.recentOn)}. Нажали «Добавить» — три последних дела кнопками, чтобы повторить в два касания.`,
-          `Звук для всего: ${onOff(s.soundAll)}. Выкл — упоминание (звук) только у настоящих напоминаний; вкл — и у сводок, подтверждений и реплик Хару.`,
-          `Подсказки перевода: ${onOff(s.style.hints)}. Выкл — японские слова без перевода в скобках (они остаются в «Слова Хару»); вкл — первые два раза у нового слова.`,
-          `Дождь в Днепре: ${rainModeWord(rainModeOf(s))}. Раз в ${RAIN_CONFIG.checkEveryMinutes} минут бот смотрит погодную модель Open-Meteo и пишет, когда начался дождь и когда закончился (не в тихие часы); это модель, а не радар, поэтому возможны опоздания. «Скоро» — ещё и предупреждает примерно за 15 минут.`,
-          `Погода (Днепр, Open-Meteo): в утренней сводке ${onOff(s.weatherOn)}; предупреждения ${onOff(s.weatherWarn)} — ${describeThresholds(s.weatherTh)}. Предупреждение приходит не чаще раза в сутки и не в тихие часы. Что на улице сейчас — «Меню» → «Ещё» → «Что на улице».`,
-          `Подборка аниме по субботам: ${s.animePick === null ? "выкл" : `вкл, суббота ${fmtHHMM(s.animePick)}`}. Одно сообщение в неделю: что вышло и не посмотрено, что-то из «В планах», новинки сезона, похожее на любимое и сюрприз (не в тихие часы). Кнопка перебирает время: 12:00, 18:00, выкл.`,
-          `Чтение (манга и ранобэ): ${describeReading(s)}. Раз в неделю бот пишет, что вышло и накопилось по тому, что вы читаете; не в тихие часы. Список — спросите «что я читаю».`,
-          `Еженедельная копия дел: ${onOff(s.weeklyCopy)}. По воскресеньям утром бот сам присылает в личные сообщения файл с делами (такой же, как по кнопке «Копия дел»); не в тихие часы, в отъезде не шлёт.`,
+          "Ссылки для телефона — адреса для приложения, которое сообщает, что свет пропал или появился. «Слова Хару» — какие японские слова она уже вставляла. «Сбросить настроение» — начать с чистого листа.",
+          "Остальное (модель, звук, погода, подборки аниме и чтения, копия дел, стиль речи) — на сайте, вкладка «⚙».",
         ].join("\n"),
         [
           row(
-            btn(s.llmOn ? "Понимание моделью: выключить" : "Понимание моделью: включить", "mn:tg:llm:a", s.llmOn ? 3 : 2),
             btn(dmOn ? "Личка: выключить" : "Личка: включить", "mn:tg:dm:a", dmOn ? 3 : 2),
-            btn(s.recentOn ? "Недавние дела: выключить" : "Недавние дела: включить", "mn:tg:rc:a", s.recentOn ? 3 : 2),
-            btn(s.soundAll ? "Звук для всего: выключить" : "Звук для всего: включить", "mn:tg:snd:a", s.soundAll ? 3 : 2),
-            btn(`Дождь: ${rainModeWord(rainModeOf(s))}`, "mn:tg:rn:a", s.rainOn ? 3 : 2),
-          ),
-          row(
+            btn("Ссылки для телефона", "mn:pw"),
+            btn("Новый ключ ссылок", "mn:pw:new", 4),
             btn("Слова Хару", "mn:gl"),
-            btn(`Подсказки перевода: ${onOff(s.style.hints)}`, "mn:tg:hi:a", s.style.hints ? 3 : 2),
             btn("Сбросить настроение…", "mn:rs", 4),
           ),
-          row(
-            btn(`Погода в сводке: ${onOff(s.weatherOn)}`, "mn:tg:wx:a", s.weatherOn ? 3 : 2),
-            btn(`Предупреждения: ${onOff(s.weatherWarn)}`, "mn:tg:wxw:a", s.weatherWarn ? 3 : 2),
-            btn("Пороги погоды…", "mn:md:wth:a"),
-          ),
-          row(
-            btn(s.animePick === null ? "Подборка аниме: выкл" : `Подборка аниме: сб ${fmtHHMM(s.animePick)}`, "mn:tg:pk:a", s.animePick === null ? 2 : 3),
-            btn(`Чтение: ${shortReading(s)}`, "mn:md:rd:a", s.reading ? 3 : 2),
-            btn(`Еженедельная копия: ${onOff(s.weeklyCopy)}`, "mn:tg:wc:a", s.weeklyCopy ? 3 : 2),
-          ),
+          ...(siteLink ? [row(siteButton("🌐 Настройки на сайте", siteLink))] : []),
           back,
         ],
       );

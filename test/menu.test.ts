@@ -261,7 +261,7 @@ describe("меню: неделя, свет, настроение", () => {
 describe("меню: настройки по разделам", () => {
   it("главный экран настроек и разделы", async () => {
     const st = await click("mn:st");
-    expect(ids(st)).toEqual(expect.arrayContaining(["mn:s:q", "mn:s:m", "mn:s:l", "mn:s:c", "mn:s:a"]));
+    expect(ids(st)).toEqual(["mn:s:q", "mn:s:a", "mn:home"]); // M3 (2026-12-09): в Discord тишина и «Ещё», остальное на сайте
     for (const sec of ["q", "m", "l", "c", "a"]) {
       const r = await click(`mn:s:${sec}`);
       expect(r.type, sec).toBe(7);

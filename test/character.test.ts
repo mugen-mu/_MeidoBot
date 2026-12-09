@@ -101,7 +101,7 @@ describe("характер: переключатель и действие в б
   });
 
   it("по умолчанию нейтральный; кнопка переключает туда и обратно и сохраняет в базе", async () => {
-    expect((await cmd("settings")).data.content).toContain("Характер: нейтральный");
+    expect((await w.settings()).character).toBe("neutral");
     expect((await click("mn:tg:ch:c")).data.content).toContain("Характер: уставшая горничная");
     expect((await w.settings()).character).toBe("maid");
     expect((await click("mn:tg:ch:c")).data.content).toContain("Характер: нейтральный");

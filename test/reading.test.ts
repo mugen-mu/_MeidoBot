@@ -876,14 +876,10 @@ describe("чтение: настройки в «⋯ Ещё»", () => {
   }
   const buttons = (m: { components?: any[] }): string[] => (m.components ?? []).flatMap((r: any) => r.components.map((c: any) => c.custom_id as string));
 
-  it("кнопка «Чтение: сб 11:00» спрятана в «Ещё» (в ряду не больше пяти), текст объясняет, как спросить список", () => {
+  it("в «Ещё» Discord кнопки чтения больше нет (M3, 2026-12-09: время чтения — на сайте), в ряду не больше пяти", () => {
     const m = sectionMessage(readSettings([]), "a", MON, false);
-    expect(buttons(m)).toContain("mn:md:rd:a");
-    expect(m.content).toContain("Чтение (манга и ранобэ): суббота 11:00");
-    expect(m.content).toContain("что я читаю");
+    expect(buttons(m)).not.toContain("mn:md:rd:a");
     for (const r of m.components ?? []) expect(r.components.length).toBeLessThanOrEqual(5);
-    const label = (m.components ?? []).flatMap((r: any) => r.components).find((c: any) => c.custom_id === "mn:md:rd:a");
-    expect(label.label).toBe("Чтение: сб 11:00");
   });
 
   it("окно открывается, ввод «воскресенье 18:00» и «выкл» записывается, ошибка — подсказка", async () => {

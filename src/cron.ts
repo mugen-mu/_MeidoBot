@@ -42,6 +42,7 @@ import { CANCEL_NO_TARGET, handleReply, isBareCancel, looksLikeMove } from "./re
 import { YASNO_ATTEMPTS, fetchYasno, groupsFor, lightFullText, lightLines, publishedFor, tomorrowDigest, type LightData } from "./light.ts";
 import { isLightQuestion, lightAskMessage } from "./lightAsk.ts";
 import { isSiteQuestion, siteAskMessage, siteUrl } from "./siteAsk.ts";
+import { HELP_TEXT, isHelpQuestion } from "./helpAsk.ts";
 import { isWeatherQuestion, weatherAskMessage } from "./weatherAsk.ts";
 import {
   WEATHER_NEXT_KEY, WEATHER_CONFIG, WEATHER_WARN_DAY_KEY, type WeatherFetch,
@@ -540,7 +541,7 @@ ${n.text}` } : n;
           if (isLightQuestion(m.content) && !detectSecret(m.content).secret && room2(YASNO_ATTEMPTS + 4)) {
             report.intake++;
             let text: string;
-            if (!s.lightGroup) text = "Группа света не задана: /settings → «Свет: группа…» → впишите номера групп ДТЕК (например, 15, 16).";
+            if (!s.lightGroup) text = "Группа света не задана: впишите номера групп ДТЕК на сайте (вкладка «⚙»; ссылка — «ссылка на настройки»), например 15, 16.";
             else {
               text = lightFullText(now, s.tz, s.lightGroup, await readYasno());
             }
@@ -549,6 +550,17 @@ ${n.text}` } : n;
             } catch (e) {
               if (e instanceof BudgetExceeded) break;
               report.notes.push("свет: не удалось ответить на вопрос в канале");
+            }
+            continue;
+          }
+          // «помощь», «что ты умеешь» — короткая подсказка (5 команд и 3 примера) вместо дела (M1, 2026-12-09); без модели, промах поправит кнопка «Это было дело»
+          if (isHelpQuestion(m.content) && !detectSecret(m.content).secret && room2(3)) {
+            report.intake++;
+            try {
+              await api.postMessage(ch, lightAskMessage(HELP_TEXT, m.content));
+            } catch (e) {
+              if (e instanceof BudgetExceeded) break;
+              report.notes.push("помощь: не удалось ответить в канале");
             }
             continue;
           }

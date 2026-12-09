@@ -172,7 +172,7 @@ describe("настройка в /settings", () => {
     expect((await w.settings()).llmOn).toBe(false);
     const r = await call({ data: { custom_id: "mn:tg:llm:a" } });
     expect((await w.settings()).llmOn).toBe(true);
-    expect(JSON.stringify(r)).toContain("Понимание фраз моделью: вкл");
+    expect(r.type).toBe(7); // кнопки в Discord больше нет (M3, 2026-12-09): переключатель на сайте; обработчик жив для старых сообщений
     await call({ data: { custom_id: "mn:tg:llm:a" } });
     expect((await w.settings()).llmOn).toBe(false);
   });

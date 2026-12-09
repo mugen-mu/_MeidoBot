@@ -27,9 +27,9 @@ export function moodReport(a: {
     `Подряд выполнено: ${s.doneStreak}, пропущено: ${s.missStreak}`,
   ];
   if (a.dayVoice) lines.push(`Образ дня: ${isPersona(a.dayVoice) ? PERSONA_LABELS[a.dayVoice] : DAY_VOICE_LABELS[a.dayVoice]}. В спокойные дни она говорит так; после пропусков, ночью и в обиде — по настроению.`);
-  if (a.dayVoiceOff) lines.push("Образы дня выключены: Хару говорит настроением. Включить: /settings → «Характер» → «Стиль речи».");
+  if (a.dayVoiceOff) lines.push("Образы дня выключены: Хару говорит настроением. Включить: на сайте, вкладка «⚙» → «Ещё настройки» → «Стиль речи».");
   if (a.quietUntil) lines.push(`Тихий день: Хару молчит до ${a.quietUntil}. Снять: «хватит тихого дня» в канале «бот».`);
   if (a.greeting) lines.push(`-# ${a.greeting}`);
-  if (!a.enabled) lines.push("Настроение выключено: напоминания идут обычным тоном. Включить: /settings → «Настроение».");
+  if (!a.enabled) lines.push("Настроение выключено: напоминания идут обычным тоном. Включить: на сайте, вкладка «⚙» → «Ещё настройки» → «Характер».");
   return lines.join("\n");
 }

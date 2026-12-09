@@ -212,9 +212,8 @@ describe("C5: «Три последних дела» в «Добавить»", (
   });
 
   it("«/settings»: галочки видны и переключаются в «Ещё»", async () => {
-    const r = await click("mn:s:a");
-    expect(ids(r)).toContain("mn:tg:rc:a");
-    expect(ids(r)).toContain("mn:tg:snd:a");
+    const r = await click("mn:s:a"); // кнопок в Discord больше нет (M3, 2026-12-09): переключатели — на сайте; обработчики живы для старых сообщений
+    expect(ids(r)).not.toContain("mn:tg:rc:a");
     await click("mn:tg:rc:a");
     expect(w.d1.q("SELECT value FROM settings WHERE key = 'recent_on'")).toEqual([{ value: "1" }]);
     await click("mn:tg:snd:a");

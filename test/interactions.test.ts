@@ -336,10 +336,9 @@ describe("настройки", () => {
   it("/settings показывает текущие значения; по умолчанию тихие часы выключены", async () => {
     const r = await cmd("settings");
     expect(r.data.content).toContain("тихие часы выкл (23:00–07:00)");
-    expect(r.data.content).toContain("утром 08:00, вечером 20:00");
-    expect(r.data.content).toContain("Как часто напоминать");
+    expect(r.data.content).toContain("Все настройки — на сайте"); // M3 (2026-12-09): в Discord остались тишина и «Ещё», остальное на сайте
     expect(r.data.flags).toBe(64);
-    expect(flat(r)).toEqual(["mn:s:q", "mn:s:m", "mn:s:l", "mn:s:c", "mn:s:a", "mn:home"]);
+    expect(flat(r)).toEqual(["mn:s:q", "mn:s:a", "mn:home"]);
   });
 
   it("переключатель тихих часов, время, сводки, отъезд, лестница по умолчанию, личка", async () => {
@@ -358,7 +357,8 @@ describe("настройки", () => {
     expect((await submit("m_away", { days: "много" })).data.content).toContain("от 0 до 90");
 
     expect((await click("mn:ld", ["strong"])).data.content).toContain("настойчиво");
-    expect((await submit("m_ladn", { nums: "0 3 9" })).data.content).toContain("свои числа: 0, 3, 9 мин");
+    await submit("m_ladn", { nums: "0 3 9" });
+    expect(JSON.stringify((await w.settings()).defaultLadder)).toContain("[0,3,9]");
 
     const dmOn = await click("mn:tg:dm:a");
     expect(dmOn.data.content).toContain("Личка: вкл");
@@ -368,25 +368,25 @@ describe("настройки", () => {
   });
 
   it("график света: окно, номера групп ДТЕК списком, «выкл», неверное значение", async () => {
-    expect((await cmd("settings")).data.content).toContain("свет: выкл");
+    expect((await w.settings()).lightGroup).toBeNull();
     expect((await click("mn:md:lt:m")).type).toBe(9);
-    expect((await submit("m_light", { group: "15, 16, 18" })).data.content).toContain("свет: группы 15 (3.1), 16 и 18 (3.2)");
+    expect((await submit("m_light:mn:m", { group: "15, 16, 18" })).data.content).toContain("группы 15 (3.1), 16 и 18 (3.2)");
     expect((await w.settings()).lightGroup).toBe("g15,16,18");
-    expect((await submit("m_light", { group: "16" })).data.content).toContain("свет: группа 16");
+    expect((await submit("m_light:mn:m", { group: "16" })).data.content).toContain("группа 16");
     expect((await w.settings()).lightGroup).toBe("g16");
-    expect((await submit("m_light", { group: "3.1, 3.2" })).data.content).toContain("группы 15 (3.1) и 18 (3.2)"); // прежние имена переводятся в новые номера
+    expect((await submit("m_light:mn:m", { group: "3.1, 3.2" })).data.content).toContain("группы 15 (3.1) и 18 (3.2)"); // прежние имена переводятся в новые номера
     expect((await w.settings()).lightGroup).toBe("g15,18");
     expect(JSON.stringify((await click("mn:md:lt:m")).data)).toContain('"value":"15, 18"'); // поле показывает номера, а не внутреннюю запись
     expect((await submit("m_light", { group: "19" })).data.content).toContain("от 1 до 18");
     expect((await submit("m_light", { group: "4.2" })).data.content).toContain("не знаю");
     expect((await w.settings()).lightGroup).toBe("g15,18"); // ошибка ввода ничего не меняет
-    expect((await submit("m_light", { group: "выкл" })).data.content).toContain("свет: выкл");
+    expect((await submit("m_light:mn:m", { group: "выкл" })).data.content).toContain("График света (Днепр): выкл");
     expect((await w.settings()).lightGroup).toBeNull();
   });
 
   it("график света: прежняя запись «3» продолжает работать и раскрывается в 15 и 18", async () => {
     await w.repo().exec([setSetting("light", "3")]);
-    expect((await cmd("settings")).data.content).toContain("свет: группа 3 (3.1 и 3.2)");
+    expect((await click("mn:s:m")).data.content).toContain("группа 3 (3.1 и 3.2)");
     expect(JSON.stringify((await click("mn:md:lt:m")).data)).toContain('"value":"15, 18"');
   });
 
@@ -395,24 +395,24 @@ describe("настройки", () => {
     expect(off).toContain("Вода (Днепр): выкл");
     expect(off).toContain("без окончаний");
     expect((await click("mn:md:wt:m")).type).toBe(9);
-    const on = await submit("m_water", { words: " Чечелівськ, могилевськ ,Чечелівськ" });
-    expect(on.data.content).toContain("вода: вкл");
+    const on = await submit("m_water:mn:m", { words: " Чечелівськ, могилевськ ,Чечелівськ" });
+    expect(on.data.content).toContain("слежу по словам");
     expect((await click("mn:s:m")).data.content).toContain("слежу по словам «чечелівськ, могилевськ»");
     expect((await w.settings()).waterWords).toEqual(["чечелівськ", "могилевськ"]);
     expect((await submit("m_water", { words: "аб" })).data.content).toContain("от трёх букв");
     expect((await w.settings()).waterWords).toHaveLength(2);
-    expect((await submit("m_water", { words: "выкл" })).data.content).toContain("вода: выкл");
+    expect((await submit("m_water:mn:m", { words: "выкл" })).data.content).toContain("Вода (Днепр): выкл");
     expect((await w.settings()).waterWords).toEqual([]);
   });
 
   it("газ: слова адреса — окно, подсказка, «выкл», слишком короткие слова", async () => {
     expect(((await click("mn:s:m")).data.content as string)).toContain("Газ (Днепр): выкл");
     expect((await click("mn:md:gs:m")).type).toBe(9);
-    expect((await submit("m_gas", { words: " Героїв 35, козака мамая " })).data.content).toContain("газ: вкл");
+    expect((await submit("m_gas:mn:m", { words: " Героїв 35, козака мамая " })).data.content).toContain("слежу по словам");
     expect((await w.settings()).gasWords).toEqual(["героїв 35", "козака мамая"]);
     expect((await click("mn:s:m")).data.content).toContain("слежу по словам «героїв 35, козака мамая»");
     expect((await submit("m_gas", { words: "аб" })).data.content).toContain("от трёх букв");
-    expect((await submit("m_gas", { words: "выкл" })).data.content).toContain("газ: выкл");
+    expect((await submit("m_gas:mn:m", { words: "выкл" })).data.content).toContain("Газ (Днепр): выкл");
     expect((await w.settings()).gasWords).toEqual([]);
   });
 
